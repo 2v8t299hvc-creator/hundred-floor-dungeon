@@ -60,3 +60,6 @@ Only the cave slime received a new enemy illustration in this first visual pass.
 
 ## Open treasure chest
 `chest-open.webp`: original transparent illustration edited with the built-in image generation tool using `chest-flat.webp` as reference. Prompt: open the same chunky brown-and-gold wood chest, preserve turquoise clasp and three-quarter view, lid hinged wide open, golden interior and coins, three gold sparkles; flat cel shading, no text or UI, transparent margin. Used in the saved treasure-results dialog.
+
+## Goblin family
+Three user-approved original male goblin sprites, transparent WebP, maximum edge720px. `goblin-flat.webp`: sturdy adult goblin with orange hair raising a wooden club. `goblin-scout-flat.webp`: lean adult goblin with auburn hair, teal cape and dagger in a low running crouch. `goblin-mage-flat.webp`: adult apprentice with purple hat and tunic casting a small flame. Shared prompt: moss-green skin, large pointed ears, small lower tusks, amber eyes, warm dark brown anime outlines, flat matte cel shading, dynamic full body, transparent background, no UI or text. Scout/mage used the approved club goblin as species/style reference. Scout alpha cleanup preserved the drawing; alpha channel is retained in WebP.
