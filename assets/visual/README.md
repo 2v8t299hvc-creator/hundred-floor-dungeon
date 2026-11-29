@@ -57,3 +57,6 @@ Only the cave slime received a new enemy illustration in this first visual pass.
 サラマンダーは黒橙の斑点と短い炎冠を持つ低い突進姿勢の獣型、ドリアードは白樺の幹・根・枝腕を持つ樹人型に再設計。種族ごとに顔・体型・構図を変更し、暖色の輪郭線とセル塗りを共通化。
 
 ドリアード採用版：しなやかな白樺の肌、葉の腰衣、二本の根の脚と枝の腕。背景透過を確認してゲーム用WebPに変換。
+
+## Open treasure chest
+`chest-open.webp`: original transparent illustration edited with the built-in image generation tool using `chest-flat.webp` as reference. Prompt: open the same chunky brown-and-gold wood chest, preserve turquoise clasp and three-quarter view, lid hinged wide open, golden interior and coins, three gold sparkles; flat cel shading, no text or UI, transparent margin. Used in the saved treasure-results dialog.
