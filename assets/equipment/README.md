@@ -14,3 +14,6 @@ Shared prompt: transparent fantasy RPG equipment icon; warm dark brown clean han
 - adventurer: fully clothed adult male dog adventurer, plush stocky build, broad shoulders, floppy ears, golden cream fur, teal tunic, belted shorts and shoulder satchel; relaxed hands-on-hips full-body pose.
 
 The portrait is static; changing equipment updates the surrounding icons and stats rather than clothing layers on the portrait.
+
+## Star-two traveler and mage sets
+Fourteen individually generated transparent equipment illustrations match the approved warm brown outline / flat cel style. Traveler uses leather and teal cloth; mage uses purple, gold and teal crystals. Each file uses its gear definition ID as its basename and is downsampled to 384px WebP preserving alpha. Rank markings are rendered separately by the existing equipment UI. Exact generation prompts are in star2-prompts.json.
