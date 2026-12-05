@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-class Node{constructor(){this.children=[];this.listeners={};this.style={};this.dataset={};this.textContent='';this.classList={values:new Set(),add:x=>this.classList.values.add(x),remove:x=>this.classList.values.delete(x),contains:x=>this.classList.values.has(x),toggle:(x,force)=>{const on=force??!this.classList.values.has(x);on?this.classList.values.add(x):this.classList.values.delete(x);return on;}};}append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;}setAttribute(){}addEventListener(k,fn){this.listeners[k]=fn;}showModal(){}close(){}remove(){}querySelector(){return null;}}
+class Node{constructor(){this.children=[];this.listeners={};this.style={};this.dataset={};this.textContent='';this.classList={values:new Set(),add:x=>this.classList.values.add(x),remove:x=>this.classList.values.delete(x),contains:x=>this.classList.values.has(x),toggle:(x,force)=>{const on=force??!this.classList.values.has(x);on?this.classList.values.add(x):this.classList.values.delete(x);return on;}};}append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;}setAttribute(){}addEventListener(k,fn){this.listeners[k]=fn;}showModal(){this.open=true;}close(){this.open=false;}remove(){}querySelector(){return null;}}
 const html=fs.readFileSync('index.html','utf8');const source=html.split('<script>')[1].split('</script>')[0];const ids=new Set([...html.split('<script>')[0].matchAll(/id="([^"]+)"/g)].map(x=>x[1]));
-function game(saved={},quota=false){const elements=new Map(),data=new Map(Object.entries(saved)),math=Object.create(Math);math.random=()=>.2;const ctx={document:{body:new Node(),addEventListener(){},getElementById:id=>{if(!ids.has(id))throw Error('Missing HTML id: '+id);if(!elements.has(id))elements.set(id,new Node());return elements.get(id);},createElementNS:()=>new Node(),createElement:()=>new Node()},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(quota)throw Error('quota');data.set(k,v);}},Math:math};vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.test={gearComparison,equipmentPrice,buyEquipmentSet,rollTreasureGear,visibleGear,lootGearIndex,openLootEquipment,jobs,jobRows,jobTrees,jobBonus,jobCost,jobAvailable,buyJob,drawTree,spellPower,spellCost,spells,weaponInfo,descend,dismissFloorEvent,queueFloorEvent,drawBattle,chooseGear,drawEquipment,gearDefs,gearSlots,makeGear,equipGear,removeGear,upgradeGearSave,treasure,dismissLoot,drawLoot,fresh,makeFloor,stats,validSaved,migrate,startNew,step,cast,canCast,startBattle,resolveTurn,buyLevel,buyGrowth,buyBoost,specialize,craft,travelDepth,save,heal,effect,advanceEnemy,recruit,finishBattle,get state(){return state},set state(s){state=s},set selectedFacility(s){selectedFacility=s},get saveFailed(){return saveFailed}};})();`),ctx);return {g:ctx.test,data,elements,math};}
+function game(saved={},quota=false){const elements=new Map(),data=new Map(Object.entries(saved)),math=Object.create(Math);math.random=()=>.2;const ctx={document:{body:new Node(),addEventListener(){},getElementById:id=>{if(!ids.has(id))throw Error('Missing HTML id: '+id);if(!elements.has(id))elements.set(id,new Node());return elements.get(id);},createElementNS:()=>new Node(),createElement:()=>new Node()},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(quota)throw Error('quota');data.set(k,v);}},Math:math};vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.test={gearComparison,shopPrice,buyShopOffer,openShop,closeShop,useTonic,rollTreasureGear,visibleGear,lootGearIndex,openLootEquipment,jobs,jobRows,jobTrees,jobBonus,jobCost,jobAvailable,buyJob,drawTree,spellPower,spellCost,spells,weaponInfo,descend,dismissFloorEvent,queueFloorEvent,drawBattle,chooseGear,drawEquipment,gearDefs,gearSlots,makeGear,equipGear,removeGear,upgradeGearSave,treasure,dismissLoot,drawLoot,fresh,makeFloor,stats,validSaved,migrate,startNew,step,cast,canCast,startBattle,resolveTurn,buyLevel,buyGrowth,buyBoost,specialize,craft,travelDepth,save,heal,effect,advanceEnemy,recruit,finishBattle,get state(){return state},set state(s){state=s},set selectedFacility(s){selectedFacility=s},get saveFailed(){return saveFailed}};})();`),ctx);return {g:ctx.test,data,elements,math};}
 const {g,data,elements,math}=game();function setup(floor=31){g.state=g.makeFloor(floor,g.fresh(true));return g.state;}function battle(){const s=setup();g.startBattle('strong');const e=s.battle.enemies[0];e.hp=e.maxHp=10000;e.speed=1;e.attack=e.magic=2;return e;}let checks=0;function test(name,fn){try{fn();checks++;console.log('PASS '+name);}catch(e){console.error('FAIL '+name);throw e;}}
 test('all three job graphs have five stages, two choices and reachable merged professions',()=>{for(const [tree,stages] of Object.entries(g.jobRows)){assert.equal(stages.length,5);let reachable=new Set([stages[0][0][0]]);for(let i=0;i<5;i++){assert.equal(JSON.stringify([...reachable].sort()),JSON.stringify(stages[i].map(r=>r[0]).sort()));const next=new Set();for(const id of reachable){const j=g.jobs[id];assert.equal(j.next.length,i===4?0:2);for(const n of j.next){assert.equal(g.jobs[n].stage,i+2);assert.equal(g.jobs[n].tree,tree);next.add(n);}}reachable=next;}}});
 test('main-tree ranks cost half, branch choices lock siblings, other trees remain available',()=>{setup(1);g.state.xp=10000;assert.equal(g.jobCost('adventurer'),6);assert.equal(g.jobCost('swordsman'),12);let before=g.state.xp;g.buyJob('peddler');assert.equal(g.state.xp,before);for(let i=0;i<3;i++)g.buyJob('adventurer');assert.equal(before-g.state.xp,27);g.buyJob('peddler');assert.equal(g.jobAvailable('seeker'),false);before=g.state.xp;g.buyJob('seeker');assert.equal(g.state.xp,before);g.buyJob('swordsman');g.buyJob('apprentice');assert.equal(g.state.jobs.sword[0].rank,1);assert.equal(g.state.jobs.mage[0].rank,1);assert.equal(g.validSaved(g.state),true);});
@@ -67,5 +67,68 @@ test('one-star jobs unlock successors, retain branch locks, and allow earlier ra
 test('two star-two sets cover seven slots, roll distinct stats, and reject corrupt stars and modifiers',()=>{g.startNew(true);const ids=Object.keys(g.gearDefs).filter(id=>g.gearDefs[id].stars===2);assert.equal(ids.length,14);for(const set of ['traveler','mage'])assert.equal(new Set(ids.filter(id=>g.gearDefs[id].set===set).map(id=>g.gearDefs[id].slot)).size,7);for(const id of ids){math.random=()=>0;const low=g.makeGear(id);math.random=()=>.99;const high=g.makeGear(id);assert.equal(low.stars,2);assert.ok(high.power>low.power);g.state.equipmentBag=[low,high];assert.equal(g.validSaved(g.state),true);low.stars=1;assert.equal(g.validSaved(g.state),false);low.stars=2;low.extra={hp:-1};assert.equal(g.validSaved(g.state),false);}math.random=()=>.2;});
 test('star-two modifiers affect actual maxima, aim and comparisons; mixed sets equip and persist',()=>{g.startNew(true);const before=g.stats();g.state.equipmentBag=['travelerHat','travelerGloves','mageRobe','mageGrimoire','travelerBoots','magePendant','mageStaff'].map(g.makeGear);while(g.state.equipmentBag.length)g.equipGear(0);const after=g.stats();assert.ok(after.hp>before.hp);assert.ok(after.sp>before.sp);assert.ok(after.mp>before.mp);assert.ok(after.magic>before.magic);assert.ok(after.resist>before.resist);assert.ok(g.weaponInfo().accuracy>=g.state.gear.weapon.accuracy);assert.equal(g.validSaved(g.state),true);g.state.practice=false;g.state.mp=Math.min(g.state.mp,g.stats().mp);g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.gear.weapon.id,'mageStaff');assert.equal(resumed.state.gear.body.stars,2);assert.equal(resumed.stats().magic,after.magic);assert.ok(g.gearComparison(g.makeGear('mageHat')).includes('最大MP'));});
 test('chest equipment includes both star-two families from low floors with star-one fallback',()=>{g.startNew(true);g.state.floor=1;for(const [roll,stars] of [[.1,2],[.9,1]]){math.random=()=>roll;assert.equal(g.rollTreasureGear().stars,stars);}const seen=new Set();for(let n=0;n<14;n++){let first=true;math.random=()=>{if(first){first=false;return 0;}return (n+.1)/14;};seen.add(g.rollTreasureGear().id);}assert.equal(seen.size,14);math.random=()=>.2;});
-test('merchant purchases charge once, respect discounts and full bags, and select new equipment',()=>{g.startNew(true);g.state.gold=100;const c=g.state.cells[g.state.pos];c.type='merchant';c.open=true;const price=g.equipmentPrice(),count=g.state.equipmentBag.length;g.buyEquipmentSet('mage');assert.equal(g.state.gold,100-price);assert.equal(g.state.equipmentBag.length,count+1);const item=g.state.equipmentBag.at(-1);assert.equal(g.gearDefs[item.id].set,'mage');assert.equal(item.stars,2);assert.equal(g.validSaved(g.state),true);g.state.jobs.adventure=[{id:'adventurer',rank:1},{id:'peddler',rank:3}];assert.ok(g.equipmentPrice()<price);while(g.state.equipmentBag.length<100)g.state.equipmentBag.push(g.makeGear('sword'));const before=JSON.stringify(g.state);g.buyEquipmentSet('traveler');assert.equal(JSON.stringify(g.state),before);g.state.equipmentBag=[];c.type='empty';const empty=JSON.stringify(g.state);g.buyEquipmentSet('traveler');assert.equal(JSON.stringify(g.state),empty);});
+test('merchant tiles open a six-item shop, with visible rolls and persistent sold stock',()=>{
+  g.startNew();
+  const oldGold=g.state.gold=130;
+  const start=g.state.pos;
+  const i=start%5<4 ? start+1 : start-1;
+  g.state.cells[i]={type:'merchant',open:false,used:false};
+  g.step(i);
+  assert.equal(g.state.cells[i].open,true);
+  assert.equal(elements.get('shopDialog').open,undefined);
+  g.step(i);
+  assert.equal(elements.get('shopDialog').open,true);
+  const {stock}=g.state.cells[i];
+  assert.deepEqual(Array.from(stock,offer=>offer.kind),['scroll','scroll','gear','gear','tool','tool']);
+  assert.notEqual(stock[0].id,stock[1].id);
+  assert.ok(g.state.levels[g.spells[stock[0].id].element]>=g.spells[stock[0].id].rank);
+  const originalScrolls=g.state.scrolls[stock[0].id];
+  assert.equal(g.buyShopOffer(0),true);
+  assert.equal(g.state.scrolls[stock[0].id],originalScrolls+2);
+  assert.equal(g.buyShopOffer(0),false);
+  const showpiece=JSON.stringify(stock[2].item);
+  assert.equal(g.buyShopOffer(2),true);
+  assert.equal(JSON.stringify(g.state.equipmentBag.at(-1)),showpiece);
+  assert.equal(g.buyShopOffer(4),true);
+  assert.equal(g.state.potions,1);
+  assert.equal(g.buyShopOffer(5),true);
+  assert.equal(g.state.tonics,1);
+  assert.equal(g.state.gold,oldGold-[0,2,4,5].reduce((sum,j)=>sum+g.shopPrice(stock[j]),0));
+  assert.equal(g.validSaved(g.state),true);
+  const restored=game(Object.fromEntries(data));
+  restored.g.openShop();
+  assert.equal(JSON.stringify(restored.g.state.cells[i].stock),JSON.stringify(stock));
+  assert.equal(restored.g.buyShopOffer(2),false);
+  g.closeShop();
+  g.state.mp-=3;
+  g.state.sp-=14;
+  g.useTonic();
+  assert.equal(g.state.mp,g.stats().mp);
+  assert.equal(g.state.sp,g.stats().sp-4);
+  assert.equal(g.state.tonics,0);
+});
+test('merchant guards funds, inventory space and scene, and applies job discount',()=>{
+  g.startNew(true);
+  const cell=g.state.cells[g.state.pos];
+  cell.type='merchant';
+  g.openShop();
+  assert.equal(g.buyShopOffer(0),false);
+  assert.equal(cell.stock[0].sold,false);
+  g.state.gold=100;
+  const initialPrice=g.shopPrice(cell.stock[3]);
+  g.state.jobs.adventure=[{id:'adventurer',rank:1},{id:'peddler',rank:3}];
+  assert.ok(g.shopPrice(cell.stock[3])<initialPrice);
+  while(g.state.equipmentBag.length<100) g.state.equipmentBag.push(g.makeGear('sword'));
+  const before=JSON.stringify(g.state);
+  assert.equal(g.buyShopOffer(3),false);
+  assert.equal(JSON.stringify(g.state),before);
+  g.closeShop();
+  assert.equal(g.buyShopOffer(1),false);
+  const old=JSON.parse(JSON.stringify(g.state));
+  delete old.tonics;
+  delete old.cells[old.pos].stock;
+  assert.equal(g.validSaved(old),true);
+  cell.stock[0].id=cell.stock[1].id;
+  assert.equal(g.validSaved(g.state),false);
+});
 console.log(`${checks} test groups passed; all 35 spells exercised.`);
