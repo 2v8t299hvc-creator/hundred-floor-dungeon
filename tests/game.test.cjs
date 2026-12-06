@@ -98,7 +98,7 @@ test('judgment threshold and boss percentage damage are enforced',()=>{let en=ba
 test('gust gives no XP; full wash clears own ailments; MP recovery is net positive',()=>{battle();g.cast('wind4',0);assert.equal(g.state.xp,2000);assert.equal(g.state.battle.status,'escaped');setup();g.effect(g.state.debuffs,'poison',3);g.state.hp=10;g.cast('water4');assert.equal(Object.keys(g.state.debuffs).length,0);assert.ok(g.state.hp>10);g.state.mp=20;g.cast('wind5');assert.equal(g.state.mp,77);});
 test('support recruitment, death, resurrection and living-only selection',()=>{setup();g.recruit();g.recruit();g.state.allies[0].hp=0;g.cast('dark4',0);assert.equal(g.state.allies[0].hp,30);assert.equal(g.canCast('dark4'), '死亡した仲間がいません');});
 test('chosen facilities support crafting, breakdown, potion and equipment upgrades',()=>{setup();const i=g.state.pos;g.selectedFacility='arcane';g.cast('light2',i);assert.equal(g.state.cells[i].facility,'arcane');const count=g.state.scrolls.time5,mp=g.state.dust;g.craft('scroll','time5');assert.equal(g.state.scrolls.time5,count+1);assert.equal(g.state.dust,mp-10);g.craft('break','time5');assert.equal(g.state.dust,mp-5);g.state.cells[i].facility='forge';g.craft('weapon');g.equipGear(g.state.equipmentBag.length-1);const power=g.state.gear.weapon.power;g.craft('weaponUp');assert.equal(g.state.gear.weapon.power,power+2);g.state.cells[i].facility='brew';g.craft('potion');assert.equal(g.state.potions,1);});
-test('time travel regenerates maps and rewards while retaining all growth/resources/allies',()=>{setup(40);g.state.xp=321;g.recruit();g.state.gear.weapon={name:'鉄の剣',power:8};g.state.cells.forEach(c=>{c.open=true;c.used=true;});g.state.growth.magic=20;const before=JSON.parse(JSON.stringify(g.state)),oldCells=g.state.cells;assert.equal(g.travelDepth(),30);g.cast('time5');assert.equal(g.state.floor,10);assert.notEqual(g.state.cells,oldCells);assert.equal(g.state.cells.filter(c=>c.open).length,1);assert.equal(g.state.xp,321);assert.equal(g.state.growth.magic,20);assert.equal(g.state.gear.weapon.power,8);assert.equal(g.state.allies.length,1);assert.equal(g.state.scrolls.time5,before.scrolls.time5-1);assert.equal(g.state.mp,before.mp-20);assert.equal(g.state.generation,before.generation+1);g.dismissFloorEvent();g.state.floor=2;g.cast('time5');assert.equal(g.state.floor,1);assert.equal(g.cast('time5'),false);});
+test('time travel regenerates maps and rewards while retaining all growth/resources/allies',()=>{setup(40);g.state.xp=321;g.recruit();g.state.gear.weapon={name:'鉄の剣',power:8};g.state.cells.forEach(c=>{c.open=true;c.used=true;});g.state.growth.magic=20;const before=JSON.parse(JSON.stringify(g.state)),oldCells=g.state.cells;assert.equal(g.travelDepth(),30);g.cast('time5');assert.equal(g.state.floor,10);assert.notEqual(g.state.cells,oldCells);assert.equal(g.state.cells.filter(c=>c.open&&c.type==='empty').length,1);assert.equal(g.state.xp,321);assert.equal(g.state.growth.magic,20);assert.equal(g.state.gear.weapon.power,8);assert.equal(g.state.allies.length,1);assert.equal(g.state.scrolls.time5,before.scrolls.time5-1);assert.equal(g.state.mp,before.mp-20);assert.equal(g.state.generation,before.generation+1);g.dismissFloorEvent();g.state.floor=2;g.cast('time5');assert.equal(g.state.floor,1);assert.equal(g.cast('time5'),false);});
 test('all 100 floors generate valid maps, fresh stairs and return points',()=>{for(let floor=1;floor<=100;floor++){const s=g.makeFloor(floor,g.fresh());assert.equal(g.validSaved(s),true);assert.equal(s.cells.filter(c=>c.type==='stairs').length,1);assert.equal(s.cells.filter(c=>c.type==='return').length,floor%10===0?1:0);}});
 test('save/load retains in-combat timers, charges and scroll counts',()=>{battle();g.cast('time4');g.cast('earth3');const expected=JSON.stringify(g.state);const restored=game(Object.fromEntries(data)).g;assert.equal(restored.state.practice,false); // practice does not auto-replace the normal adventure
 const current=JSON.parse(data.get('hundred-floor-dungeon-practice-v03'));assert.equal(g.validSaved(current),true);assert.equal(JSON.stringify(current),expected);g.state.practice=false;g.state.mp=40;g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(JSON.stringify(resumed.state),JSON.stringify(g.state));});
@@ -239,5 +239,35 @@ test('chest goblin grants the advertised loot after victory, and nothing after e
     }
     assert.equal(resumed.g.validSaved(resumed.g.state),true);
   }
+});
+test('tenth floors have one nine-cell arena and stairs require boss victory',()=>{
+  for(let floor=10;floor<=100;floor+=10){
+    const s=setup(floor);
+    assert.equal(s.cells.filter(c=>c.type==='bossArena').length,9);
+    assert.equal(g.validSaved(s),true);
+  }
+  for(const [roll,count,species] of [[0,3,'goblin'],[.5,1,'slimeKing'],[.99,1,'lamia']]){
+    math.random=()=>roll;
+    const s=setup(10);
+    g.step(2);
+    assert.ok(!elements.get('stairsDialog').open);
+    g.descend();
+    assert.equal(g.state.floor,10);
+    g.step(6);
+    assert.equal(s.battle.kind,'floorBoss');
+    assert.equal(s.battle.enemies.length,count);
+    assert.equal(s.battle.enemies[0].species,species);
+    assert.equal(g.validSaved(s),true);
+    for(const enemy of s.battle.enemies) enemy.hp=0;
+    g.finishBattle();
+    g.drawBattle();
+    elements.get('battleActions').children[0].listeners.click();
+    assert.equal(s.cells.filter(c=>c.type==='bossArena'&&c.used).length,9);
+    g.step(2);
+    assert.equal(elements.get('stairsDialog').open,true);
+    elements.get('stairsConfirm').listeners.click();
+    assert.equal(g.state.floor,11);
+  }
+  math.random=()=>.2;
 });
 console.log(`${checks} test groups passed; all 35 spells exercised.`);
