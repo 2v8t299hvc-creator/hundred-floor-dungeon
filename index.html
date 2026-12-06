@@ -93,10 +93,16 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .shop-card[data-sold="true"] {background:#e7dfca}
 .shop-item {display:flex;align-items:center;gap:5px;min-height:45px}
 .shop-item strong {font-size:13px;line-height:1.25;overflow-wrap:anywhere}
-.shop-art {position:relative;flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center}
+.shop-art {
+  --item-icon-size:44px;
+  position:relative;flex:0 0 var(--item-icon-size);width:var(--item-icon-size);height:var(--item-icon-size);
+  display:grid;place-items:center;overflow:hidden;border:1px solid #a5773b;border-radius:8px;
+  background:radial-gradient(ellipse at 50% 37%,#fff6da,#ebd1a0);
+  box-shadow:inset 0 0 0 2px #fff9e5,inset 0 -3px 6px #8b5e2d44;
+}
 .shop-art.illustrated-scroll {min-height:0;padding:0}
-.shop-art > img {width:100%;height:100%;object-fit:contain}
-.shop-art .scroll-art {position:relative;inset:auto;width:42px;height:42px;transform:none}
+.shop-art > img,.shop-art .scroll-art {width:calc(var(--item-icon-size) - 6px);height:calc(var(--item-icon-size) - 6px);object-fit:contain}
+.shop-art .scroll-art {position:relative;inset:auto;transform:none}
 #shopDialog .shop-description,#shopDialog .shop-note {font-size:11px;line-height:1.45;margin:0}
 .shop-note {color:#655332}
 .shop-buy {display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-height:37px;margin-top:auto;padding:4px 7px;border:1px solid #a77833;border-radius:7px;background:linear-gradient(#ffe7a6,#ebbc62);color:#39280d;font-weight:bold;font-size:12px}
@@ -105,10 +111,25 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 #shopStatus {position:sticky;bottom:0;margin:0;padding:7px 11px;min-height:34px;border-top:1px solid #b9975c;background:#153832;color:#ffedc6;font-size:12px;line-height:1.4}
 @media(max-width:360px) {
   .shop-content {padding-inline:6px}
-  .shop-art {flex-basis:34px;width:34px;height:34px}
-  .shop-art .scroll-art {width:34px;height:34px}
+  .shop-art {--item-icon-size:36px}
   .shop-item strong {font-size:12px}
 }
+#stairsDialog {
+  width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  border:2px solid #e5ce8f;border-radius:22px;background:radial-gradient(ellipse at 50% 28%,#427971,#153e46 69%);
+  padding:20px;text-align:center;box-shadow:0 18px 65px #08191ccc;
+}
+#stairsDialog::backdrop {background:#092d39b8;backdrop-filter:blur(5px)}
+.stairs-portrait {
+  display:grid;place-items:center;margin:0 auto 14px;width:clamp(112px,42vw,176px);aspect-ratio:1;
+  border:1px solid #c8a969;border-radius:18px;background:radial-gradient(#53a19a,#153a41);box-shadow:inset 0 0 12px #082e35;
+}
+.stairs-portrait img {width:94%;height:94%;object-fit:contain;filter:drop-shadow(0 6px 9px #0d222c80)}
+#stairsTitle {margin:8px 0;color:#ffe6a8;font-size:clamp(20px,5vw,26px);line-height:1.35}
+#stairsDepth {margin:0 0 6px;color:#bcdfd2;font-weight:bold;letter-spacing:.09em;font-size:13px}
+#stairsDetail {margin:0 0 16px}
+.stairs-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stairs-actions button {min-width:0;min-height:46px;white-space:normal}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -128,6 +149,16 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
 <dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><p class="eyebrow">A LITTLE LUCK ON YOUR JOURNEY</p><h2 id="lootTitle">宝箱を開けた！</h2><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="金色の光がこぼれる開いた宝箱" width="180" height="180"></div></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button></dialog>
 <dialog id="floorEventDialog" aria-labelledby="floorEventTitle"><p class="eyebrow" id="floorEventDepth"></p><img class="floor-event-art" src="assets/visual/stairs-flat.webp" width="160" height="160" alt="次の階へ続く階段"><h2 id="floorEventTitle"></h2><p id="floorEventBody"></p><div id="floorEventRecovery"></div><p id="floorEventSave" class="section-sub"></p><button class="action" id="floorEventContinue" autofocus>次の冒険へ</button></dialog>
+<dialog id="stairsDialog" aria-labelledby="stairsTitle" aria-describedby="stairsDepth stairsDetail">
+  <div class="stairs-portrait"><img src="assets/visual/stairs-flat.webp" width="176" height="176" alt=""></div>
+  <p id="stairsDepth"></p>
+  <h2 id="stairsTitle"></h2>
+  <p id="stairsDetail"></p>
+  <div class="stairs-actions">
+    <button class="action secondary" id="stairsCancel" type="button" autofocus>探索を続ける</button>
+    <button class="action" id="stairsConfirm" type="button">降りる</button>
+  </div>
+</dialog>
 <dialog id="shopDialog" aria-labelledby="shopTitle">
   <header class="shop-header">
     <img class="shop-host" src="assets/visual/merchant-flat.webp" width="105" height="88" alt="">
@@ -158,7 +189,7 @@ const spells=Object.fromEntries(elements.flatMap(([element])=>rows[element].map(
 const shopGroups = {scroll:'巻物', gear:'装備', tool:'道具'};
 const shopTools = {
   potion:{name:'ポーション', description:'HPを40回復。戦闘中も使える。', price:8, countKey:'potions'},
-  tonic:{name:'活力薬', description:'探索中にMPとSPを各10回復。', price:10, countKey:'tonics'}
+  tonic:{name:'活力薬', description:'探索中にMPとSPを各10回復。', price:10, countKey:'tonics', art:'tonic.webp?v=2'}
 };
 
 const definitions={empty:{icon:'·',name:'空白',weight:45,min:9,max:17},hp:{icon:'❤️',name:'HP回復',weight:10,min:1,max:5},sp:{icon:'💠',name:'MP・SP回復',weight:10,min:1,max:5},battle:{icon:'⚔️',name:'通常戦闘',weight:11,min:1,max:6},strong:{icon:'👹',name:'強敵戦闘',weight:3,min:0,max:2},rare:{icon:'💎',name:'レア戦闘',weight:1,min:0,max:1},chest:{icon:'🎁',name:'宝箱',weight:8,min:1,max:4},merchant:{icon:'🛒',name:'商人',weight:3,min:0,max:2},mystery:{icon:'❔',name:'？マス',weight:9,min:1,max:4},stairs:{icon:'⬇️',name:'階段'},return:{icon:'🏠',name:'帰還'}};
@@ -373,7 +404,29 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
 function recoverSP(ratio){ratio+=(jobBonus().rest||0)*.01;const old=state.sp;state.sp=Math.min(stats().sp,state.sp+Math.ceil(stats().sp*ratio));return state.sp-old;}
 
 function queueFloorEvent(){if(state.transition)return;const ids=Object.keys(floorEvents),id=ids.length===1?ids[0]:ids[rand(ids.length)],result=floorEvents[id].apply();state.transition={id,floor:state.floor,...result};}
-function descend(){if(!state||state.battle||state.dead||state.complete||state.transition||state.loot||state.cells[state.pos]?.type!=='stairs')return;if(state.floor===100){state.complete=true;say('100層踏破！');}else{state=makeFloor(state.floor+1,state);queueFloorEvent();say('地下'+state.floor+'Fへ。踊り場でHP・SPを回復した。');}targetSpell=null;save();draw();}
+function openStairs() {
+  const dialog = $('stairsDialog');
+  if (dialog.open) return;
+  const last = state.floor === 100;
+  $('stairsDepth').textContent = last ? '地下100F' : '地下' + state.floor + 'F → 地下' + (state.floor + 1) + 'F';
+  $('stairsTitle').textContent = last ? '冒険を終えますか？' : '次の階へ降りますか？';
+  $('stairsDetail').textContent = last ? 'この階段で100層踏破になります。' : '踊り場で最大HP・SPの20%が回復します。';
+  $('stairsConfirm').textContent = last ? '100層踏破' : '降りる';
+  dialog.showModal();
+}
+
+function closeStairs() {
+  $('stairsDialog').close();
+  $('map').children[state?.pos]?.focus?.({preventScroll:true});
+}
+
+function confirmStairs() {
+  if (!$('stairsDialog').open) return;
+  closeStairs();
+  descend();
+}
+
+function descend(){if(!state||state.battle||state.dead||state.complete||state.transition||state.loot||state.cells[state.pos]?.type!=='stairs'||!state.cells[state.pos].open)return;if(state.floor===100){state.complete=true;say('100層踏破！');}else{state=makeFloor(state.floor+1,state);queueFloorEvent();say('地下'+state.floor+'Fへ。踊り場でHP・SPを回復した。');}targetSpell=null;save();draw();}
 function dismissFloorEvent(){if(!state?.transition)return;state.transition=null;$('floorEventDialog').close();save();draw();}
 function drawFloorEvent(){const d=$('floorEventDialog'),event=state.transition;if(!event){if(d.open)d.close();return;}const def=floorEvents[event.id];$('floorEventTitle').textContent=def.title;$('floorEventBody').textContent=def.body;$('floorEventDepth').textContent='地下'+event.floor+'Fへ';$('floorEventRecovery').textContent='HP ＋'+event.hp+'　SP ＋'+event.sp;$('floorEventSave').textContent=saveFailed?'保存できていません。画面を閉じずに確認してください。':'回復して、新しい階層に到着しました。';if(!d.open)d.showModal();}
 
@@ -506,7 +559,7 @@ function drawShop(message, purchasedIndex) {
       if (kind === 'gear') gearArt(art,offer.item,offer.item.slot);
       if (kind === 'tool') {
         const image = document.createElement('img');
-        image.src = 'assets/shop/' + offer.id + '.webp';
+        image.src = 'assets/shop/' + (shopTools[offer.id].art || offer.id + '.webp');
         image.alt = '';
         art.append(image);
       }
@@ -588,7 +641,10 @@ function visit(c){const a=stats();if(c.facility){say(facilities[c.facility]+'が
  if(!['stairs','return','merchant'].includes(c.type))c.used=true;}
 // Cleared event tiles become passages; pos is only the selected facility/stair, never a player location.
 function adjacent(i){return state.cells.some((c,j)=>c.open&&(c.type==='empty'||c.used)&&Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)===1);}
-function step(i){if(!state||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];if(!c.open){if(!adjacent(i))return;c.open=true;if(jobBonus().scout)heal(jobBonus().scout);if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say('階段を選択。下のボタンで次の階へ進めます。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}save();draw();if(c.open&&c.type==='merchant'&&state.pos===i)openShop();}
+function step(i){if(!state||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];if(!c.open){if(!adjacent(i))return;c.open=true;if(jobBonus().scout)heal(jobBonus().scout);if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say('次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}save();draw();if(state.pos!==i)return;
+ if(c.type==='merchant')openShop();
+ if(c.type==='stairs')openStairs();
+}
 function buyLevel(e){if(state.battle||state.dead||state.complete||state.levels[e]>=5)return;const cost=(state.levels[e]+1)*10;if(state.xp<cost)return;state.xp-=cost;state.levels[e]++;say(elements.find(x=>x[0]===e)[1]+'の魔法Lv.'+state.levels[e]+'を解放。');save();draw();}
 function buyGrowth(k){if(state.battle||state.dead||state.complete||!Object.hasOwn(state.growth,k))return;const cost=(state.growth[k]+1)*10;if(state.xp<cost||state.growth[k]>=20)return;state.xp-=cost;state.growth[k]++;if(k==='hp')state.hp+=20;if(k==='mp')state.mp+=10;say('基礎能力を成長させた。');save();draw();}
 function buyBoost(id){if(state.battle||state.dead||state.complete||!spells[id]||state.levels[spells[id].element]<spells[id].rank)return;const n=state.boosts[id]||0,cost=(n+1)*15;if(n>=3||state.xp<cost)return;state.xp-=cost;state.boosts[id]=n+1;say(spells[id].name+'を強化した。数値効果＋'+((n+1)*15)+'%。');save();draw();}
@@ -598,7 +654,7 @@ function startNew(practice=false){gearFilter='all';gearSelection={slot:'weapon'}
 // DOM rendering: text nodes only for game data, no HTML interpolation.
 function text(parent,value,tag='div',cls=''){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;parent.append(n);return n;}
 function button(parent,label,fn,disabled=false,secondary=false){const b=text(parent,label,'button','action'+(secondary?' secondary':''));b.type='button';b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function base(){if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F';$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';}
+function base(){if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F';$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';}
 function draw(){if(!state)return base();document.body.classList.add('in-game');document.body.classList.toggle('in-battle',!!state.battle);updateVisualHud();$('base').classList.add('hide');$('game').classList.remove('hide');const a=stats();$('floorBadge').textContent=(state.practice?'試験 ':'')+'地下'+state.floor+'F';$('vitals').textContent='HP '+state.hp+'/'+a.hp+'　MP '+state.mp+'/'+a.mp+'　SP '+state.sp+'/'+a.sp;$('hpBar').style.width=100*state.hp/a.hp+'%';$('spBar').style.width=100*state.mp/a.mp+'%';$('attributes').replaceChildren();for(const [k,label] of [['attack','攻撃'],['defense','防御'],['magic','魔力'],['resist','魔防'],['speed','素早さ']])text($('attributes'),label+' '+a[k],'span');text($('attributes'),'盾 '+state.shield,'span');if(state.phoenix)text($('attributes'),'不死鳥の加護','span');if(state.float)text($('attributes'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('attributes'),effectNames[id]+' '+e.remaining,'span');$('xpBadge').textContent='経験値 '+state.xp;$('resources').replaceChildren();appendShopMoney($('resources'),state.gold);$('resources').append(' ／ 魔素 '+state.dust+' ／ 鉱石 '+state.ore+' ／ 薬草 '+state.herbs+' ／ ポーション '+state.potions+' ／ 活力薬 '+(state.tonics||0));
  $('exploration').classList.toggle('hide',!!state.battle);$('battle').classList.toggle('hide',!state.battle);$('toggleTree').disabled=!!state.battle||state.dead||state.complete;if(state.battle){$('tree').classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');drawBattle();}drawTree();drawAllies();drawMap();$('saveStatus').textContent=saveFailed?'保存に失敗しました。画面を閉じないでください。':'行動ごとに自動保存。巻物・状態異常・戦闘途中も再開できます。';$('log').replaceChildren();state.log.forEach(line=>text($('log'),'・'+line));drawLoot();drawFloorEvent();}
 function drawAllies(){const root=$('allies');root.replaceChildren();text(root,'同行サポート','h2');if(!state.allies.length){text(root,'？マスで仲間に出会えることがあります。','p','section-sub');return;}for(const ally of state.allies){const row=text(root,ally.name+'　HP '+ally.hp+'/'+ally.maxHp+(state.activeAlly===ally.id?'【同行中】':''),'div','support-row');button(row,'同行する',()=>{if(state.battle||ally.hp===0)return;state.activeAlly=ally.id;save();draw();},!!state.battle||ally.hp===0||state.activeAlly===ally.id,true);}}
@@ -623,7 +679,7 @@ function drawSpellList(root,scene){const filters=text(root,'','div','actions');f
 function drawMap(){const root=$('map');root.replaceChildren();$('message').textContent=state.msg;$('progress').textContent='開放 '+state.cells.filter(c=>c.open).length+'/30';state.cells.forEach((c,i)=>{const near=adjacent(i),known=c.open||c.known;const b=document.createElement('button');b.type='button';b.dataset.type=c.type;b.dataset.known=String(known);b.className='tile '+(near||targetSpell||c.open?'adj ':'')+(c.open?'':'hidden ')+(c.used?'used':'');b.disabled=!!state.battle||state.dead||state.complete||(!targetSpell&&!c.open&&!near);b.setAttribute('aria-label',(Math.floor(i/5)+1)+'行'+(i%5+1)+'列、'+(targetSpell?'魔法の対象':known?(c.known&&!c.open?'探知済み ':'')+definitions[c.type].name+(c.open?(c.used?'・探索済み':'を調べる'):'を開放'):'石版を開放'));if(!c.open&&!known){const image=document.createElement('img');image.className='stone-image';image.alt='';image.src='assets/visual/seal-flat.webp';image.onerror=()=>image.remove();b.append(image);}const tileArt=known&&!c.facility?{mystery:'mystery-flat',chest:'chest-flat',hp:'healing-flat',sp:'mana-flat',merchant:'merchant-flat',stairs:'stairs-flat',battle:'battle-flat',strong:'battle-flat',rare:'battle-flat'}[c.type]:null;if(tileArt){const art=document.createElement('img');art.className='event-tile-art';art.alt='';art.src='assets/visual/'+tileArt+'.webp';art.draggable=false;b.append(art);b.className+=' illustrated-tile';}else text(b,c.facility?'⚒':known?definitions[c.type].icon:'✧','span','emoji');text(b,c.facility?facilities[c.facility]:known?definitions[c.type].name+(c.used?' 済':'')+(c.open?'':' 👁'):'石版','span','tile-label');b.addEventListener('click',()=>step(i));root.append(b);});
  const actions=$('actions');actions.replaceChildren();if(state.battle||state.dead||state.complete){if(state.complete)button(actions,'基地へ',base);return;}if(targetSpell)button(actions,'対象選択をキャンセル',()=>{targetSpell=null;draw();},false,true);button(actions,exploreOpen?'巻物を閉じる':'探索で巻物を使う',()=>{exploreOpen=!exploreOpen;selectedSpell=null;targetSpell=null;draw();});if(state.potions)button(actions,'ポーションで回復',()=>{if(state.hp===stats().hp)return;state.potions--;say('HP'+heal(40)+'回復。');save();draw();},state.hp===stats().hp,true);
  if(state.tonics)button(actions,'活力薬を使う',useTonic,state.mp===stats().mp&&state.sp===stats().sp,true);
- const c=state.cells[state.pos];if(c.type==='stairs')button(actions,state.floor===100?'100層踏破！':'階段を降りる',()=>descend());if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
+ const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
  const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot,'explore');}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{craftingOpen=!craftingOpen;draw();});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;draw();});drawCrafting(craftRoot,c.facility);}}
 }
 function drawCrafting(root,type){text(root,facilities[type],'h3');if(type==='forge'){for(const [slot,label] of [['weapon','武器'],['body','身体']]){text(root,label+'：'+(state.gear[slot]?state.gear[slot].name+' ＋'+state.gear[slot].power:'なし'),'p');button(root,label+'作成（鉱石3）',()=>craft(slot==='body'?'armor':slot),state.ore<3||state.equipmentBag.length>=100);button(root,label+'強化（鉱石2）',()=>craft(slot==='body'?'armorUp':slot+'Up'),state.ore<2||!state.gear[slot]);}}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
@@ -647,8 +703,11 @@ function panelHeading(root,title,close){const head=text(root,'','div','overlay-h
 function updateVisualHud(){const a=stats();$('hpLabel').textContent='HP '+state.hp+' / '+a.hp;$('mpLabel').textContent='MP '+state.mp+' / '+a.mp;$('spLabel').textContent='SP '+state.sp+' / '+a.sp;const names=['木漏れ日の古代回廊','碧晶の祠','風渡る遺跡','苔むす地下庭園','星明かりの回廊','水鏡の祭壇','忘れられた聖域','金色の古代塔','空へ続く遺構','はじまりの最深部'];$('realmName').textContent=names[Math.floor((state.floor-1)/10)];$('statusChips').replaceChildren();if(state.shield)text($('statusChips'),'盾 '+state.shield,'span');if(state.phoenix)text($('statusChips'),'不死鳥の加護','span');if(state.float)text($('statusChips'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('statusChips'),effectNames[id]+' '+e.remaining,'span');const ally=activeAlly();$('supportBadge').textContent=ally?'♧ '+ally.name:'ひとり旅';drawEquipment();const bag=$('bagScrolls');bag.replaceChildren();for(const [id,n] of Object.entries(state.scrolls))if(n){const row=text(bag,spells[id].name+'　×'+n,'div','bag-scroll');scrollArt(row,id);}}
 $('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>toggleOverlay('bagPanel'));$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>toggleOverlay('logPanel'));$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
 for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel']){const root=$(id);const button=root.querySelector('[data-close]');if(button)button.addEventListener('click',()=>{root.classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');});}
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open){closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open&&!$('stairsDialog').open){closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
 $('floorEventContinue').addEventListener('click',dismissFloorEvent);$('floorEventDialog').addEventListener('cancel',e=>{e.preventDefault();dismissFloorEvent();});
+$('stairsCancel').addEventListener('click',closeStairs);
+$('stairsConfirm').addEventListener('click',confirmStairs);
+$('stairsDialog').addEventListener('cancel',e=>{e.preventDefault();closeStairs();});
 $('shopClose').addEventListener('click',closeShop);
 $('shopDialog').addEventListener('cancel',e=>{e.preventDefault();closeShop();});
 $('lootContinue').addEventListener('click',dismissLoot);$('lootDialog').addEventListener('cancel',e=>{e.preventDefault();dismissLoot();});
