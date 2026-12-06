@@ -270,4 +270,21 @@ test('tenth floors have one nine-cell arena and stairs require boss victory',()=
   }
   math.random=()=>.2;
 });
+test('Fire preserves the level gate and uses the enemy illustration with a fire effect',()=>{
+  battle();
+  g.state.levels.fire=0;
+  assert.match(g.canCast('fire1',0),/属性Lv/);
+  g.state.levels.fire=1;
+  const list=()=>elements.get('skillMenu');
+  g.drawBattle();
+  elements.get('commands').children.find(n=>n.textContent==='スキル').listeners.click();
+  const findFire=()=>list().children.find(n=>n.className.includes('spell-row')&&n.children.some(child=>child.textContent.startsWith('1 ファイア')));
+  findFire().children.find(n=>n.textContent==='使う').listeners.click();
+  const enemy=elements.get('combatants').children[0];
+  const hp=g.state.battle.enemies[0].hp;
+  assert.equal(g.state.battle.turn,1);
+  enemy.children.find(n=>n.className==='enemy-target').listeners.click();
+  assert.ok(g.state.battle.enemies[0].hp<hp);
+  assert.ok(elements.get('combatants').children[0].children.some(n=>n.className.startsWith('cast-fx fx-spell-fire')));
+});
 console.log(`${checks} test groups passed; all 35 spells exercised.`);
