@@ -175,4 +175,69 @@ test('merchant guards funds, inventory space and scene, and applies job discount
   cell.stock[0].id=cell.stock[1].id;
   assert.equal(g.validSaved(g.state),false);
 });
+test('chest goblin offers the saved contents and charges only for a successful purchase',()=>{
+  g.startNew();
+  const i=g.state.pos;
+  g.state.cells[i]={type:'mystery',open:true,used:false};
+  math.random=()=>.99;
+  g.step(i);
+  assert.equal(g.state.cells[i].goblinChest,2);
+  assert.equal(elements.get('chestGoblinBuy').disabled,true);
+  elements.get('chestGoblinBuy').listeners.click();
+  assert.equal(g.state.loot,null);
+  assert.equal(g.state.cells[i].used,false);
+
+  g.state.gold=8;
+  g.save();
+  const resumed=game(Object.fromEntries(data));
+  resumed.elements.get('depart').listeners.click();
+  assert.match(resumed.elements.get('chestGoblinQuote').textContent,/巻物と装備/);
+  resumed.elements.get('chestGoblinBuy').listeners.click();
+  assert.equal(resumed.g.state.gold,5);
+  assert.equal(resumed.g.state.cells[i].used,true);
+  assert.ok(resumed.g.state.loot.scroll&&resumed.g.state.loot.gear);
+  const after=JSON.stringify(resumed.g.state);
+  resumed.elements.get('chestGoblinBuy').listeners.click();
+  assert.equal(JSON.stringify(resumed.g.state),after);
+  math.random=()=>.2;
+});
+test('chest goblin grants the advertised loot after victory, and nothing after escape or ignoring',()=>{
+  for(const outcome of ['win','escape','ignore']){
+    g.startNew();
+    const i=g.state.pos;
+    g.state.cells[i]={type:'mystery',open:true,used:false,goblinChest:1};
+    g.step(i);
+    elements.get(outcome==='ignore'?'chestGoblinIgnore':'chestGoblinFight').listeners.click();
+    assert.equal(g.state.cells[i].used,true);
+    assert.equal(g.state.gold,0);
+    if(outcome==='ignore'){
+      assert.equal(g.state.battle,null);
+      g.step(i);
+      assert.equal(elements.get('chestGoblinDialog').open,false);
+      continue;
+    }
+    assert.equal(g.state.battle.enemies.length,1);
+    assert.equal(g.state.battle.enemies[0].species,'goblin');
+    assert.equal(g.validSaved(g.state),true);
+    if(outcome==='win'){
+      g.state.battle.enemies[0].hp=0;
+      g.finishBattle();
+    }else{
+      assert.equal(g.resolveTurn({type:'flee'}),true);
+    }
+    g.save();
+    const resumed=game(Object.fromEntries(data));
+    resumed.elements.get('depart').listeners.click();
+    resumed.elements.get('battleActions').children[0].listeners.click();
+    assert.equal(resumed.g.state.battle,null);
+    if(outcome==='win'){
+      assert.ok(resumed.g.state.loot.gear);
+      assert.equal(resumed.g.state.loot.scroll,null);
+    }else{
+      assert.equal(resumed.g.state.loot,null);
+      assert.equal(resumed.g.state.gold,0);
+    }
+    assert.equal(resumed.g.validSaved(resumed.g.state),true);
+  }
+});
 console.log(`${checks} test groups passed; all 35 spells exercised.`);
