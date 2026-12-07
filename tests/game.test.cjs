@@ -287,4 +287,32 @@ test('Fire preserves the level gate and uses the enemy illustration with a fire 
   assert.ok(g.state.battle.enemies[0].hp<hp);
   assert.ok(elements.get('combatants').children[0].children.some(n=>n.className.startsWith('cast-fx fx-spell-fire')));
 });
+test('field theme follows all ten floor ranges and persists at a realm crossing',()=>{
+  const titles=new Set();
+  for(let index=0;index<10;index++){
+    const entry=1+10*index;
+    for(const floor of [entry,entry+9]){
+      const s=setup(floor);
+      s.practice=false; s.mp=40;
+      elements.get('depart').listeners.click();
+      titles.add(elements.get('realmName').textContent);
+      assert.equal(elements.get('realmRange').textContent,'地下'+entry+'–'+(entry+9)+'F');
+      assert.equal(g.state,s);
+    }
+  }
+  assert.equal(titles.size,10);
+  const s=setup(10);
+  s.practice=false;
+  s.mp=40;
+  for(const tile of s.cells)if(tile.type==='bossArena')tile.used=true;
+  g.step(s.cells.findIndex(c=>c.type==='stairs'));
+  elements.get('stairsConfirm').listeners.click();
+  assert.equal(g.state.floor,11);
+  assert.equal(g.state.transition.newRealm,true);
+  assert.equal(elements.get('floorEventTitle').textContent,'碧晶の祠');
+  assert.equal(elements.get('floorEventRealm').classList.contains('hide'),false);
+  const resumed=game(Object.fromEntries(data));
+  resumed.elements.get('depart').listeners.click();
+  assert.equal(resumed.elements.get('floorEventTitle').textContent,'碧晶の祠');
+});
 console.log(`${checks} test groups passed; all 35 spells exercised.`);
