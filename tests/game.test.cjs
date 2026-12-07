@@ -315,4 +315,23 @@ test('field theme follows all ten floor ranges and persists at a realm crossing'
   resumed.elements.get('depart').listeners.click();
   assert.equal(resumed.elements.get('floorEventTitle').textContent,'碧晶の祠');
 });
+test('debug floor form starts a separate trial at any valid floor',()=>{
+  g.startNew();
+  const normal=data.get('hundred-floor-dungeon-v03');
+  const record=data.get('hundred-floor-dungeon-record-v02');
+  const submit=elements.get('debugFloorForm').listeners.submit;
+  for(const floor of [0,1.5,101,1,10,51,100]){
+    elements.get("debugFloorOpen").listeners.click();
+    elements.get('debugFloor').value=String(floor);
+    const before=g.state;
+    submit({preventDefault(){}});
+    if(!Number.isInteger(floor)||floor<1||floor>100){assert.equal(g.state,before);continue;}
+    assert.equal(g.state.floor,floor);
+    assert.equal(g.state.practice,true);
+    assert.equal(g.state.scrolls.fire1,8);
+    assert.equal(g.validSaved(g.state),true);
+    assert.equal(data.get('hundred-floor-dungeon-v03'),normal);
+    assert.equal(data.get('hundred-floor-dungeon-record-v02'),record);
+  }
+});
 console.log(`${checks} test groups passed; all 35 spells exercised.`);

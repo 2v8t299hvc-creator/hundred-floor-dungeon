@@ -214,10 +214,13 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
  height:clamp(115px,25dvh,200px);margin:0 0 14px;border:1px solid var(--realm-rim,#ecd697);border-radius:13px;
  background:linear-gradient(0deg,#0d202644,transparent),var(--realm-art) center 42%/cover;
 }
+#debugFloor {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
+ background:#123b43;color:#fff0c4;border:1px solid #d5bc80;border-radius:8px;font:inherit}
+#debugFloorError:empty {display:none}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
-<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
+<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
 <div id="game" class="hide">
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
@@ -230,6 +233,19 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 <section id="logPanel" class="overlay-panel hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></section>
 </div>
 <section id="helpPanel" class="overlay-panel hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><h3>石版をひらこう</h3><p>開いた空白マスと探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">v0.10.0 · 消費MPや威力、深層の難易度は調整中です。</p></section>
+<dialog id="debugFloorDialog" aria-labelledby="debugFloorTitle">
+  <form id="debugFloorForm">
+    <h2 id="debugFloorTitle">開始階を指定</h2>
+    <p>指定した階から新しく魔法試験を始めます。魔法試験の進行だけがリセットされます。</p>
+    <label for="debugFloor">地下1〜100F</label>
+    <input id="debugFloor" type="number" inputmode="numeric" min="1" max="100" step="1" required value="31" autofocus>
+    <p id="debugFloorError" role="status"></p>
+    <div class="actions">
+      <button type="button" class="action secondary" id="debugFloorCancel">戻る</button>
+      <button type="submit" class="action">この階から開始</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
 <dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><p class="eyebrow">A LITTLE LUCK ON YOUR JOURNEY</p><h2 id="lootTitle">宝箱を開けた！</h2><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="金色の光がこぼれる開いた宝箱" width="180" height="180"></div></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button></dialog>
 <dialog id="floorEventDialog" aria-labelledby="floorEventTitle"><p class="eyebrow" id="floorEventDepth"></p><div class="floor-realm-view hide" id="floorEventRealm"></div><img id="floorEventStairs" class="floor-event-art" src="assets/visual/stairs-flat.webp" width="160" height="160" alt="次の階へ続く階段"><h2 id="floorEventTitle"></h2><p id="floorEventBody"></p><div id="floorEventRecovery"></div><p id="floorEventSave" class="section-sub"></p><button class="action" id="floorEventContinue" autofocus>次の冒険へ</button></dialog>
@@ -874,7 +890,7 @@ function buyGrowth(k){if(state.battle||state.dead||state.complete||!Object.hasOw
 function buyBoost(id){if(state.battle||state.dead||state.complete||!spells[id]||state.levels[spells[id].element]<spells[id].rank)return;const n=state.boosts[id]||0,cost=(n+1)*15;if(n>=3||state.xp<cost)return;state.xp-=cost;state.boosts[id]=n+1;say(spells[id].name+'を強化した。数値効果＋'+((n+1)*15)+'%。');save();draw();}
 function specialize(mode){if(state.battle||state.dead||state.complete||state.levels.earth<4||state.variants.earth4||!['attack','guard'].includes(mode)||state.xp<40)return;state.xp-=40;state.variants.earth4=mode;say('ゴーレムを'+(mode==='attack'?'攻撃':'守護')+'特化にした。');save();draw();}
 function craft(kind,id){if(state.battle||state.dead||state.complete)return;const c=state.cells[state.pos];if(kind==='scroll'&&c.facility==='arcane'&&spells[id]){const cost=spells[id].rank*2;if(state.dust<cost)return;state.dust-=cost;state.scrolls[id]++;say(spells[id].name+'の巻物を作成。');}else if(kind==='break'&&c.facility==='arcane'&&state.scrolls[id]>0){state.scrolls[id]--;state.dust+=spells[id].rank;say('巻物を分解して魔素を得た。');}else if(kind==='potion'&&c.facility==='brew'&&state.herbs>=2){state.herbs-=2;state.potions++;say('ポーションを作成。');}else if(['weapon','armor'].includes(kind)&&c.facility==='forge'&&state.ore>=3){state.ore-=3;const item=makeGear(kind==='weapon'?'sword':'cloak');if(state.equipmentBag.length>=100){state.ore+=3;return;}state.equipmentBag.push(item);say('装備を作成。性能は毎回変化する。');}else if(['weaponUp','armorUp'].includes(kind)&&c.facility==='forge'&&state.ore>=2){const slot=kind==='weaponUp'?'weapon':'body';if(!state.gear[slot])return;if(state.gear[slot].power>997)return;state.ore-=2;state.gear[slot].power+=2;say('装備を強化した。');}else return;save();draw();}
-function startNew(practice=false){gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';state=makeFloor(practice?31:1,fresh(practice));if(practice){recruit();recruit();recruit();state.msg='魔法試験：全35魔法・各8枚・全属性Lv.5。時Ⅴで31Fから戻って再生成を試せます。記録は通常の冒険と別扱い。';}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
+function startNew(practice=false,trialFloor=31){gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';state=makeFloor(practice?trialFloor:1,fresh(practice));if(practice){recruit();recruit();recruit();state.msg='魔法試験：地下'+trialFloor+'Fから開始。全35魔法・各8枚・全属性Lv.5。';}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
 // DOM rendering: text nodes only for game data, no HTML interpolation.
 function text(parent,value,tag='div',cls=''){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;parent.append(n);return n;}
 function button(parent,label,fn,disabled=false,secondary=false){const b=text(parent,label,'button','action'+(secondary?' secondary':''));b.type='button';b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',fn);return b;}
@@ -1060,6 +1076,23 @@ $('stairsDialog').addEventListener('cancel',e=>{e.preventDefault();closeStairs()
 $('shopClose').addEventListener('click',closeShop);
 $('shopDialog').addEventListener('cancel',e=>{e.preventDefault();closeShop();});
 $('lootContinue').addEventListener('click',dismissLoot);$('lootDialog').addEventListener('cancel',e=>{e.preventDefault();dismissLoot();});
+$('debugFloorOpen').addEventListener('click',()=>{
+ $('debugFloorError').textContent='';
+ $('debugFloorDialog').showModal();
+ $('debugFloor').focus?.();
+});
+$('debugFloorCancel').addEventListener('click',()=>$('debugFloorDialog').close());
+$('debugFloorForm').addEventListener('submit',event=>{
+ event.preventDefault();
+ const floor=Number($('debugFloor').value);
+ if(!integer(floor,1,100)){
+   $('debugFloorError').textContent='1〜100の整数を入力してください。';
+   return;
+ }
+ if(state&&!state.practice)save();
+ $('debugFloorDialog').close();
+ startNew(true,floor);
+});
 $('depart').addEventListener('click',()=>{if(state?.practice){let normal=null;try{normal=upgradeGearSave(JSON.parse(localStorage.getItem(KEY)));}catch{}state=validSaved(normal)?normal:null;}if(!state||state.dead||state.complete)startNew();else draw();});$('pause').addEventListener('click',()=>{save();base();});$('toggleTree').addEventListener('click',()=>{if(state?.battle)return;toggleOverlay('tree');});$('restart').addEventListener('click',()=>{$('confirmRestart').dataset.mode=state?.practice?'practice':'normal';$('confirmRestart').showModal();});$('practice').addEventListener('click',()=>{if(state&&!state.practice)save();let test=null;try{test=upgradeGearSave(JSON.parse(localStorage.getItem(PKEY)));}catch{}if(validSaved(test)&&!test.dead&&!test.complete){state=test;draw();}else startNew(true);});$('cancelRestart').addEventListener('click',()=>$('confirmRestart').close());$('acceptRestart').addEventListener('click',()=>{const practice=$('confirmRestart').dataset.mode==='practice';$('confirmRestart').close();startNew(practice);});Object.values(definitions).forEach(d=>text($('legend'),d.icon+' '+d.name,'span'));base();
 })();
 
