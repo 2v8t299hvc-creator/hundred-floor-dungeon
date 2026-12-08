@@ -334,4 +334,47 @@ test('debug floor form starts a separate trial at any valid floor',()=>{
     assert.equal(data.get('hundred-floor-dungeon-record-v02'),record);
   }
 });
+test('10F boss traits change damage and enemy turns through the real combat commands',()=>{
+  const encounter=id=>{
+    const s=setup(10);
+    s.cells[6].encounter=id;
+    g.step(6);
+    return s.battle.enemies;
+  };
+  const hitKing=element=>{
+    const [king]=encounter(1);
+    king.defense=1;
+    g.state.gear.weapon={...g.makeGear('sword'),bonus:null,element,accuracy:100};
+    g.resolveTurn({type:'attack',target:0});
+    return king.maxHp-king.hp;
+  };
+  assert.ok(hitKing('fire')>hitKing(null)*1.8);
+  const [king]=encounter(1);
+  assert.equal(g.cast('fire1',0),true);
+  assert.equal(king.maxHp-king.hp,13);
+  const hitChief=covered=>{
+    const [chief,scout]=encounter(0);
+    if(!covered)scout.hp=0;
+    assert.equal(g.cast('fire1',0),true);
+    return chief.maxHp-chief.hp;
+  };
+  assert.ok(hitChief(true)<hitChief(false));
+
+  const family=encounter(0);
+  const familyArt=elements.get('combatants').children.map(card=>card.children.find(node=>node.className==='enemy-art').src);
+  assert.deepEqual(familyArt,['chief','scout','mage'].map(role=>'assets/visual/family-'+role+'.webp'));
+  family[0].hp-=26;
+  g.state.battle.turn=2;
+  g.resolveTurn({type:'guard'});
+  assert.equal(family[0].hp,family[0].maxHp-14);
+
+  const [lamia]=encounter(2);
+  g.state.battle.turn=3;
+  g.resolveTurn({type:'guard'});
+  assert.equal(lamia.effects.exposed.remaining,1);
+  assert.equal(g.validSaved(g.state),true);
+  g.cast('fire1',0);
+  assert.equal(lamia.maxHp-lamia.hp,15);
+  assert.equal(lamia.effects.exposed,undefined);
+});
 console.log(`${checks} test groups passed; all 35 spells exercised.`);
