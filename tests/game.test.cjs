@@ -1,8 +1,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 class Node{constructor(){this.children=[];this.listeners={};this.style={};this.dataset={};this.textContent='';this.classList={values:new Set(),add:x=>this.classList.values.add(x),remove:x=>this.classList.values.delete(x),contains:x=>this.classList.values.has(x),toggle:(x,force)=>{const on=force??!this.classList.values.has(x);on?this.classList.values.add(x):this.classList.values.delete(x);return on;}};}append(...x){this.children.push(...x);}replaceChildren(...x){this.children=x;}setAttribute(){}addEventListener(k,fn){this.listeners[k]=fn;}showModal(){this.open=true;}close(){this.open=false;}remove(){}querySelector(){return null;}}
 const html=fs.readFileSync('index.html','utf8');const source=html.split('<script>')[1].split('</script>')[0];const ids=new Set([...html.split('<script>')[0].matchAll(/id="([^"]+)"/g)].map(x=>x[1]));
-function game(saved={},quota=false){const elements=new Map(),data=new Map(Object.entries(saved)),math=Object.create(Math);math.random=()=>.2;const ctx={document:{body:new Node(),addEventListener(){},getElementById:id=>{if(!ids.has(id))throw Error('Missing HTML id: '+id);if(!elements.has(id))elements.set(id,new Node());return elements.get(id);},createElementNS:()=>new Node(),createElement:()=>new Node()},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(quota)throw Error('quota');data.set(k,v);}},Math:math};vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.test={gearComparison,shopPrice,buyShopOffer,openShop,closeShop,useTonic,rollTreasureGear,visibleGear,lootGearIndex,openLootEquipment,jobs,jobRows,jobTrees,jobBonus,jobCost,jobAvailable,buyJob,drawTree,spellPower,spellCost,spells,weaponInfo,descend,dismissFloorEvent,queueFloorEvent,drawBattle,chooseGear,drawEquipment,gearDefs,gearSlots,makeGear,equipGear,removeGear,upgradeGearSave,treasure,dismissLoot,drawLoot,fresh,makeFloor,stats,validSaved,migrate,startNew,step,cast,canCast,startBattle,resolveTurn,buyLevel,buyGrowth,buyBoost,specialize,craft,travelDepth,save,heal,effect,advanceEnemy,recruit,finishBattle,get state(){return state},set state(s){state=s},set selectedFacility(s){selectedFacility=s},get saveFailed(){return saveFailed}};})();`),ctx);return {g:ctx.test,data,elements,math};}
-const {g,data,elements,math}=game();function setup(floor=31){g.state=g.makeFloor(floor,g.fresh(true));return g.state;}function battle(){const s=setup();g.startBattle('strong');const e=s.battle.enemies[0];e.hp=e.maxHp=10000;e.speed=1;e.attack=e.magic=2;return e;}let checks=0;function test(name,fn){try{fn();checks++;console.log('PASS '+name);}catch(e){console.error('FAIL '+name);throw e;}}
+function game(saved={},quota=false){const elements=new Map(),data=new Map(Object.entries(saved)),math=Object.create(Math);math.random=()=>.2;const ctx={document:{body:new Node(),addEventListener(){},getElementById:id=>{if(!ids.has(id))throw Error('Missing HTML id: '+id);if(!elements.has(id))elements.set(id,new Node());return elements.get(id);},createElementNS:()=>new Node(),createElement:()=>new Node()},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(quota)throw Error('quota');data.set(k,v);}},Math:math};vm.createContext(ctx);vm.runInContext(source.replace(/\}\)\(\);\s*$/,`globalThis.test={expandedEnemies,expandedRealms,expandedEnemyType,expandedIntent,bossLabel,gearComparison,shopPrice,buyShopOffer,openShop,closeShop,useTonic,rollTreasureGear,visibleGear,lootGearIndex,openLootEquipment,jobs,jobRows,jobTrees,jobBonus,jobCost,jobAvailable,buyJob,drawTree,spellPower,spellCost,spells,weaponInfo,descend,dismissFloorEvent,queueFloorEvent,drawBattle,chooseGear,drawEquipment,gearDefs,gearSlots,makeGear,equipGear,removeGear,upgradeGearSave,treasure,dismissLoot,drawLoot,fresh,makeFloor,stats,validSaved,migrate,startNew,step,cast,canCast,startBattle,resolveTurn,buyLevel,buyGrowth,buyBoost,specialize,craft,travelDepth,save,heal,effect,advanceEnemy,recruit,finishBattle,get state(){return state},set state(s){state=s},set selectedFacility(s){selectedFacility=s},get saveFailed(){return saveFailed}};})();`),ctx);return {g:ctx.test,data,elements,math};}
+const {g,data,elements,math}=game();function setup(floor=31){g.state=g.makeFloor(floor,g.fresh(true));return g.state;}function battle(){const s=setup(1);g.startBattle('strong');const e=s.battle.enemies[0];e.hp=e.maxHp=10000;e.speed=1;e.attack=e.magic=2;return e;}let checks=0;function test(name,fn){try{fn();checks++;console.log('PASS '+name);}catch(e){console.error('FAIL '+name);throw e;}}
 test('all three job graphs have five stages, two choices and reachable merged professions',()=>{for(const [tree,stages] of Object.entries(g.jobRows)){assert.equal(stages.length,5);let reachable=new Set([stages[0][0][0]]);for(let i=0;i<5;i++){assert.equal(JSON.stringify([...reachable].sort()),JSON.stringify(stages[i].map(r=>r[0]).sort()));const next=new Set();for(const id of reachable){const j=g.jobs[id];assert.equal(j.next.length,i===4?0:2);for(const n of j.next){assert.equal(g.jobs[n].stage,i+2);assert.equal(g.jobs[n].tree,tree);next.add(n);}}reachable=next;}}});
 test('main-tree ranks cost half, branch choices lock siblings, other trees remain available',()=>{setup(1);g.state.xp=10000;assert.equal(g.jobCost('adventurer'),6);assert.equal(g.jobCost('swordsman'),12);let before=g.state.xp;g.buyJob('peddler');assert.equal(g.state.xp,before);for(let i=0;i<3;i++)g.buyJob('adventurer');assert.equal(before-g.state.xp,27);g.buyJob('peddler');assert.equal(g.jobAvailable('seeker'),false);before=g.state.xp;g.buyJob('seeker');assert.equal(g.state.xp,before);g.buyJob('swordsman');g.buyJob('apprentice');assert.equal(g.state.jobs.sword[0].rank,1);assert.equal(g.state.jobs.mage[0].rank,1);assert.equal(g.validSaved(g.state),true);});
 test('every complete route can be purchased and all ranks persist with their inherited bonuses',()=>{function walk(ids){const j=g.jobs[ids.at(-1)];if(j.next.length){j.next.forEach(id=>walk([...ids,id]));return;}setup(1);g.state.xp=100000;for(const id of ids)for(let rank=1;rank<=3;rank++){g.buyJob(id);assert.equal(g.state.jobs[j.tree].at(-1).rank,rank);assert.equal(g.validSaved(g.state),true);}assert.equal(g.state.jobs[j.tree].length,5);const original=JSON.stringify(g.state.jobs),a=g.stats();const upgraded=g.upgradeGearSave(JSON.parse(JSON.stringify(g.state)));g.state=upgraded;assert.equal(JSON.stringify(g.state.jobs),original);assert.deepEqual(g.stats(),a);}for(const stages of Object.values(g.jobRows))walk([stages[0][0][0]]);});
@@ -11,7 +11,7 @@ test('job purchases are atomic with insufficient XP and during combat',()=>{setu
 test('magic jobs unlock attributes, award scrolls once and lower MP costs',()=>{setup(1);g.state.xp=5000;const stock=g.state.scrolls.fire1,cost=g.spellCost('fire1');for(let i=0;i<3;i++)g.buyJob('apprentice');assert.equal(g.state.scrolls.fire1,stock+4);assert.ok(g.state.levels.time>=2);const xp=g.state.xp;g.buyJob('apprentice');assert.equal(g.state.xp,xp);assert.equal(g.state.scrolls.fire1,stock+4);assert.ok(g.spellCost('time4')<20);assert.ok(g.stats().magic>10);});
 test('fighter jobs grant actual HP, critical hits and execution while bosses take a limited follow-up',()=>{const e=battle();g.state.jobs.sword=[{id:'swordsman',rank:3},{id:'samurai',rank:3},{id:'swordSaint',rank:3}];assert.equal(g.validSaved(g.state),true);e.maxHp=1000;e.hp=70;e.defense=999;e.speed=1;math.random=()=>0;g.resolveTurn({type:'attack',target:0});assert.equal(e.hp,0);assert.ok(g.state.battle.log.some(x=>x.includes('とどめ')));const boss=battle();g.state.jobs.sword=[{id:'swordsman',rank:3},{id:'samurai',rank:3},{id:'swordSaint',rank:3}];boss.boss=true;boss.maxHp=10000;boss.hp=800;boss.defense=999;g.resolveTurn({type:'attack',target:0});assert.ok(boss.hp>0);math.random=()=>.2;});
 test('three goblins spawn in low-floor normal fights with distinct stats and art',()=>{for(const [roll,species,art,speed] of [[.4,'goblin','goblin-flat',7],[.6,'goblinScout','goblin-scout-flat',13],[.75,'goblinMage','goblin-mage-flat',8]]){setup(1);math.random=()=>roll;g.startBattle('battle');const e=g.state.battle.enemies[0];assert.equal(e.species,species);assert.equal(e.speed,speed);g.drawBattle();assert.ok(elements.get('combatants').children[0].children.some(n=>n.src==='assets/visual/'+art+'.webp'));assert.equal(g.validSaved(g.state),true);g.resolveTurn({type:'guard'});assert.ok(g.state.battle.log.some(x=>x.includes(species==='goblin'?'棍棒':species==='goblinScout'?'短剣':'小さな炎')));g.state.practice=false;g.state.mp=40;g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.battle.enemies[0].species,species);}math.random=()=>.2;});
-test('goblin fighters remain physical, mages use magic, and deeper pools stay unchanged',()=>{for(const [roll,expected] of [[.4,1],[.6,1],[.75,96]]){setup(1);math.random=()=>roll;g.startBattle('battle');const e=g.state.battle.enemies[0];e.attack=2;e.magic=100;g.state.battle.turn=3;g.state.hp=100;g.resolveTurn({type:'rest'});assert.equal(g.state.hp,100);g.state.sp=0;g.resolveTurn({type:'rest'});assert.equal(g.state.hp,100-expected);}setup(11);math.random=()=>.6;g.startBattle('battle');assert.ok(g.state.battle.enemies.every(e=>['slime','pixie'].includes(e.species)));setup(10);g.startBattle('strong');assert.equal(g.state.battle.enemies[0].species,'guardian');math.random=()=>.2;});
+test('goblin fighters remain physical, mages use magic, and the 11F pool changes',()=>{for(const [roll,expected] of [[.4,1],[.6,1],[.75,96]]){setup(1);math.random=()=>roll;g.startBattle('battle');const e=g.state.battle.enemies[0];e.attack=2;e.magic=100;g.state.battle.turn=3;g.state.hp=100;g.resolveTurn({type:'rest'});assert.equal(g.state.hp,100);g.state.sp=0;g.resolveTurn({type:'rest'});assert.equal(g.state.hp,100-expected);}setup(11);math.random=()=>.6;g.startBattle('battle');assert.ok(g.state.battle.enemies.every(e=>['quartzBadger','jadeKobold','crystalRat'].includes(e.species)));setup(10);g.startBattle('strong');assert.equal(g.state.battle.enemies[0].species,'guardian');math.random=()=>.2;});
 test('scroll magic uses MP and a scroll even when stamina is zero',()=>{battle();g.state.sp=0;const mp=g.state.mp,stock=g.state.scrolls.fire1;assert.equal(g.cast('fire1',0),true);assert.equal(g.state.sp,0);assert.equal(g.state.mp,mp-4);assert.equal(g.state.scrolls.fire1,stock-1);});
 test('weapon attack costs and misses consume SP once; unavailable actions are atomic',()=>{const e=battle();g.state.gear.weapon={...g.makeGear('sword'),spCost:3,accuracy:100,bonus:null,element:null,skill:null};g.state.sp=2;let before=JSON.stringify(g.state);assert.equal(g.resolveTurn({type:'attack',target:0}),false);assert.equal(JSON.stringify(g.state),before);g.state.sp=10;assert.equal(g.resolveTurn({type:'attack',target:9}),false);assert.equal(g.state.sp,10);g.resolveTurn({type:'attack',target:0});assert.equal(g.state.sp,7);g.state.gear.weapon.accuracy=1;math.random=()=>.99;const hp=e.hp;g.resolveTurn({type:'attack',target:0});assert.equal(e.hp,hp);assert.equal(g.state.sp,4);assert.ok(g.state.battle.log.some(x=>x.includes('外れた')));assert.equal(g.resolveTurn({type:'smash',target:0}),false);math.random=()=>.2;});
 test('guard recovers ten percent with mitigation; rest recovers thirty percent without it',()=>{battle();g.state.sp=0;const e=g.state.battle.enemies[0];e.attack=e.magic=20;let hp=g.state.hp;g.resolveTurn({type:'guard'});const guardDamage=hp-g.state.hp;assert.equal(g.state.sp,3);hp=g.state.hp;g.resolveTurn({type:'rest'});assert.equal(g.state.sp,12);assert.ok(hp-g.state.hp>guardDamage);g.state.sp=29;g.resolveTurn({type:'rest'});assert.equal(g.state.sp,30);const before=JSON.stringify(g.state);assert.equal(g.resolveTurn({type:'rest'}),false);assert.equal(JSON.stringify(g.state),before);});
@@ -53,14 +53,7 @@ test('stairs ask before descending, heal once, and persist the landing event',()
   g.dismissFloorEvent();
   assert.equal(g.state.transition,null);
   assert.equal(g.state.hp,70);
-  g.state.floor=100;
-  g.state.cells[g.state.pos]={type:'stairs',open:true,used:false};
-  g.step(g.state.pos);
-  assert.equal(elements.get('stairsConfirm').textContent,'100層踏破');
-  assert.equal(g.state.complete,false);
-  elements.get('stairsConfirm').listeners.click();
-  assert.equal(g.state.complete,true);
-  assert.equal(g.state.transition,null);
+  assert.equal(g.state.floor,2);
 });
 test('attack impacts use actual target damage and never replay on menu redraw',()=>{g.startNew();g.startBattle('battle');const e=g.state.battle.enemies[0],before=e.hp;g.resolveTurn({type:'attack',target:0});function nodes(n){return [n,...n.children.flatMap(nodes)];}let all=nodes(elements.get('combatants'));assert.ok(all.some(n=>n.className==='attack-fx fx-attack'));assert.ok(all.some(n=>n.className==='damage-number'&&n.textContent===String(before-e.hp)));assert.equal(all.filter(n=>n.className==='attack-slash').length,1);g.drawBattle();assert.equal(nodes(elements.get('combatants')).filter(n=>n.className?.startsWith('attack-fx')).length,0);setup();g.startBattle('strong');g.state.gear.weapon??={...g.makeGear('sword'),bonus:null,element:null};g.state.gear.weapon.skill='smash';g.state.gear.weapon.accuracy=100;g.resolveTurn({type:'smash',target:0});all=nodes(elements.get('combatants'));assert.ok(all.some(n=>n.className==='attack-fx fx-smash'));assert.equal(all.filter(n=>n.className?.startsWith('attack-slash')).length,2);});
 test('magic impacts follow the attribute while guard produces no enemy slash',()=>{battle();g.cast('fire1',0);function nodes(n){return [n,...n.children.flatMap(nodes)];}assert.ok(nodes(elements.get('combatants')).some(n=>n.className==='attack-fx fx-spell-fire'));g.resolveTurn({type:'guard'});assert.equal(nodes(elements.get('combatants')).filter(n=>n.className==='attack-fx fx-attack').length,0);assert.ok(elements.get('heroEffects').classList.values.has('hero-hit'));});
@@ -71,7 +64,7 @@ test('illustrated equipment board selects icons and equips from item detail',()=
 test('seven star-one pieces equip, swap, remove, persist and reject battle changes',()=>{setup();assert.equal(Object.keys(g.gearSlots).length,7);assert.equal(g.state.equipmentBag.length,7);const base=g.stats();for(let n=0;n<7;n++)g.equipGear(0);assert.equal(g.state.equipmentBag.length,0);assert.ok(Object.values(g.state.gear).every(x=>x&&x.stars===1));assert.ok(g.stats().attack>base.attack);assert.ok(g.stats().defense>base.defense);assert.ok(g.stats().magic>base.magic);assert.ok(g.stats().resist>base.resist);assert.ok(g.stats().speed>base.speed);assert.equal(g.validSaved(g.state),true);g.removeGear('other');assert.equal(g.state.gear.other,null);assert.equal(g.state.equipmentBag[0].name,'なべのふた');g.equipGear(0);math.random=()=>.8;g.treasure();g.dismissLoot();math.random=()=>.2;assert.equal(g.state.equipmentBag.length,1);g.equipGear(0);assert.equal(g.state.equipmentBag.length,1);g.startBattle('battle');const before=JSON.stringify(g.state.gear);g.removeGear('weapon');g.equipGear(0);assert.equal(JSON.stringify(g.state.gear),before);});
 test('legacy equipment migrates without losing armor or progress; item ranges vary',()=>{setup();const old=JSON.parse(JSON.stringify(g.state));delete old.equipmentBag;old.gear={weapon:{name:'鉄の剣',power:8},armor:{name:'鉄の鎧',power:7}};const s=g.upgradeGearSave(old);assert.equal(s.gear.body.power,7);assert.equal(s.gear.weapon.power,8);assert.equal(s.equipmentBag.length,7);assert.equal(g.validSaved(s),true);math.random=()=>0;const low=g.makeGear('sword');math.random=()=>.99;const high=g.makeGear('sword');assert.equal(high.power,low.power+1);math.random=()=>.2;s.equipmentBag[0].slot='oops';assert.equal(g.validSaved(s),false);});
 test('35 magic definitions, exact names and initial affinities',()=>{assert.equal(Object.keys(g.spells).length,35);g.startNew();assert.equal(g.state.levels.fire,1);assert.equal(g.state.levels.light,1);assert.equal(g.state.levels.time,0);assert.equal(g.state.mp,40);assert.equal(g.validSaved(g.state),true);});
-test('all 35 spell illustrations remain in owned-scroll inventory without changing stock',()=>{g.startNew(true);function images(n){return [...(n.src?.startsWith('assets/scrolls/emblems/')?[n.src]:[]),...n.children.flatMap(images)];}const expected=Object.keys(g.spells).map(id=>'assets/scrolls/emblems/'+id+'.webp').sort();assert.deepEqual(images(elements.get('bagScrolls')).sort(),expected);assert.ok(Object.values(g.state.scrolls).every(n=>n===8));g.startNew();});
+test('all 35 spell illustrations remain in owned-scroll inventory without changing stock',()=>{g.startNew(true,1);function images(n){return [...(n.src?.startsWith('assets/scrolls/emblems/')?[n.src]:[]),...n.children.flatMap(images)];}const expected=Object.keys(g.spells).map(id=>'assets/scrolls/emblems/'+id+'.webp').sort();assert.deepEqual(images(elements.get('bagScrolls')).sort(),expected);assert.ok(Object.values(g.state.scrolls).every(n=>n===8));g.startNew();});
 test('same-rank ornament geometry is identical across all seven elements',()=>{const layout=JSON.parse(fs.readFileSync('assets/scrolls/layout.json','utf8'));const normalized=[];for(let rank=1;rank<=5;rank++){const frames=Object.entries(layout.elementColors).map(([el,color])=>fs.readFileSync('assets/scrolls/frames/'+el+rank+'.svg','utf8').split(color).join('ELEMENT_COLOR'));assert.ok(frames.every(s=>s===frames[0]),'ornaments differ at rank '+rank);normalized.push(frames[0]);}assert.equal(new Set(normalized).size,5);assert.deepEqual(layout.sealCenter,[128,214]);});
 test('reveal combat rolls forced fight once; declined encounters remain tappable',()=>{g.startNew();const pos=g.state.pos,i=pos%5<4?pos+1:pos-1;g.state.cells[i]={type:'battle',open:false,used:false};math.random=()=>.8;g.step(i);assert.equal(g.state.battle,null);assert.equal(g.state.pos,pos);assert.equal(g.state.cells[i].used,false);g.step(i);assert.equal(g.state.battle.status,'active');math.random=()=>.2;g.startNew();g.state.cells[i]={type:'strong',open:false,used:false};g.step(i);assert.equal(g.state.battle.status,'active');assert.equal(g.state.battle.enemies[0].species,'undine');});
 test('blank frontiers expand freely; rewards wait for a second tap and never repeat',()=>{g.startNew();g.state.cells=Array.from({length:30},()=>({type:'empty',open:false,used:false}));g.state.pos=0;g.state.cells[0]={type:'empty',open:true,used:true};g.step(1);g.step(2);assert.equal(g.state.cells[2].open,true);assert.equal(g.state.pos,0);g.step(5);assert.equal(g.state.cells[5].open,true);g.state.cells[3]={type:'chest',open:false,used:false};g.step(3);assert.equal(g.state.gold,0);g.step(3);assert.equal(g.state.gold,5);g.dismissLoot();g.step(3);assert.equal(g.state.gold,5);g.step(4);assert.equal(g.state.cells[4].open,true);g.step(29);assert.equal(g.state.cells[29].open,false);assert.equal(g.validSaved(g.state),true);});
@@ -102,15 +95,15 @@ test('time travel regenerates maps and rewards while retaining all growth/resour
 test('all 100 floors generate valid maps, fresh stairs and return points',()=>{for(let floor=1;floor<=100;floor++){const s=g.makeFloor(floor,g.fresh());assert.equal(g.validSaved(s),true);assert.equal(s.cells.filter(c=>c.type==='stairs').length,1);assert.equal(s.cells.filter(c=>c.type==='return').length,floor%10===0?1:0);}});
 test('save/load retains in-combat timers, charges and scroll counts',()=>{battle();g.cast('time4');g.cast('earth3');const expected=JSON.stringify(g.state);const restored=game(Object.fromEntries(data)).g;assert.equal(restored.state.practice,false); // practice does not auto-replace the normal adventure
 const current=JSON.parse(data.get('hundred-floor-dungeon-practice-v03'));assert.equal(g.validSaved(current),true);assert.equal(JSON.stringify(current),expected);g.state.practice=false;g.state.mp=40;g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(JSON.stringify(resumed.state),JSON.stringify(g.state));});
-test('practice and normal saves are isolated',()=>{g.startNew();g.state.xp=123;g.save();const normal=data.get('hundred-floor-dungeon-v03');g.startNew(true);assert.equal(data.get('hundred-floor-dungeon-v03'),normal);const restored=game(Object.fromEntries(data)).g;assert.equal(restored.state.xp,123);assert.equal(restored.state.practice,false);});
+test('practice and normal saves are isolated',()=>{g.startNew();g.state.xp=123;g.save();const normal=data.get('hundred-floor-dungeon-v03');g.startNew(true,1);assert.equal(data.get('hundred-floor-dungeon-v03'),normal);const restored=game(Object.fromEntries(data)).g;assert.equal(restored.state.xp,123);assert.equal(restored.state.practice,false);});
 test('legacy migration preserves growth and refunds replaced nodes',()=>{const old={version:2,floor:1,pos:0,cells:Array.from({length:30},()=>({type:'empty',open:true,used:true})),tree:{valor:3,arcane:3,grace:3},hp:100,sp:30,xp:5,gold:7,dead:false,complete:false};const s=g.migrate(old);assert.ok(s);assert.equal(s.xp,105);assert.equal(s.growth.attack,1);assert.equal(s.growth.hp,1);assert.equal(s.growth.magic,1);assert.equal(s.growth.mp,1);});
 test('corrupt storage rejected; quota failure reported',()=>{assert.equal(game({'hundred-floor-dungeon-v03':'bad json'}).g.state,null);const blocked=game({},true);blocked.g.startNew();assert.equal(blocked.g.saveFailed,true);});
-test('slot selection filters and sorts equipment without changing original bag indexes',()=>{g.startNew(true);const strong=g.makeGear('cloak'),weak=g.makeGear('cloak');strong.power=40;weak.power=2;g.state.equipmentBag.push(strong,weak);g.chooseGear({slot:'body'});const rows=g.visibleGear();assert.equal(rows.length,3);assert.equal(rows[0].index,7);assert.ok(rows.every(x=>x.item.slot==='body'));assert.equal(rows.at(-1).index,8);g.chooseGear({index:7});function nodes(n){return [n,...n.children.flatMap(nodes)];}const equip=nodes(elements.get('equipment')).find(n=>n.textContent==='装備する');equip.listeners.click();assert.equal(g.state.gear.body.power,40);assert.equal(g.state.gear.body.id,'cloak');g.chooseGear({slot:'head'});assert.equal(g.visibleGear().length,1);assert.equal(g.visibleGear()[0].item.slot,'head');});
-test('saved chest gear opens its exact bag entry, equips on request, and cannot repay loot',()=>{g.startNew(true);math.random=()=>.3;g.treasure();const index=g.state.equipmentBag.length-1,item=JSON.stringify(g.state.loot.gear),gold=g.state.gold;assert.equal(g.lootGearIndex(),index);g.state.practice=false;g.state.mp=40;g.save();const resumed=game(Object.fromEntries(data));resumed.g.drawLoot();assert.equal(resumed.g.lootGearIndex(),index);resumed.g.openLootEquipment();assert.equal(resumed.g.state.loot,null);assert.equal(resumed.g.state.gold,gold);assert.equal(resumed.elements.get('bagPanel').classList.contains('hide'),false);assert.equal(resumed.g.visibleGear()[0].item.slot,JSON.parse(item).slot);function nodes(n){return [n,...n.children.flatMap(nodes)];}const equip=nodes(resumed.elements.get('equipment')).find(n=>n.textContent==='装備する');assert.ok(equip);equip.listeners.click();assert.equal(JSON.stringify(resumed.g.state.gear[JSON.parse(item).slot]),item);const after=JSON.stringify(resumed.g.state);resumed.g.openLootEquipment();assert.equal(JSON.stringify(resumed.g.state),after);math.random=()=>.2;});
-test('one-star jobs unlock successors, retain branch locks, and allow earlier ranks after advancing',()=>{g.startNew(true);g.state.xp=10000;for(const id of ['adventurer','peddler','merchant','magnate','tradeKing']){assert.equal(g.jobAvailable(id),true);g.buyJob(id);assert.equal(g.validSaved(g.state),true);}assert.equal(g.jobAvailable('seeker'),false);const before=g.state.xp;g.buyJob('seeker');assert.equal(g.state.xp,before);assert.equal(g.jobAvailable('adventurer'),true);g.buyJob('adventurer');g.buyJob('adventurer');assert.equal(g.state.jobs.adventure[0].rank,3);assert.equal(g.jobAvailable('adventurer'),false);g.state.practice=false;g.state.mp=Math.min(40,g.stats().mp);g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.jobs.adventure.length,5);assert.equal(resumed.state.jobs.adventure[1].rank,1);assert.equal(resumed.validSaved(resumed.state),true);assert.equal(resumed.jobAvailable('peddler'),true);});
-test('two star-two sets cover seven slots, roll distinct stats, and reject corrupt stars and modifiers',()=>{g.startNew(true);const ids=Object.keys(g.gearDefs).filter(id=>g.gearDefs[id].stars===2);assert.equal(ids.length,14);for(const set of ['traveler','mage'])assert.equal(new Set(ids.filter(id=>g.gearDefs[id].set===set).map(id=>g.gearDefs[id].slot)).size,7);for(const id of ids){math.random=()=>0;const low=g.makeGear(id);math.random=()=>.99;const high=g.makeGear(id);assert.equal(low.stars,2);assert.ok(high.power>low.power);g.state.equipmentBag=[low,high];assert.equal(g.validSaved(g.state),true);low.stars=1;assert.equal(g.validSaved(g.state),false);low.stars=2;low.extra={hp:-1};assert.equal(g.validSaved(g.state),false);}math.random=()=>.2;});
-test('star-two modifiers affect actual maxima, aim and comparisons; mixed sets equip and persist',()=>{g.startNew(true);const before=g.stats();g.state.equipmentBag=['travelerHat','travelerGloves','mageRobe','mageGrimoire','travelerBoots','magePendant','mageStaff'].map(g.makeGear);while(g.state.equipmentBag.length)g.equipGear(0);const after=g.stats();assert.ok(after.hp>before.hp);assert.ok(after.sp>before.sp);assert.ok(after.mp>before.mp);assert.ok(after.magic>before.magic);assert.ok(after.resist>before.resist);assert.ok(g.weaponInfo().accuracy>=g.state.gear.weapon.accuracy);assert.equal(g.validSaved(g.state),true);g.state.practice=false;g.state.mp=Math.min(g.state.mp,g.stats().mp);g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.gear.weapon.id,'mageStaff');assert.equal(resumed.state.gear.body.stars,2);assert.equal(resumed.stats().magic,after.magic);assert.ok(g.gearComparison(g.makeGear('mageHat')).includes('最大MP'));});
-test('chest equipment includes both star-two families from low floors with star-one fallback',()=>{g.startNew(true);g.state.floor=1;for(const [roll,stars] of [[.1,2],[.9,1]]){math.random=()=>roll;assert.equal(g.rollTreasureGear().stars,stars);}const seen=new Set();for(let n=0;n<14;n++){let first=true;math.random=()=>{if(first){first=false;return 0;}return (n+.1)/14;};seen.add(g.rollTreasureGear().id);}assert.equal(seen.size,14);math.random=()=>.2;});
+test('slot selection filters and sorts equipment without changing original bag indexes',()=>{g.startNew(true,1);const strong=g.makeGear('cloak'),weak=g.makeGear('cloak');strong.power=40;weak.power=2;g.state.equipmentBag.push(strong,weak);g.chooseGear({slot:'body'});const rows=g.visibleGear();assert.equal(rows.length,3);assert.equal(rows[0].index,7);assert.ok(rows.every(x=>x.item.slot==='body'));assert.equal(rows.at(-1).index,8);g.chooseGear({index:7});function nodes(n){return [n,...n.children.flatMap(nodes)];}const equip=nodes(elements.get('equipment')).find(n=>n.textContent==='装備する');equip.listeners.click();assert.equal(g.state.gear.body.power,40);assert.equal(g.state.gear.body.id,'cloak');g.chooseGear({slot:'head'});assert.equal(g.visibleGear().length,1);assert.equal(g.visibleGear()[0].item.slot,'head');});
+test('saved chest gear opens its exact bag entry, equips on request, and cannot repay loot',()=>{g.startNew(true,1);math.random=()=>.3;g.treasure();const index=g.state.equipmentBag.length-1,item=JSON.stringify(g.state.loot.gear),gold=g.state.gold;assert.equal(g.lootGearIndex(),index);g.state.practice=false;g.state.mp=40;g.save();const resumed=game(Object.fromEntries(data));resumed.g.drawLoot();assert.equal(resumed.g.lootGearIndex(),index);resumed.g.openLootEquipment();assert.equal(resumed.g.state.loot,null);assert.equal(resumed.g.state.gold,gold);assert.equal(resumed.elements.get('bagPanel').classList.contains('hide'),false);assert.equal(resumed.g.visibleGear()[0].item.slot,JSON.parse(item).slot);function nodes(n){return [n,...n.children.flatMap(nodes)];}const equip=nodes(resumed.elements.get('equipment')).find(n=>n.textContent==='装備する');assert.ok(equip);equip.listeners.click();assert.equal(JSON.stringify(resumed.g.state.gear[JSON.parse(item).slot]),item);const after=JSON.stringify(resumed.g.state);resumed.g.openLootEquipment();assert.equal(JSON.stringify(resumed.g.state),after);math.random=()=>.2;});
+test('one-star jobs unlock successors, retain branch locks, and allow earlier ranks after advancing',()=>{g.startNew(true,1);g.state.xp=10000;for(const id of ['adventurer','peddler','merchant','magnate','tradeKing']){assert.equal(g.jobAvailable(id),true);g.buyJob(id);assert.equal(g.validSaved(g.state),true);}assert.equal(g.jobAvailable('seeker'),false);const before=g.state.xp;g.buyJob('seeker');assert.equal(g.state.xp,before);assert.equal(g.jobAvailable('adventurer'),true);g.buyJob('adventurer');g.buyJob('adventurer');assert.equal(g.state.jobs.adventure[0].rank,3);assert.equal(g.jobAvailable('adventurer'),false);g.state.practice=false;g.state.mp=Math.min(40,g.stats().mp);g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.jobs.adventure.length,5);assert.equal(resumed.state.jobs.adventure[1].rank,1);assert.equal(resumed.validSaved(resumed.state),true);assert.equal(resumed.jobAvailable('peddler'),true);});
+test('two star-two sets cover seven slots, roll distinct stats, and reject corrupt stars and modifiers',()=>{g.startNew(true,1);const ids=Object.keys(g.gearDefs).filter(id=>g.gearDefs[id].stars===2);assert.equal(ids.length,14);for(const set of ['traveler','mage'])assert.equal(new Set(ids.filter(id=>g.gearDefs[id].set===set).map(id=>g.gearDefs[id].slot)).size,7);for(const id of ids){math.random=()=>0;const low=g.makeGear(id);math.random=()=>.99;const high=g.makeGear(id);assert.equal(low.stars,2);assert.ok(high.power>low.power);g.state.equipmentBag=[low,high];assert.equal(g.validSaved(g.state),true);low.stars=1;assert.equal(g.validSaved(g.state),false);low.stars=2;low.extra={hp:-1};assert.equal(g.validSaved(g.state),false);}math.random=()=>.2;});
+test('star-two modifiers affect actual maxima, aim and comparisons; mixed sets equip and persist',()=>{g.startNew(true,1);const before=g.stats();g.state.equipmentBag=['travelerHat','travelerGloves','mageRobe','mageGrimoire','travelerBoots','magePendant','mageStaff'].map(g.makeGear);while(g.state.equipmentBag.length)g.equipGear(0);const after=g.stats();assert.ok(after.hp>before.hp);assert.ok(after.sp>before.sp);assert.ok(after.mp>before.mp);assert.ok(after.magic>before.magic);assert.ok(after.resist>before.resist);assert.ok(g.weaponInfo().accuracy>=g.state.gear.weapon.accuracy);assert.equal(g.validSaved(g.state),true);g.state.practice=false;g.state.mp=Math.min(g.state.mp,g.stats().mp);g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.gear.weapon.id,'mageStaff');assert.equal(resumed.state.gear.body.stars,2);assert.equal(resumed.stats().magic,after.magic);assert.ok(g.gearComparison(g.makeGear('mageHat')).includes('最大MP'));});
+test('chest equipment includes both star-two families from low floors with star-one fallback',()=>{g.startNew(true,1);g.state.floor=1;for(const [roll,stars] of [[.1,2],[.9,1]]){math.random=()=>roll;assert.equal(g.rollTreasureGear().stars,stars);}const seen=new Set();for(let n=0;n<14;n++){let first=true;math.random=()=>{if(first){first=false;return 0;}return (n+.1)/14;};seen.add(g.rollTreasureGear().id);}assert.equal(seen.size,14);math.random=()=>.2;});
 test('merchant tiles open a six-item shop, with visible rolls and persistent sold stock',()=>{
   g.startNew();
   const oldGold=g.state.gold=130;
@@ -152,7 +145,7 @@ test('merchant tiles open a six-item shop, with visible rolls and persistent sol
   assert.equal(g.state.tonics,0);
 });
 test('merchant guards funds, inventory space and scene, and applies job discount',()=>{
-  g.startNew(true);
+  g.startNew(true,1);
   const cell=g.state.cells[g.state.pos];
   cell.type='merchant';
   g.openShop();
@@ -376,5 +369,227 @@ test('10F boss traits change damage and enemy turns through the real combat comm
   g.cast('fire1',0);
   assert.equal(lamia.maxHp-lamia.hp,15);
   assert.equal(lamia.effects.exposed,undefined);
+});
+test('1–100F encounters use the intended bands, unique major bosses, and male expanded roster',()=>{
+  const expected=[
+    ['quartzBadger','jadeKobold','crystalRat','prismRam','jadeWarden'],
+    ['windHawk','sandJackal','ruinMimic','galeGriffin','stormHarpy'],
+    ['mossBoar','sporeNewt','thornHare','stagDruid','briarTreant'],
+    ['lunarBat','stargazerFox','cometHound','astralOwl','eclipseUnicorn'],
+    ['coralOtter','shellCrab','mirrorKoi','tideCroc','mirrorNaga'],
+    ['duskWolf','runeRaven','candleCat','cryptKnight','sealAnubis'],
+    ['brassGolem','cinderPig','forgeLizard','furnaceMinotaur','goldenDrake'],
+    ['cloudGoat','thunderEagle','windWeasel','kirinKnight','skyDragon'],
+    ['voidLynx','obsidianTortoise','shadowJackal','abyssCerberus','originDragon']
+  ];
+  assert.equal(g.expandedRealms.length,9);
+  assert.equal(Object.keys(g.expandedEnemies).length,45);
+  for(const ids of expected)for(const id of ids){
+    const enemy=g.expandedEnemies[id];
+    assert.ok(enemy,id);
+    assert.equal(enemy.male,true,id);
+    assert.equal(enemy.art,'assets/visual/expanded/'+id+'.webp',id);
+  }
+  for(let floor=1;floor<=100;floor++){
+    if(floor%10===0){
+      const s=setup(floor);g.step(6);assert.equal(s.battle.kind,'floorBoss',floor);
+      if(floor>10){
+        const boss=expected[floor/10-2][4];
+        assert.equal(s.battle.enemies[0].species,boss,floor);
+        assert.equal(s.battle.enemies[0].boss,true,floor);
+        assert.equal(g.validSaved(s),true,floor);
+      }
+      continue;
+    }
+    if(floor<=10){
+      const s=setup(floor);g.startBattle('battle');assert.ok(['slime','pixie','goblin','goblinScout','goblinMage'].includes(s.battle.enemies[0].species));
+      continue;
+    }
+    const roster=expected[Math.floor((floor-1)/10)-1];
+    for(const kind of ['battle','strong','rare']){
+      const s=setup(floor);
+      g.startBattle(kind);
+      assert.ok(s.battle.enemies.length>=1&&s.battle.enemies.length<=3);
+      for(const e of s.battle.enemies){
+        const allowed=kind==='strong'?[roster[3]]:roster.slice(0,3);
+        assert.ok(allowed.includes(e.species),floor+' '+kind+' '+e.species);
+        assert.equal(e.boss,false);
+        assert.ok(Number.isFinite(e.maxHp)&&e.maxHp>0);
+      }
+      assert.equal(g.validSaved(s),true,floor+' '+kind);
+    }
+  }
+  math.random=()=>.2;
+});
+
+test('expanded enemy art is rendered by the actual combatant cards',()=>{
+  const checked=new Set();
+  for(let floor=11;floor<=100;floor++){
+    for(const kind of floor%10===0?['floorBoss']:['battle','strong','rare']){
+      for(const roll of [0,.4,.82]){
+        math.random=()=>roll;
+        const s=setup(floor);
+        if(kind==='floorBoss')g.step(6);else g.startBattle(kind);
+        g.drawBattle();
+        for(const [i,e] of s.battle.enemies.entries()){
+          const art=g.expandedEnemies[e.species]?.art;
+          assert.ok(art,e.species);
+          assert.ok(elements.get('combatants').children[i].children.some(n=>n.src===art),e.species);
+          checked.add(e.species);
+        }
+      }
+    }
+  }
+  assert.equal(checked.size,45);
+  if(process.env.RPG_ART_PENDING!=='1'){
+    for(const id of checked){
+      const source=g.expandedEnemies[id].art;
+      const file=fs.readFileSync(source);
+      assert.equal(file.subarray(0,4).toString(),'RIFF',id);
+      assert.equal(file.subarray(8,12).toString(),'WEBP',id);
+      assert.ok(file.length>=2000&&file.length<=175000,id+' art size');
+    }
+  }
+  math.random=()=>.2;
+});
+
+test('the real 100F stair remains closed until the final dragon is defeated',()=>{
+  const s=setup(100);
+  g.step(2);
+  assert.equal(s.complete,false);
+  assert.ok(!elements.get('stairsDialog').open);
+  g.descend();
+  assert.equal(s.complete,false);
+  g.step(6);
+  assert.equal(s.battle.enemies[0].species,'originDragon');
+  for(const e of s.battle.enemies)e.hp=0;
+  g.finishBattle();g.drawBattle();
+  assert.equal(s.cells.filter(x=>x.type==='bossArena'&&x.used).length,9);
+  elements.get('battleActions').children[0].listeners.click();
+  g.step(2);
+  assert.equal(elements.get('stairsConfirm').textContent,'100層踏破');
+  elements.get('stairsConfirm').listeners.click();
+  assert.equal(s.complete,true);
+  assert.equal(g.validSaved(s),true);
+});
+test('every new major boss presents its own named, readable counterplay cue',()=>{
+  const expected=[[20,1,'carapace'],[30,3,'dive'],[40,4,'roots'],[50,3,'solarShield'],
+    [60,2,'mirror'],[70,3,'seal'],[80,3,'forge'],[90,3,'storm'],[100,5,'renew']];
+  const moves=new Set();
+  const find=(n)=>n.className==='enemy-intent'?n:n.children.map(find).find(Boolean);
+  for(const [floor,turn,code] of expected){
+    const s=setup(floor);g.step(6);s.battle.turn=turn;
+    const e=s.battle.enemies[0],intent=g.expandedIntent(e,s.battle);
+    assert.equal(intent?.code,code,floor);
+    assert.ok(intent.label&&intent.tip,floor);
+    moves.add(intent.label);
+    g.drawBattle();
+    const preview=find(elements.get('combatants').children[0]);
+    assert.ok(preview?.textContent.includes(intent.label),floor);
+    assert.ok(preview?.textContent.includes(intent.tip),floor);
+  }
+  assert.equal(moves.size,9);
+});
+
+test('the 40F fire interrupt works even on a slow character; the 80F water interrupt lowers damage',()=>{
+  function boss(floor,turn){
+    const s=setup(floor);s.growth.hp=12;s.hp=g.stats().hp;g.step(6);
+    s.battle.turn=turn; s.battle.enemies[0].speed=300;
+    return s;
+  }
+  const treant=boss(40,4);
+  const e=treant.battle.enemies[0];
+  e.hp=Math.floor(e.maxHp*.55);
+  const before=e.hp;
+  assert.equal(g.cast('fire1',0),true);
+  assert.ok(e.hp<before);
+  assert.ok(treant.battle.log.some(l=>l.includes('崩した')));
+  assert.ok(!treant.battle.log.some(l=>l.includes('のHPが')&&l.includes('回復')));
+
+  const hot=boss(80,3),initial=hot.hp;
+  hot.sp=0;
+  g.resolveTurn({type:'rest'});
+  const fullDamage=initial-hot.hp;
+  const cool=boss(80,3),initialCool=cool.hp;
+  assert.equal(g.cast('water5'),true);
+  assert.ok(initialCool-cool.hp<fullDamage);
+  assert.ok(cool.battle.log.some(l=>l.includes('崩した')));
+});
+
+test('reflection and seal have genuine different counterplay, not just battle text',()=>{
+  const reflect=setup(60);reflect.growth.hp=10;reflect.hp=g.stats().hp;g.step(6);
+  reflect.battle.turn=2;
+  assert.equal(g.cast('fire1',0),true);
+  assert.ok(reflect.battle.log.some(l=>l.includes('水鏡返し')));
+  assert.equal(reflect.battle.enemies[0].counterTurn,2);
+  const guard=setup(60);guard.growth.hp=10;guard.hp=g.stats().hp;g.step(6);
+  guard.battle.turn=2;g.resolveTurn({type:'guard'});
+  assert.equal(guard.battle.enemies[0].counterTurn??0,0);
+  function sealed(action){
+    const s=setup(70);s.growth.hp=10;s.hp=g.stats().hp;s.sp=0;g.step(6);s.battle.turn=3;
+    const mp=s.mp;g.resolveTurn({type:action});return {s,spent:mp-s.mp};
+  }
+  assert.equal(sealed('rest').spent,8);
+  assert.equal(sealed('guard').spent,0);
+});
+test('pre-expansion 100F saves preserve equipment, XP, and the active boss health ratio',()=>{
+  const key='hundred-floor-dungeon-v03';
+  const old=setup(99);old.floor=100;old.practice=false;old.mp=40;old.xp=813;
+  const oldGear=JSON.stringify(old.gear);
+  const resumed=game({[key]:JSON.stringify(old)}).g;
+  assert.equal(resumed.state.floor,100);
+  assert.equal(resumed.state.xp,813);
+  assert.equal(JSON.stringify(resumed.state.gear),oldGear);
+  assert.equal(resumed.state.cells.filter(t=>t.type==='bossArena').length,9);
+
+  const fight=setup(100);g.step(6);
+  fight.practice=false;fight.mp=40;fight.battle.turn=5;
+  const current=fight.battle.enemies[0];
+  fight.battle.enemies=[{...current,species:'guardian',name:'階層の守護者',hp:60,maxHp:240}];
+  const switched=game({[key]:JSON.stringify(fight)}).g;
+  assert.ok(switched.state);
+  assert.equal(switched.state.battle.turn,5);
+  const nova=switched.state.battle.enemies[0];
+  assert.equal(nova.species,'originDragon');
+  assert.equal(nova.hp,Math.ceil(nova.maxHp/4));
+  assert.equal(switched.validSaved(switched.state),true);
+
+  const won=setup(100);won.practice=false;won.mp=40;
+  for(const cell of won.cells)if(cell.type==='bossArena')cell.used=true;
+  const alreadyCleared=game({[key]:JSON.stringify(won)}).g;
+  assert.ok(alreadyCleared.state.cells.filter(c=>c.type==='bossArena').every(c=>c.used));
+});
+test('all nine new arena bosses can be won with level-appropriate mixed and spell-first trial builds',()=>{
+
+const {g,math}=game();
+let seed=91;
+math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/2**32);
+const spell=(id,target)=>({type:'spell',id,target});
+function choose(s,e,strategy){
+ const {hp,sp}=g.stats(), code=g.expandedIntent(e)?.code;
+ const ok=(id,target)=>!g.canCast(id,target);
+ if(['hammer','dive','moonBurst','mirror','seal','storm','starfall'].includes(code)&&s.hp>hp*.2)return {type:'guard'};
+ if(code==='forge'&&ok('water5',null))return spell('water5',null);
+ if(code==='roots'&&ok('fire4',0))return spell('fire4',0);
+ if(code==='renew'&&ok('light5',0))return spell('light5',0);
+ if(s.hp<hp*.48&&ok('light4',null))return spell('light4',null);
+ if(s.hp<hp*.55&&s.potions>0)return {type:'potion'};
+ if(s.hp<hp*.64&&['loft','tailwind','mirror'].includes(code)&&ok('light1',null))return spell('light1',null);
+ if(['carapace','solarShield'].includes(code)||strategy==='mage'&&code!=='moonShield'){
+  for(const [id,target] of [['fire4',0],['dark1',null],['fire1',0]])if(ok(id,target))return spell(id,target);
+ }
+ if(s.sp>=4&&g.weaponInfo().skill)return {type:'smash',target:0};
+ if(s.sp>=g.weaponInfo().spCost)return {type:'attack',target:0};
+ return {type:'guard'};
+}
+for(let floor=20;floor<=100;floor+=10)for(const strategy of ['mixed','mage']){
+ const s=(g.startNew(true,floor),g.state);s.activeAlly=null;
+ if(strategy==='mage')s.jobs.sword=[]; // favor spell damage instead of sword bonuses.
+ s.hp=g.stats().hp;
+ g.step(6); const b=s.battle, e=b.enemies[0], starting=g.stats();
+ for(let i=0;i<45&&b.status==='active';i++)g.resolveTurn(choose(s,e,strategy));
+ assert.equal(b.status,'won',floor+'F '+strategy);
+ assert.ok(b.turn>1&&b.turn<=18,floor+'F '+strategy+' turns='+b.turn);
+}
 });
 console.log(`${checks} test groups passed; all 35 spells exercised.`);

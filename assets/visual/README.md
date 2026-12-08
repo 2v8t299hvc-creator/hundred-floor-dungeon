@@ -63,3 +63,7 @@ Only the cave slime received a new enemy illustration in this first visual pass.
 
 ## Goblin family
 Three user-approved original male goblin sprites, transparent WebP, maximum edge720px. `goblin-flat.webp`: sturdy adult goblin with orange hair raising a wooden club. `goblin-scout-flat.webp`: lean adult goblin with auburn hair, teal cape and dagger in a low running crouch. `goblin-mage-flat.webp`: adult apprentice with purple hat and tunic casting a small flame. Shared prompt: moss-green skin, large pointed ears, small lower tusks, amber eyes, warm dark brown anime outlines, flat matte cel shading, dynamic full body, transparent background, no UI or text. Scout/mage used the approved club goblin as species/style reference. Scout alpha cleanup preserved the drawing; alpha channel is retained in WebP.
+
+## 深層モンスター（11〜100F）
+
+`expanded/` のWebPは、碧晶の祠からはじまりの最深部まで各エリア5体、計45体のゲーム用イラスト。全員オスのオリジナルRPGモンスター。既存の太い輪郭とセル影を基準に、小さな戦闘カードでも顔と種族を判別できるよう制作した。
