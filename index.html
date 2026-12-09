@@ -447,7 +447,7 @@ function makeExpandedEnemy(t,floor,kind,index=0,count=1){
 const practicePresets={
  balanced:{label:'バランス型',tip:''},
  blade:{label:'剣技型',tip:'ガードの次は、侍の「返し刃」で攻撃。'},
- scroll:{label:'巻物型',tip:'炎・水・風の異なる攻撃巻物をつないで、魔術師の「元素連鎖」を試せます。'},
+ scroll:{label:'巻物型',tip:'ウォーターシールドで守って、次のターンにファイア。魔術師の「元素連鎖」でMPを節約できます。'},
  copy:{label:'通常冒険の装備',tip:'読み込んだ所持品と成長で試験。消費も報酬も元の冒険には戻りません。'}
 };
 const crossroadData={
@@ -615,14 +615,15 @@ const jobTechniques={
  seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
- magician:['元素連鎖','異なる元素をつなぎ、MPを節約する。',r=>'炎・水・風の攻撃巻物を違う属性で続けると、2枚目から消費MPが'+(15+r*5)+'%軽くなる。'],
+ magician:['元素連鎖','異なる元素をつなぎ、MPを節約する。',r=>'炎・水・風の対応巻物を別属性でつなぐと、次の巻物のMPが'+(15+r*5)+'%軽くなる（最低1MP）。★1でウォーターシールドを2枚入手。'],
  prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'各階で石版を見抜ける期間が'+r*2+'枚ぶん増える。'],
- spiritKing:['精霊の残響','守ったり回復した後でも、連鎖へ戻れる。',r=>'単独でも元素連鎖が使え、攻撃巻物の間に1ターン挟める。軽減はさらに'+r*5+'%相当（最大45%）。'],
+ spiritKing:['精霊の残響','守ったり回復した後でも、連鎖へ戻れる。',r=>'単独でも元素連鎖が使え、対応巻物の間に1ターン挟める。軽減はさらに'+r*5+'%相当（最大45%）。'],
 };
 const jobOffensiveSpells=new Set(['fire1','fire4','water5','wind3','dark1','dark3','light5']);
+const jobWeaveSpells=new Set(['fire1','fire4','water1','water5','wind3']);
 const jobWeaveElements=new Set(['fire','water','wind']);
 function jobRank(id,s=state){const j=jobs[id];return s?.jobs?.[j.tree]?.find(n=>n.id===id)?.rank||0;}
 function jobSalePrice(){return 1+jobRank('peddler')*2+jobRank('tradeKing')*2;}
@@ -637,8 +638,9 @@ function jobProbe(i){
 function jobElementLabel(key){return elements.find(([e])=>e===key)?.[1]||key;}
 function jobLastCast(b=state?.battle){const t=b?.jobTactics;return t&&t.castTurn<b.turn?t:null;}
 function jobWeave(id,b=state?.battle){
- if(b?.status!=='active'||!jobOffensiveSpells.has(id))return 0;
- const rank=jobRank('magician'),higher=jobRank('spiritKing'),prev=jobLastCast(b),element=spells[id].element;
+ if(b?.status!=='active'||!jobWeaveSpells.has(id))return 0;
+ const rank=jobRank('magician'),higher=jobRank('spiritKing'),t=b.jobTactics,turn=t?.weaveTurn??t?.castTurn;
+ const prev=turn<b.turn?{castTurn:turn,element:t.weaveElement??t.element}:null,element=spells[id].element;
  return (rank||higher)&&prev&&b.turn-prev.castTurn<=(higher?2:1)&&jobWeaveElements.has(prev.element)&&jobWeaveElements.has(element)&&prev.element!==element?Math.min(.45,(15+rank*5+higher*5)/100):0;
 }
 function jobAffinity(b=state?.battle){const rank=jobRank('spellblade'),prev=jobLastCast(b);return rank&&prev&&b.turn-prev.castTurn<=(rank>=3?2:1)&&prev.castTurn!==prev.usedCastTurn?prev.element:null;}
@@ -649,7 +651,8 @@ function jobShield(amount,name){
 }
 function jobAfterSpell(id,b){
  if(state.dead)return;
- if(jobOffensiveSpells.has(id)&&(jobRank('magician')||jobRank('spellblade')||jobRank('spiritKing')))Object.assign(b.jobTactics??={},{castTurn:b.turn,element:spells[id].element});
+ if(jobOffensiveSpells.has(id)&&jobRank('spellblade'))Object.assign(b.jobTactics??={},{castTurn:b.turn,element:spells[id].element});
+ if(jobWeaveSpells.has(id)&&(jobRank('magician')||jobRank('spiritKing')))Object.assign(b.jobTactics??={},{weaveTurn:b.turn,weaveElement:spells[id].element});
  const rank=jobRank('prayer');
  if(rank&&['light1','light4','water4'].includes(id))jobShield(4+rank*4,'癒やしの護り');
 }
@@ -662,7 +665,8 @@ function drawJobBattleHint(b){
  if(b.status==='active'){
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
   const affinity=jobAffinity(b);if(affinity)hints.push('帯魔：次の武器攻撃に'+jobElementLabel(affinity)+'属性');
-  if([...jobOffensiveSpells].some(id=>jobWeave(id,b)))hints.push('元素連鎖：別属性の攻撃巻物が低MP');
+  const weave=[...jobWeaveSpells].filter(id=>weaveSavings(id)>0&&(spells[id].target==='enemy'?b.enemies.some((_,i)=>!canCast(id,i)):!canCast(id)));
+  if(weave.length)hints.push('元素連鎖：'+weave.map(id=>spells[id].name+'（MP−'+weaveSavings(id)+'）').join('・'));
  }
  box.textContent=hints.join(' ／ ');box.classList.toggle('hide',!hints.length);
 }
@@ -684,7 +688,7 @@ function jobBonus(s=state){const b={};for(const path of Object.values(s?.jobs||{
 function validJobs(s){if(!s.jobs)return true;if(!jobTrees[s.mainTree]||Object.keys(s.jobs).length!==3)return false;return Object.keys(jobTrees).every(tree=>{const path=s.jobs[tree];return Array.isArray(path)&&path.length<=5&&path.every((n,i)=>jobs[n.id]?.tree===tree&&jobs[n.id].stage===i+1&&integer(n.rank,1,3)&&(i===0||path[i-1].rank>=1&&jobs[path[i-1].id].next.includes(n.id)));});}
 function jobCost(id){const j=jobs[id],n=(state.jobs?.[j.tree]||[]).find(n=>n.id===id);return Math.ceil((j.stage*12+(n?.rank||0)*6)*(state.mainTree===j.tree ? .5 : 1));}
 function jobAvailable(id){const j=jobs[id],path=state.jobs?.[j.tree]||[],n=path.find(n=>n.id===id);if(n)return n.rank<3;return j.stage===path.length+1&&(path.length===0||path.at(-1).rank>=1&&jobs[path.at(-1).id].next.includes(id));}
-function buyJob(id){if(!jobs[id]||state.battle||state.dead||state.complete||!jobAvailable(id))return;const cost=jobCost(id);if(state.xp<cost)return;const before=stats();state.jobs??=emptyJobs();const j=jobs[id],path=state.jobs[j.tree];let n=path.find(n=>n.id===id);if(!n){n={id,rank:0};path.push(n);}state.xp-=cost;n.rank++;for(const e of j.attrs)state.levels[e]=Math.max(state.levels[e],Math.min(5,j.stage+(n.rank===3?1:0)));if(id==='apprentice')gainScroll('fire1',n.rank===3?2:1);const after=stats();for(const k of ['hp','mp','sp'])state[k]+=Math.max(0,after[k]-before[k]);say(j.name+' ランク'+n.rank+'を習得！'+(n.rank===1&&j.next.length?' 次の2職が解放された。':''));save();draw();}
+function buyJob(id){if(!jobs[id]||state.battle||state.dead||state.complete||!jobAvailable(id))return;const cost=jobCost(id);if(state.xp<cost)return;const before=stats();state.jobs??=emptyJobs();const j=jobs[id],path=state.jobs[j.tree];let n=path.find(n=>n.id===id);if(!n){n={id,rank:0};path.push(n);}state.xp-=cost;n.rank++;for(const e of j.attrs)state.levels[e]=Math.max(state.levels[e],Math.min(5,j.stage+(n.rank===3?1:0)));if(id==='apprentice')gainScroll('fire1',n.rank===3?2:1);if(id==='magician'&&n.rank===1)gainScroll('water1',2);const after=stats();for(const k of ['hp','mp','sp'])state[k]+=Math.max(0,after[k]-before[k]);say(j.name+' ランク'+n.rank+'を習得！'+(id==='magician'&&n.rank===1?' ウォーターシールドの巻物を2枚入手。':'')+(n.rank===1&&j.next.length?' 次の2職が解放された。':''));save();draw();}
 let selectedJobTree='adventure',selectedJob='adventurer',jobDetailOpen=false;
 function jobIcon(parent,id){const shell=text(parent,'','span','job-icon');shell.setAttribute('aria-hidden','true');const art=document.createElement('img');art.className='job-painted-art';art.src='assets/jobs/painted/'+id+'.webp';art.alt='';art.width=384;art.height=384;art.draggable=false;shell.append(art);const rank=(state.jobs?.[jobs[id].tree]||[]).find(n=>n.id===id)?.rank||0;const stars=text(shell,'','span','job-rank-stars');for(let i=0;i<3;i++){const star=document.createElement('img');star.src='assets/jobs/rank-star.svg';star.className='job-rank-star'+(i<rank?' filled':' empty');star.alt='';star.width=20;star.height=20;star.draggable=false;stars.append(star);}return shell;}
 
@@ -773,6 +777,7 @@ function validJobTactics(t,turn){
  if(!t||typeof t!=='object'||Array.isArray(t))return false;
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
  if(t.castTurn!==undefined&&(!integer(t.castTurn,1,turn)||!elements.some(([e])=>e===t.element)))return false;
+ if(t.weaveTurn!==undefined&&(!integer(t.weaveTurn,1,turn)||!jobWeaveElements.has(t.weaveElement)))return false;
  if(t.usedCastTurn!==undefined&&(!integer(t.castTurn,1,turn)||!integer(t.usedCastTurn,1,t.castTurn)))return false;
  return true;
 }
@@ -839,7 +844,9 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
 function hurtHero(amount,style='received'){let n=Math.max(0,Math.round(amount));if(state.buffs.devil){log('デビルモードでダメージを無効化。');return;}const absorbed=Math.min(state.shield,n);state.shield-=absorbed;n-=absorbed;state.hp=Math.max(0,state.hp-n);if(state.battle)pendingImpacts.push({target:'hero',amount:n,style});log((style==='reflected'?'反射で主人公に':style==='riposte'?'反撃で主人公に':'主人公に')+n+'ダメージ'+(absorbed?'（盾が'+absorbed+'吸収）':'')+'。');if(state.hp===0){if(state.phoenix){state.phoenix=false;state.hp=Math.ceil(stats().hp*.5);log('不死鳥の炎！ HP'+state.hp+'で蘇生した。');}else{state.dead=true;if(state.battle)state.battle.status='lost';say('冒険はここで終わった……。基地から新しい冒険を始めよう。');}}}
 function damage(power,defense,mult=1){return Math.max(1,Math.round((power-defense*.5)*mult));}
 function spellPower(id){return (1+(state.boosts[id]||0)*.15)*(1+(jobBonus().power||0)*.03);}
-function spellCost(id){const base=spells[id].cost*(1-Math.min(.4,(jobBonus().economy||0)*.02));return Math.max(1,Math.ceil(base*(1-jobWeave(id))));}
+function spellBaseCost(id){return Math.max(1,Math.ceil(spells[id].cost*(1-Math.min(.4,(jobBonus().economy||0)*.02))));}
+function weaveSavings(id){const rate=jobWeave(id),base=spellBaseCost(id);return rate?Math.min(base-1,Math.max(1,Math.floor(base*rate))):0;}
+function spellCost(id){return spellBaseCost(id)-weaveSavings(id);}
 function travelDepth(s=state){return Math.min(30,Math.max(1,Math.floor(stats(s).magic/2)));}
 function canCast(id,target=null){const sp=spells[id];if(!state)return '今は使用できません';if(state.transition||state.loot)return 'イベントを閉じてください';if(!sp||state.dead||state.complete)return '今は使用できません';const battle=state.battle;if(battle&&battle.status!=='active')return '探索へ戻ってください';const scene=battle?'battle':'explore';if(sp.scene!=='both'&&sp.scene!==scene)return scene==='battle'?'探索専用':'戦闘専用';if(state.levels[sp.element]<sp.rank)return '属性Lv.'+sp.rank+'が必要';if(state.scrolls[id]<1)return '巻物がありません';if(state.mp<spellCost(id))return 'MPが足りません';if(id==='time5'&&state.floor===1)return '1層より前には戻れません';if(id==='dark4'&&!state.allies.some(a=>a.hp===0))return '死亡した仲間がいません';if(id==='earth4'&&battle.golem)return 'ゴーレムは召喚済みです';if(id==='fire5'&&state.phoenix)return '不死鳥の加護は付与済みです';if(id==='time3'&&!Object.keys(state.buffs).length)return '延長できるバフがありません';
  if(target!==null){if(sp.target==='enemy'){const e=battle?.enemies[target];if(!e||e.hp<=0||e.escaped)return '対象を選べません';if(id==='light5'&&e.hp>e.maxHp*.05)return 'HPが5%以下の敵に使えます';if(id==='water3'&&(e.effects.freezeResist||e.effects.freeze))return '凍結耐性があります';if(id==='wind3'&&e.effects.stunResist)return '気絶耐性があります';if(id==='wind4'&&e.boss)return 'ボスには使用できません';}if(['tile','facility'].includes(sp.target)){const c=state.cells[target];if(!c)return '対象がありません';if(sp.target==='facility'&&(!c.open||c.type!=='empty'||c.facility))return '開放済みの空白マスを選んでください';if(id==='water2'&&c.open)return '未開放の石版を選んでください';}if(sp.target==='ally'&&!state.allies.some(a=>a.id===target&&a.hp===0))return '死亡した仲間を選んでください';}return '';}
@@ -1118,7 +1125,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  if(action.type==='flee'&&bossFleeLocked(b))return false;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard';let paid=false;
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
- else if(action.type==='spell'){state.scrolls[action.id]--;const weave=jobWeave(action.id);state.mp-=spellCost(action.id);if(weave)log('元素連鎖！ MP消費を軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
+ else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);state.mp-=spellCost(action.id);if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
  const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
@@ -1333,7 +1340,8 @@ function drawQuickCasts(b,targeting){
  if(shown)for(const id of ids){
    const reason=quickReason(id),sp=spells[id],ctrl=button(root,sp.name,()=>useQuickSpell(id),!!reason,true);
    ctrl.setAttribute('aria-label','ショートカット：'+sp.name+(reason?'・'+reason:''));
-   text(ctrl,reason||'MP '+spellCost(id)+'・残り'+state.scrolls[id]+'枚','small');
+   const savedMP=weaveSavings(id);
+   text(ctrl,reason||'MP '+spellCost(id)+(savedMP?'（連鎖−'+savedMP+'）':'')+'・残り'+state.scrolls[id]+'枚','small');
  }
 }
 function drawFieldGuide(){
@@ -1778,6 +1786,7 @@ function applyTrialPreset(s,floor,preset){
    s.mainTree='mage';
    s.jobs.sword=[];
    s.jobs.mage=route(['apprentice','magician','elementalist','spiritGuide','spiritKing']);
+   s.quickSpells=['water1','fire1'];
    s.growth.magic=depth+1;s.growth.mp=depth+1;s.growth.attack=Math.floor(depth*.5);
    s.gear.weapon={id:'mageStaff',slot:'weapon',stat:'magic',name:gearDefs.mageStaff.name,stars:2,power:4+depth,spCost:2,accuracy:95,bonus:null,element:null,skill:null,extra:{mp:7}};
    s.tonics=Math.max(s.tonics,2);
@@ -1841,7 +1850,8 @@ function drawSpellList(root){
    const spell=spells[id];
    const row=text(root,'','div','spell-row');
    scrollArt(row,id);
-   text(row,rank+' '+spell.name+'　×'+state.scrolls[id]+'　MP '+spellCost(id),'strong');
+   const savedMP=weaveSavings(id);
+   text(row,rank+' '+spell.name+'　×'+state.scrolls[id]+'　MP '+spellCost(id)+(savedMP&&!canCast(id)?'（連鎖−'+savedMP+'）':''),'strong');
    const sceneName={battle:'戦闘',explore:'探索',both:'戦闘・探索'}[spell.scene];
    text(row,sceneName+' ／ '+spell.description+(id==='time5'?'（現在：'+state.floor+'F → '+Math.max(1,state.floor-travelDepth())+'F）':''),'p','section-sub');
    const reason=canCast(id);

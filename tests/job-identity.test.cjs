@@ -38,3 +38,53 @@ test('tree previews show route skills; scouting and selling execute from the gam
  g.state.jobs.adventure=path('adventurer','peddler','merchant','magnate','tradeKing');g.chooseGear({index:0});
  const controls=[...elements.values()].flatMap(node=>find(node,'売却 5G'));assert.ok(controls.length);const gold=g.state.gold;controls[0].listeners.click();assert.equal(g.state.gold,gold+5);assert.equal(g.jobSalePrice(),5);
 });
+test('Learning Magician grants a pair of shields once, on the normal 1F route',()=>{
+ const {g}=game();g.startNew(false);g.state.mainTree='mage';g.state.xp=60;
+ g.buyJob('apprentice');const stock=g.state.scrolls.water1;
+ g.buyJob('magician');
+ assert.equal(g.state.scrolls.water1,stock+2);
+ assert.match(g.state.msg,/ウォーターシールドの巻物を2枚/);
+ g.buyJob('magician');assert.equal(g.state.scrolls.water1,stock+2);
+});
+test('Water Shield makes an affordable Fire I chain, with exact savings on the shortcut',()=>{
+ const {g,e,elements}=ready('mage','apprentice','magician');
+ g.state.jobs.sword=path('swordsman','spellblade');
+ const normal=g.spellCost('fire1');
+ g.state.mp=4+normal-1;
+ g.state.scrolls.wind3=0;
+ assert.equal(g.canCast('water1'),'');cast(g,'water1');
+ assert.equal(g.jobAffinity(),null);
+ assert.equal(g.spellCost('fire1'),normal-1);
+ assert.equal(g.canCast('fire1',0),'');
+ const hint=elements.get('jobBattleHint').textContent;
+ assert.match(hint,/ファイア（MP−1）/);assert.doesNotMatch(hint,/ライトニング/);
+ const quick=elements.get('quickCasts').children[0];assert.equal(quick.disabled,false);
+ assert.ok(find(quick,'連鎖−1').length);
+ const hp=e.hp;quick.listeners.click();
+ assert.equal(g.state.mp,0);assert.ok(e.hp<hp);assert.equal(g.jobAffinity(),'fire');
+ assert.match(g.state.battle.log.join(' '),/元素連鎖！ MP消費を1軽減/);
+ assert.equal(g.jobWeave('fire1'),0);
+});
+test('New and legacy mid-battle saves separate shielding from Spellblade affinity',()=>{
+ const {g,data}=ready('mage','apprentice','magician');
+ g.state.practice=false;g.state.hp=g.stats().hp;g.state.mp=g.stats().mp;g.state.sp=g.stats().sp;
+ g.state.jobs.sword=path('swordsman','spellblade');
+ g.state.jobs.sword[1].rank=3;
+ cast(g,'fire1',0);
+ const b=g.state.battle;
+ delete b.jobTactics.weaveTurn;delete b.jobTactics.weaveElement; // pre-update save
+ assert.equal(g.validSaved(g.state),true);g.save();
+ let reload=game(Object.fromEntries(data));let resumed=reload.g;
+ assert.equal(resumed.jobAffinity(),'fire');assert.ok(resumed.jobWeave('water1')>0);
+ cast(resumed,'water1');
+ assert.equal(resumed.jobAffinity(),'fire','shield must not replace offensive affinity, even if the older one is still valid');
+ assert.equal(resumed.state.battle.jobTactics.weaveElement,'water');assert.equal(resumed.validSaved(resumed.state),true);
+ resumed=game(Object.fromEntries(reload.data)).g;
+ assert.ok(resumed.jobWeave('fire1')>0);cmd(resumed,'attack');
+ assert.match(resumed.state.battle.log.join(' '),/帯魔：炎属性/);assert.doesNotMatch(resumed.state.battle.log.join(' '),/帯魔：水属性/);
+});
+test('Scroll rehearsal pairs guard and flame shortcuts without changing the normal adventure',()=>{
+ const {g,data}=game();g.startNew(false);const key='hundred-floor-dungeon-v03',normal=data.get(key);assert.ok(normal);
+ g.startNew(true,1,'scroll');assert.equal(g.state.practice,true);assert.deepEqual(Array.from(g.state.quickSpells),['water1','fire1']);
+ assert.equal(data.get(key),normal);
+});
