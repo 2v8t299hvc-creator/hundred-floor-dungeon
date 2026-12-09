@@ -165,3 +165,31 @@ test('80F Aureo shows flying embers only before an actionable furnace breath, wi
  a.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(a.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/goldenDrake.webp'));
 });
+
+test('90F separates Vayu’s wind buildup, actionable storm and exposed eye in the panoramic frame',()=>{
+ const h=game(),{g}=h;g.startNew(true,90);g.step(6);
+ const b=g.state.battle,e=b.enemies[0],stage=h.elements.get('combatants');
+ const all=n=>[n,...n.children.flatMap(all)];
+ const phase=()=>stage.children[0].dataset.windPhase;
+ const gust=()=>all(stage).find(n=>n.className==='boss-sky-gust');
+ const said=text=>all(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(text));
+ assert.equal(e.species,'skyDragon');
+ assert.equal(e.male,true);
+ const art=all(stage).find(n=>n.className==='enemy-art');
+ assert.equal(art.src,'assets/visual/expanded/skyDragon-wide.webp');
+ const bytes=fs.readFileSync(art.src);
+ assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<180000);
+ const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
+ assert.ok(!gust());guard();
+ assert.equal(phase(),'tailwind');assert.ok(gust());assert.ok(said('風が集まる'));guard();
+ assert.equal(phase(),'storm');assert.ok(gust());assert.ok(said('嵐の予兆'));
+ for(const fx of ['freeze','stun','slow']){
+  e.effects[fx]={remaining:1};g.drawBattle();assert.equal(phase(),undefined);assert.ok(!gust());
+  delete e.effects[fx];
+ }
+ b.stop=1;g.drawBattle();assert.ok(!gust());b.stop=0;g.drawBattle();assert.ok(gust());
+ guard();assert.equal(phase(),'eye');assert.ok(!gust());assert.ok(said('与ダメージ35%増'));
+ e.effects.stun={remaining:1};g.drawBattle();assert.equal(phase(),'eye');assert.ok(said('与ダメージ35%増'));
+ h.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/skyDragon.webp'));
+});

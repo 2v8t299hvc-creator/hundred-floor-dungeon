@@ -319,6 +319,16 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
  animation:furnace-lift 2.8s ease-in-out infinite alternate-reverse}
 @keyframes furnace-lift{from{transform:translateY(3%);opacity:.65}to{transform:translateY(-7%);opacity:1}}
 @media(prefers-reduced-motion:reduce){.boss-furnace-embers::before,.boss-furnace-embers::after{animation:none}}
+.boss-sky-gust{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-sky-gust::before{content:"";position:absolute;inset:0;background:url('assets/visual/expanded/sky-dragon-gust.svg') center/contain no-repeat;opacity:.53}
+.boss-panorama[data-wind-phase="storm"] .boss-sky-gust::before{opacity:.97;animation:vayu-sweep 1.3s ease-in-out infinite alternate}
+.boss-panorama[data-wind-phase="tailwind"] .enemy-nameplate{border-color:#9bd3eb}
+.boss-panorama[data-wind-phase="storm"] .enemy-nameplate{border-color:#aedfff}
+.boss-panorama[data-wind-phase="storm"] .enemy-intent{color:#d2f4ff;font-weight:750}
+.boss-panorama[data-wind-phase="eye"] .enemy-nameplate{border-color:#deeda4}
+.boss-panorama[data-wind-phase="eye"] .enemy-intent{color:#ecffb8;font-weight:750}
+@keyframes vayu-sweep{from{transform:translateX(-2%);opacity:.66}to{transform:translateX(2%);opacity:.98}}
+@media(prefers-reduced-motion:reduce){.boss-sky-gust::before{animation:none!important}}
 
 @media(max-height:460px) and (orientation:landscape){
   :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{max-height:none}
@@ -2812,7 +2822,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake']);
+const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  drawQuickCasts(b,targeting);
@@ -2859,6 +2869,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      card.dataset.cast='furnace';
      text(artHost,'','span','boss-furnace-embers').setAttribute('aria-hidden','true');
      text(plate,'炉心が赤熱：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(wideArt&&species==='skyDragon'&&(intent?.code==='eye'||(!stopped&&['tailwind','storm'].includes(intent?.code)))){
+     card.dataset.windPhase=intent.code;
+     if(intent.code!=='eye')text(artHost,'','span','boss-sky-gust').setAttribute('aria-hidden','true');
+     const headline={tailwind:'風が集まる',storm:'嵐の予兆',eye:'反撃の好機'}[intent.code];
+     text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(intent?.code==='eliteBite'&&!stopped&&tidePanorama){
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
