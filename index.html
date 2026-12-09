@@ -215,10 +215,10 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .target-toolbar .action{flex:0 0 auto;min-height:44px;min-width:72px;padding:5px 9px}
 #commands:empty{display:none}
 /* An ordinary enemy card includes its intent in the figure. Overlap the art row only. */
-.enemy-figure[data-art-target]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
-.enemy-figure[data-art-target]>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
 .enemy-figure[data-art-target]>.enemy-target{position:relative;inset:auto;align-self:stretch}
-.enemy-figure[data-art-target]>.enemy-nameplate{grid-area:2/1}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"])>.enemy-nameplate{grid-area:2/1}
 .enemy-target:disabled {border-color:#c1c6be}
 .enemy-timing{font-size:11px;line-height:1.35;margin:3px 0 0;color:#f1dda7;font-weight:700}
 .enemy-timing[data-blocked="true"]{color:#c3eddf}
@@ -290,6 +290,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .elite-panorama[data-cast="tide"] .enemy-intent{color:#c3f4ff;font-weight:700}
 @keyframes tide-surge{from{transform:translate(-2%,2%) scale(.96);opacity:.7}to{transform:translate(2%,-2%) scale(1.02);opacity:1}}
 @media(prefers-reduced-motion:reduce){.enemy-tide-current::before{animation:none}}
+.enemy-grave-wisps{grid-area:1/1;position:relative;place-self:stretch;z-index:1;pointer-events:none;overflow:hidden}
+.enemy-figure[data-cast="grave-bell"] .enemy-nameplate{border-color:#a3e4b8}
+.enemy-figure[data-cast="grave-bell"] .enemy-intent{color:#c9ffe0;font-weight:700}
+.enemy-grave-wisps::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 22% 68%,#b5ffbcaa,transparent 15%),radial-gradient(ellipse at 76% 47%,#81ffeea3,transparent 12%),radial-gradient(ellipse at 51% 81%,#91ffee3f,transparent 42%);animation:grave-wisps 1.35s ease-in-out infinite alternate}
+@keyframes grave-wisps{from{opacity:.52;transform:translateY(3px)}to{opacity:1;transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.enemy-grave-wisps::before{animation:none}}
 
 .boss-panorama[data-cast="furnace"] .boss-art-frame{isolation:isolate}
 .boss-panorama[data-cast="furnace"] .enemy-art{filter:drop-shadow(0 0 10px #ff7b3aa8) drop-shadow(0 5px 8px #331617ad)}
@@ -643,6 +649,7 @@ const expandedExtras={
  1:[['echoMole','音叉モグラ','echoBeat','こだま打ち']],
  3:[['lanternMoth','星灯蛾','lanternVeil','星灯の閃光']],
  4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']],
+ 5:[['tombHyena','墓灯ハイエナ','graveBell','黄泉返りの鐘']],
  6:[['gearStag','歯車クワガタ','gearDrive','ぜんまいの援護']],
  7:[['windGlider','風盗りモモンガ','windSnatch','ひったくり横風']]
 };
@@ -651,7 +658,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
 const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm','windSnatch']);
-const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil']);
+const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil','graveBell']);
 const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard']);
 function expandedEnemyType(floor,kind){
  const realm=expandedRealms[realmIndex(floor)-1];
@@ -1090,7 +1097,7 @@ function validSaved(s){
  if(s.loot!=null){const l=s.loot;if(!l||typeof l!=='object'||typeof l.converted!=='boolean'||!integer(l.gold,5,6)||l.materials!==2||(!l.scroll&&!l.gear&&!l.converted)||(l.scroll&&(!spells[l.scroll.id]||!integer(l.scroll.count,1,5)))||(l.gear&&!validGear(l.gear)))return false;}
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
- const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validJobTactics(b.jobTactics,b.turn))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
+ const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
  return true;}catch{return false;}
 }
 function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.cells.length!==30||!integer(old.floor,1,100)||!integer(old.pos,0,29)||!old.tree)return null;const s=fresh();Object.assign(s,{floor:old.floor,cells:old.cells,pos:old.pos,generation:1,xp:Math.max(0,old.xp||0),gold:Math.max(0,old.gold||0),dead:!!old.dead,complete:!!old.complete,log:['v0.2から成長と探索を引き継いだ。進行中の敵は再戦可能。'],msg:'巻物・MPを使う魔法の冒険に更新された。'});s.growth.attack=old.tree.valor>=1?1:0;s.growth.hp=old.tree.valor>=2?1:0;s.growth.magic=old.tree.arcane>=2?1:0;s.growth.mp=old.tree.arcane>=3?1:0;const a=stats(s);s.hp=Math.min(a.hp,Math.max(0,old.hp));s.sp=Math.min(a.sp,Math.max(0,old.sp));if(old.tree.valor>=3)s.xp+=30;if(old.tree.arcane>=1)s.xp+=10;if(old.tree.grace)s.xp+=[0,10,30,60][old.tree.grace]||0;if(old.battle&&old.battle.status==='active')s.cells[s.pos].used=false;const upgraded=upgradeCampaignSave(s);return validSaved(upgraded)?upgraded:null;}
@@ -1251,11 +1258,39 @@ const snatchableBuffs=['barrier','iron','power','drain'];
 function windSnatchBuff(s){return snatchableBuffs.find(id=>s?.buffs?.[id]);}
 // Intents are decided before player input and shared by battle UI and rules.
 // Using the round, not the enemy's initiative position, keeps counters predictable.
+// A fallen foe is named at the round boundary. A foe knocked out mid-round
+// does not come back without first giving the player a chance to stop the bell.
+function graveBellPartner(e,b){
+ return b.graveBellPlan?.[0]===b.enemies.indexOf(e)?b.enemies[b.graveBellPlan[1]]:null;
+}
+function queueGraveBell(b){
+ delete b.graveBellPlan;
+ if(b.status!=='active'||b.kind!=='battle'||b.graveBellUsed)return;
+ const caller=b.enemies.findIndex(e=>e.species==='tombHyena'&&e.hp>0&&!e.escaped);
+ const fallen=b.enemies.findIndex(e=>e.species!=='tombHyena'&&!e.boss&&e.hp===0&&!e.escaped);
+ if(caller>=0&&fallen>=0)b.graveBellPlan=[caller,fallen];
+}
+function validGraveBell(b){
+ const used=b.graveBellUsed;
+ if(used!==undefined&&(used!==true||b.kind!=='battle'||!b.enemies.some(e=>e.species==='tombHyena')))return false;
+ const plan=b.graveBellPlan;
+ if(plan===undefined)return true;
+ if(used||b.status!=='active'||b.kind!=='battle'||b.turn<2||!Array.isArray(plan)||plan.length!==2||
+   !plan.every(i=>integer(i,0,b.enemies.length-1))||plan[0]===plan[1])return false;
+ const [caller,fallen]=plan.map(i=>b.enemies[i]);
+ return caller.species==='tombHyena'&&caller.hp>0&&!caller.escaped&&fallen.species!=='tombHyena'&&!fallen.boss&&fallen.hp===0&&!fallen.escaped;
+}
 function expandedIntent(e,b=state?.battle){
  if(!expandedEnemies[e.species]||!b)return null;
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
  const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='graveBell'){
+  const fallen=graveBellPartner(e,b);
+  if(fallen)return cue('graveBell',fallen.name+'がHP25%で復帰する。ハイエナに炎か光を当てれば鐘を封じられる。');
+  if(turn%4===3)return cue('graveEmber','少し強い魔法攻撃。ガードか魔防で受けよう。','墓灯の火');
+  return null;
+ }
  if(p==='lanternVeil'){
   const veilTurn=e.slot===1?2:1;
   if(turn%4===veilTurn)return e.veilBrokenTurn===turn
@@ -1352,6 +1387,12 @@ function expandedCounter(e,amount,element){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  const weapon=activeImpact==='attack'||activeImpact==='smash';
  const spell=activeImpact.startsWith('spell-');
+ if(code==='graveBell'&&['fire','light'].includes(element)&&(weapon||spell)&&!b.graveBellUsed){
+   b.graveBellUsed=true;delete b.graveBellPlan;
+   log(e.name+'の鐘を封じた！ もう仲間を呼び戻せない。');
+   rememberMonsterMove(e,intent.label);
+   e.interruptTurn=b.turn;
+ }
  if((code==='punchcoil'&&(weapon||spell)&&amount>=e.maxHp*.08)||(code==='roots'&&(element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
    if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！');
    e.interruptTurn=b.turn;
@@ -1396,7 +1437,7 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1406,6 +1447,17 @@ function expandedAction(e,guard,chosenEcho){
  const mend=(ratio,cap=9999)=>{const n=Math.min(cap,e.maxHp-e.hp,Math.ceil(e.maxHp*ratio));if(n>0){e.hp+=n;log(e.name+'のHPが'+n+'回復。');}};
  const drain=(key,n)=>{const taken=Math.min(n,state[key]);state[key]-=taken;if(taken>0)log(key.toUpperCase()+'が'+taken+'減少。');};
  if(['loft','tailwind','duoCover','eliteHowl','rollguard','gearDrive','lampVeil','lampCracked'].includes(code))return;
+ if(e.species==='tombHyena'&&e.interruptTurn===b.turn)return;
+ if(code==='graveBell'){
+   const fallen=graveBellPartner(e,b);
+   if(fallen&&fallen.hp===0&&!fallen.escaped){
+     b.graveBellUsed=true;delete b.graveBellPlan;
+     fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
+     log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
+   }
+   return;
+ }
+ if(code==='graveEmber'){hit(true,1.16);return;}
  if(code==='lampFlash'||code==='lampFizzle'){hit(true,code==='lampFlash'?1.46:.58);return;}
  if(code==='unroll'){hit(false,.78);return;}
  if(code==='punchcoil'){hit(false,interrupted?.60:1.32);return;}
@@ -1508,6 +1560,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard'){jobAfterGuard(b);emberGuard(b);}if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
+ queueGraveBell(b);
  if(chosenEcho&&b.enemies.some(e=>e.species==='echoMole'))b.lastEcho=chosenEcho;else delete b.lastEcho;
  skillsOpen=false;selectedSpell=null;save();draw();return paid||true;}
 
@@ -1594,7 +1647,7 @@ const classicGuide={
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water',lanternVeil:'light'};
-const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',tombHyena:'light',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
  return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
@@ -2452,6 +2505,7 @@ const monsterTrialHints={
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
  lanternMoth:'最初のターンに武器を命中させて「灯の幕」を破ろう。ガードだけで待った場合との違いを試せます。',
  reefMantis:'重拳の予兆が出たら、先に大きな一撃を当ててみよう。',
+ tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。'
 };
@@ -2477,7 +2531,8 @@ function startMonsterTrial(id){
  state=makeFloor(floor,fresh(true));
  if(id!=='echoMole')equipDepthTrial(state,floor); // A lighter loadout lets the mole show its second-turn action.
  if(id==='windGlider')state.quickSpells=['earth1','light1'];
- const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:[enemy];
+ if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
+ const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:[enemy];
  startBattle('battle',undefined,types);
  state.battle.log=['試し戦闘：冒険・魔法試験・図鑑には保存されません。'];
  $('monsterTrialDialog').close();
@@ -2808,6 +2863,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent?.code==='graveBell'&&!stopped){
+     card.dataset.cast='grave-bell';
+     text(artHost,'','span','enemy-grave-wisps').setAttribute('aria-hidden','true');
+     text(plate,'蘇生の予兆：'+intent.tip,'p','enemy-intent');
    }else if(intent&&intent.code!=='mirror'&&(!stopped||persistentIntentCodes.has(intent.code))){
      text(plate,(stopped?'状態：':'予兆：')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }

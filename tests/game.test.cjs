@@ -383,7 +383,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
     ['voidLynx','obsidianTortoise','shadowJackal','abyssCerberus','originDragon']
   ];
   assert.equal(g.expandedRealms.length,9);
-  assert.equal(Object.keys(g.expandedEnemies).length,51);
+  assert.equal(Object.keys(g.expandedEnemies).length,52);
   for(const ids of expected)for(const id of ids){
     const enemy=g.expandedEnemies[id];
     assert.ok(enemy,id);
@@ -411,7 +411,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
       g.startBattle(kind);
       assert.ok(s.battle.enemies.length>=1&&s.battle.enemies.length<=3);
       for(const e of s.battle.enemies){
-        const extra={11:'quartzPangolin',21:'echoMole',41:'lanternMoth',51:'reefMantis',71:'gearStag',81:'windGlider'}[1+10*Math.floor((floor-1)/10)];
+        const extra={11:'quartzPangolin',21:'echoMole',41:'lanternMoth',51:'reefMantis',61:'tombHyena',71:'gearStag',81:'windGlider'}[1+10*Math.floor((floor-1)/10)];
         const allowed=kind==='strong'?[roster[3]]:[...roster.slice(0,3),...(extra?[extra]:[])];
         assert.ok(allowed.includes(e.species),floor+' '+kind+' '+e.species);
         assert.equal(e.boss,false);
@@ -447,7 +447,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
       }
     }
   }
-  assert.equal(checked.size,51);
+  assert.equal(checked.size,52);
   if(process.env.RPG_ART_PENDING!=='1'){
     for(const id of checked){
       const source=g.expandedEnemies[id].art;
