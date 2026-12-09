@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict'),test=require('node:test');
+const {game}=require('./rpg-harness.cjs');
+const all=n=>n&&typeof n==='object'?[n,...n.children.flatMap(all)]:[];
+const controls=h=>all(h.elements.get('mapWayfinding'));
+const text=h=>controls(h).map(n=>n.textContent).join(' ');
+const tile=(h,i)=>h.elements.get('map').children.find(n=>n.dataset.tileIndex===String(i));
+const button=(h,t)=>controls(h).find(n=>typeof n.textContent==='string'&&n.textContent.startsWith(t));
+function map(){
+ const h=game(),{g}=h;g.startNew(true,1);const s=g.state;
+ s.cells=Array.from({length:30},(_,i)=>({type:'empty',open:i===0,used:i===0}));s.pos=0;
+ s.cells[1]={type:'strong',open:false,used:false};s.cells[5]={type:'battle',open:false,used:false};
+ s.cells[12]={type:'stairs',open:false,used:false};s.cells[13]={type:'merchant',open:false,used:false};
+ s.cells[18]={type:'rare',open:false,used:false};g.step(0);
+ return h;
+}
+
+test('unseen strong/rare tiles have the same appearance and labels as ordinary unknown tiles',()=>{
+ const h=map(),{g}=h;
+ for(const i of [1,5,12,13,18])assert.equal(tile(h,i).dataset.type,'unknown');
+ assert.equal(tile(h,1).className,tile(h,5).className);
+ assert.match(text(h),/階段：未発見/);assert.equal(button(h,'商人'),undefined);
+ g.state.cells[1].known=true;g.step(0);
+ assert.equal(tile(h,1).dataset.type,'strong');assert.equal(tile(h,5).dataset.type,'unknown');
+});
+test('wind shortcut spends one scroll once, highlights but does not open stairs or move the player',()=>{
+ const h=map(),{g}=h,s=g.state,mp=s.mp,stock=s.scrolls.wind2;
+ const b=button(h,'風の導き');assert.ok(b);b.listeners.click();
+ assert.equal(s.mp,mp-g.spellCost('wind2'));assert.equal(s.scrolls.wind2,stock-1);
+ assert.equal(s.cells[12].known,true);assert.equal(s.cells[12].open,false);assert.equal(s.pos,0);
+ assert.ok(tile(h,12).classList.contains('map-located'));assert.match(text(h),/まだ開けられない（3行3列）/);
+ const spent=s.mp;b.listeners.click();assert.equal(s.mp,spent);assert.equal(g.cast('wind2'),false);assert.equal(s.scrolls.wind2,stock-1);
+});
+test('known landmarks only highlight; stair labels distinguish adjacent, opened, and boss-locked',()=>{
+ const h=map(),{g}=h,s=g.state;s.cells[13].known=true;s.cells[12].known=true;s.cells[7].open=true;s.cells[7].used=true;
+ g.step(0);assert.match(text(h),/階段：石版を開けられる/);
+ const shop=button(h,'商人 3行4列');assert.ok(shop);shop.listeners.click();
+ assert.ok(tile(h,13).classList.contains('map-located'));assert.equal(s.cells[13].open,false);assert.equal(s.pos,0);
+ button(h,'階段の位置を見る').listeners.click();assert.ok(tile(h,12).classList.contains('map-located'));assert.ok(!tile(h,13).classList.contains('map-located'));
+ g.step(12);assert.match(text(h),/階段：下りられる/);assert.ok(!h.elements.get('stairsDialog').open);
+ g.startNew(true,50);assert.match(text(h),/階段：ボス撃破で解放/);
+ button(h,'階段の位置を見る').listeners.click();assert.ok(!h.elements.get('stairsDialog').open);
+});
+test('targeting an exploration scroll hides all waypoint actions until targeting is cancelled',()=>{
+ const h=map(),{g}=h;const ui=h.elements.get('actions');
+ ui.children.find(n=>n.textContent==='探索で巻物を使う').listeners.click();
+ const p=all(h.elements.get('exploreSpells'));
+ const earth=p.find(n=>n.textContent==='土 Lv.5');earth.listeners.click();
+ const row=all(h.elements.get('exploreSpells')).find(n=>n.className==='spell-row'&&n.children.some(c=>c.textContent?.includes('地ならし')));
+ row.children.find(n=>n.textContent==='使う').listeners.click();
+ assert.equal(text(h).trim(),'');
+ ui.children.find(n=>n.textContent==='対象選択をキャンセル').listeners.click();
+ assert.match(text(h),/階段：未発見/);
+});
+test('an owned but unlearned hint scroll explains the lock, and stale controls do not affect a new floor',()=>{
+ const h=map(),{g}=h;g.state.levels.wind=1;g.step(0);
+ let control=button(h,'風の導き');assert.equal(control.disabled,true);assert.match(control.textContent,/属性Lv\.2が必要/);
+ const before=g.state.scrolls.wind2;control.listeners.click();assert.equal(g.state.scrolls.wind2,before);
+ g.state.levels.wind=2;g.step(0);control=button(h,'風の導き');assert.equal(control.disabled,false);
+ g.startNew(true,2);const stock=g.state.scrolls.wind2;control.listeners.click();assert.equal(g.state.scrolls.wind2,stock);
+});

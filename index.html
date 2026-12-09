@@ -166,6 +166,15 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 }
 .boss-arena-tile:enabled:hover {border-color:#fff1a9}
 .boss-board .tile[data-type="stairs"] .tile-label {white-space:normal}
+.map-wayfinding{width:min(100%,520px);box-sizing:border-box;margin:0 auto 6px;color:#f9e8b7;background:#143637e8;border:1px solid #bfa0689e;border-radius:10px;padding:6px 9px}
+.map-wayfinding:empty{display:none}
+.map-wayfinding .map-notes{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0}
+.map-wayfinding .map-notes>p{font-size:12px;font-weight:700;margin:2px 0;flex:1 1 145px}
+.map-wayfinding .map-checkpoint{font-size:12px;min-height:38px;padding:4px 8px;margin:0}
+.map-wayfinding details{margin-top:4px;font-size:12px}
+.map-wayfinding summary{cursor:pointer;padding:5px 0;color:#ffdfa0}
+.map-waypoints{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+.tile.map-located{outline:3px solid #ffe182!important;outline-offset:-3px;box-shadow:0 0 10px #f6c66b95;z-index:2}
 .spell-fx-host {position:relative}
 .cast-fx {
  position:absolute;inset:0;display:grid;place-items:center;z-index:12;pointer-events:none;
@@ -249,7 +258,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 <div id="game" class="hide">
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
-<section id="exploration" class="exploration-stage" aria-label="遺跡の探索"><div class="board-top"><span>✦ 石版をひらいて進もう</span><span id="progress"></span></div><div class="board-frame"><div class="map" id="map" aria-label="5列6行の探索マップ"></div></div><div class="event-banner"><span class="event-star" aria-hidden="true">✧</span><p id="message" class="status" aria-live="polite"></p></div><div class="actions world-actions" id="actions"></div><div id="exploreSpells" class="overlay-panel hide" aria-label="探索の巻物"></div><div id="crafting" class="overlay-panel"></div></section>
+<section id="exploration" class="exploration-stage" aria-label="遺跡の探索"><div class="board-top"><span>✦ 石版をひらいて進もう</span><span id="progress"></span></div><div id="mapWayfinding" class="map-wayfinding" aria-label="探索の目印"></div><div class="board-frame"><div class="map" id="map" aria-label="5列6行の探索マップ"></div></div><div class="event-banner"><span class="event-star" aria-hidden="true">✧</span><p id="message" class="status" aria-live="polite"></p></div><div class="actions world-actions" id="actions"></div><div id="exploreSpells" class="overlay-panel hide" aria-label="探索の巻物"></div><div id="crafting" class="overlay-panel"></div></section>
 <section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><p id="jobBattleHint" class="job-battle-hint hide" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="quickCasts" class="quick-casts hide" aria-label="巻物ショートカット"></div><div id="skillMenu" class="overlay-panel"></div><div id="battleActions" class="actions result-actions"></div></section>
 <nav class="game-nav" aria-label="冒険メニュー"><button class="nav-item selected" id="mapNav"><span aria-hidden="true">▦</span>探索</button><button class="nav-item" id="toggleTree" aria-expanded="false"><span aria-hidden="true">✧</span>成長</button><button class="nav-item" id="bagNav"><span aria-hidden="true">▣</span>持ち物</button><button class="nav-item" id="allyNav"><span aria-hidden="true">♧</span>仲間</button><button class="nav-item" id="logNav"><span aria-hidden="true">≡</span>記録</button><button class="nav-item" id="pause"><span aria-hidden="true">⌂</span>中断</button></nav>
 <section id="tree" class="overlay-panel hide" aria-label="成長の道"><div class="overlay-heading"><div><p class="eyebrow">GROW YOUR OWN WAY</p><h2>成長の道</h2></div><button class="close-panel" data-close="tree" aria-label="成長を閉じる">×</button></div><p class="section-sub">3つの道を組み合わせて、自分だけの冒険者へ。</p><div class="tree-grid" id="treeNodes"></div><p id="treeMessage" role="status"></p></section>
@@ -899,7 +908,7 @@ function spellBaseCost(id){return Math.max(1,Math.ceil(spells[id].cost*(1-Math.m
 function weaveSavings(id){const rate=jobWeave(id),base=spellBaseCost(id);return rate?Math.min(base-1,Math.max(1,Math.floor(base*rate))):0;}
 function spellCost(id){return spellBaseCost(id)-weaveSavings(id);}
 function travelDepth(s=state){return Math.min(30,Math.max(1,Math.floor(stats(s).magic/2)));}
-function canCast(id,target=null){const sp=spells[id];if(!state)return '今は使用できません';if(state.transition||state.loot)return 'イベントを閉じてください';if(!sp||state.dead||state.complete)return '今は使用できません';const battle=state.battle;if(battle&&battle.status!=='active')return '探索へ戻ってください';const scene=battle?'battle':'explore';if(sp.scene!=='both'&&sp.scene!==scene)return scene==='battle'?'探索専用':'戦闘専用';if(state.levels[sp.element]<sp.rank)return '属性Lv.'+sp.rank+'が必要';if(state.scrolls[id]<1)return '巻物がありません';if(state.mp<spellCost(id))return 'MPが足りません';if(id==='time5'&&state.floor===1)return '1層より前には戻れません';if(id==='dark4'&&!state.allies.some(a=>a.hp===0))return '死亡した仲間がいません';if(id==='earth4'&&battle.golem)return 'ゴーレムは召喚済みです';if(id==='fire5'&&state.phoenix)return '不死鳥の加護は付与済みです';if(id==='time3'&&!Object.keys(state.buffs).length)return '延長できるバフがありません';
+function canCast(id,target=null){const sp=spells[id];if(!state)return '今は使用できません';if(state.transition||state.loot)return 'イベントを閉じてください';if(!sp||state.dead||state.complete)return '今は使用できません';const battle=state.battle;if(battle&&battle.status!=='active')return '探索へ戻ってください';const scene=battle?'battle':'explore';if(sp.scene!=='both'&&sp.scene!==scene)return scene==='battle'?'探索専用':'戦闘専用';if(state.levels[sp.element]<sp.rank)return '属性Lv.'+sp.rank+'が必要';if(state.scrolls[id]<1)return '巻物がありません';if(state.mp<spellCost(id))return 'MPが足りません';if(id==='time5'&&state.floor===1)return '1層より前には戻れません';if(id==='wind2'&&state.cells.some(c=>c.type==='stairs'&&knownTile(c)))return '階段の位置は判明済み';if(id==='dark4'&&!state.allies.some(a=>a.hp===0))return '死亡した仲間がいません';if(id==='earth4'&&battle.golem)return 'ゴーレムは召喚済みです';if(id==='fire5'&&state.phoenix)return '不死鳥の加護は付与済みです';if(id==='time3'&&!Object.keys(state.buffs).length)return '延長できるバフがありません';
  if(target!==null){if(sp.target==='enemy'){const e=battle?.enemies[target];if(!e||e.hp<=0||e.escaped)return '対象を選べません';if(id==='light5'&&e.hp>e.maxHp*.05)return 'HPが5%以下の敵に使えます';if(id==='water3'&&(e.effects.freezeResist||e.effects.freeze))return '凍結耐性があります';if(id==='wind3'&&e.effects.stunResist)return '気絶耐性があります';if(id==='wind4'&&e.boss)return 'ボスには使用できません';}if(['tile','facility'].includes(sp.target)){const c=state.cells[target];if(!c)return '対象がありません';if(sp.target==='facility'&&(!c.open||c.type!=='empty'||c.facility))return '開放済みの空白マスを選んでください';if(id==='water2'&&c.open)return '未開放の石版を選んでください';}if(sp.target==='ally'&&!state.allies.some(a=>a.id===target&&a.hp===0))return '死亡した仲間を選んでください';}return '';}
 function spellEffect(id,target){const a=stats(),p=spellPower(id),b=state.battle,e=b?.enemies[target];
  switch(id){
@@ -1944,7 +1953,7 @@ function applyTrialPreset(s,floor,preset){
  }
  const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;
 }
-function resetStartView(){gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';craftingOpen=false;attuneExpanded=false;exploreOpen=false;skillsOpen=false;targetSpell=null;selectedSpell=null;notice='';closeOverlays();}
+function resetStartView(){mapWaypointsOpen=false;gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';craftingOpen=false;attuneExpanded=false;exploreOpen=false;skillsOpen=false;targetSpell=null;selectedSpell=null;notice='';closeOverlays();}
 function normalTrialSource(){
  if(state&&!state.practice&&validSaved(state))return state;
  try{
@@ -2123,6 +2132,56 @@ function drawArenaDepot(actions){
  b.setAttribute('aria-label',label+(block?'：'+block:''));
  text(panel,'手持ち'+state.potions+'個'+(block?' ／ '+block:' ／ この階で1回まで'),'p');
 }
+let mapWaypointsOpen=false;
+function knownTile(c){return !!(c&&(c.open||c.known));}
+function mapCoordinate(i){return (Math.floor(i/5)+1)+'行'+(i%5+1)+'列';}
+function locateKnownTile(i){
+ const c=state?.cells[i];
+ if(!knownTile(c)||state.battle||state.dead||state.complete||state.transition||state.loot||targetSpell)return false;
+ const board=$('map');
+ const found=Array.from(board.children).find(node=>node.dataset.tileIndex===String(i));
+ if(!found)return false;
+ for(const node of board.children)node.classList.remove('map-located');
+ found.classList.add('map-located');
+ found.scrollIntoView?.({block:'nearest',inline:'nearest'});
+ if(!found.disabled)found.focus?.({preventScroll:true});
+ return true;
+}
+function drawMapWayfinding(){
+ const root=$('mapWayfinding');root.replaceChildren();
+ if(state.battle||state.dead||state.complete||state.transition||state.loot||targetSpell)return;
+ const row=text(root,'','div','map-notes');
+ const floorView=state,stairs=state.cells.findIndex(c=>c.type==='stairs');
+ const cell=state.cells[stairs];
+ if(knownTile(cell)){
+   const label=bossGateLocked()?'ボス撃破で解放':cell.open?'下りられる':adjacent(stairs)?'石版を開けられる':'まだ開けられない';
+   text(row,'階段：'+label+'（'+mapCoordinate(stairs)+'）','p');
+   const b=button(row,'階段の位置を見る',()=>state===floorView&&locateKnownTile(stairs),false,true);
+   b.classList.add('map-checkpoint');
+ }else{
+   text(row,'階段：未発見','p');
+   if(stairs>=0&&state.scrolls.wind2>0){
+     const block=canCast('wind2'),title='風の導き（MP'+spellCost('wind2')+'・1枚）';
+     const b=button(row,block?title+'：'+block:title,()=>{
+       if(state!==floorView||knownTile(state.cells[stairs])||canCast('wind2'))return;
+       if(cast('wind2'))locateKnownTile(stairs);
+     },!!block,true);
+     b.classList.add('map-checkpoint');
+   }
+ }
+ const landmarks=state.cells.map((c,i)=>({c,i})).filter(({c})=>knownTile(c)&&
+   (c.type==='merchant'||c.type==='crossroad'&&!c.used||c.type==='return'));
+ if(landmarks.length){
+   const extra=text(root,'','details');extra.open=mapWaypointsOpen;
+   extra.addEventListener('toggle',()=>{mapWaypointsOpen=extra.open;});
+   text(extra,'見つけた目印（'+landmarks.length+'）','summary');
+   const controls=text(extra,'','div','map-waypoints');
+   for(const {c,i} of landmarks){
+     const name=definitions[c.type].name, b=button(controls,name+' '+mapCoordinate(i),()=>state===floorView&&locateKnownTile(i),false,true);
+     b.classList.add('map-checkpoint');
+   }
+ }
+}
 function drawMap(){const root=$('map');root.replaceChildren();$('message').textContent=state.msg;$('progress').textContent='開放 '+state.cells.filter(c=>c.open).length+'/30';const arena=state.cells[bossArenaAnchor]?.type==='bossArena';
  root.classList.toggle('boss-board',arena);
  state.cells.forEach((c,i)=>{
@@ -2133,9 +2192,10 @@ function drawMap(){const root=$('map');root.replaceChildren();$('message').textC
    tile.className='boss-arena-tile';
    return;
  }
- const near=adjacent(i),known=c.open||c.known;const b=document.createElement('button');b.type='button';b.dataset.type=c.type;b.dataset.tileIndex=i;
+ const near=adjacent(i),known=knownTile(c);const b=document.createElement('button');b.type='button';b.dataset.type=known?c.type:'unknown';b.dataset.tileIndex=String(i);
  if(arena){b.style.gridColumn=1+i%5;b.style.gridRow=1+Math.floor(i/5);}
  b.dataset.known=String(known);b.className='tile '+(near||targetSpell||c.open?'adj ':'')+(c.open?'':'hidden ')+(c.used?'used':'');b.disabled=!!state.battle||state.dead||state.complete||(!targetSpell&&!c.open&&!near);b.setAttribute('aria-label',(Math.floor(i/5)+1)+'行'+(i%5+1)+'列、'+(targetSpell?'魔法の対象':known?(c.known&&!c.open?'探知済み ':'')+(facilities[c.facility]||definitions[c.type].name)+(c.type==='stairs'&&bossGateLocked()?'・封印中':'')+(c.open?(c.used?'・探索済み':'を調べる'):'を開放'):'石版を開放'));if(!c.open&&!known){const image=document.createElement('img');image.className='stone-image';image.alt='';image.src='assets/visual/seal-flat.webp';image.onerror=()=>image.remove();b.append(image);}const tileArt=known&&!c.facility?{mystery:'mystery-flat',chest:'chest-flat',hp:'healing-flat',sp:'mana-flat',merchant:'merchant-flat',stairs:'stairs-flat',battle:'battle-flat',strong:'battle-flat',rare:'battle-flat'}[c.type]:null;if(tileArt){const art=document.createElement('img');art.className='event-tile-art';art.alt='';art.src='assets/visual/'+tileArt+'.webp';art.draggable=false;b.append(art);b.className+=' illustrated-tile';}else text(b,c.facility?'⚒':known?definitions[c.type].icon:'✧','span','emoji');text(b,c.facility?facilities[c.facility]:known?definitions[c.type].name+(c.type==='stairs'&&bossGateLocked()?' 封印':'')+(c.used?' 済':'')+(c.open?'':' 👁'):'石版','span','tile-label');b.addEventListener('click',()=>step(i));root.append(b);});
+ drawMapWayfinding();
  const actions=$('actions');actions.replaceChildren();if(state.battle||state.dead||state.complete){if(state.complete)button(actions,'基地へ',base);return;}if(targetSpell)button(actions,'対象選択をキャンセル',()=>{targetSpell=null;draw();},false,true);button(actions,exploreOpen?'巻物を閉じる':'探索で巻物を使う',()=>{exploreOpen=!exploreOpen;selectedSpell=null;targetSpell=null;draw();});if(state.potions)button(actions,'ポーションで回復',()=>{if(state.hp===stats().hp)return;state.potions--;say('HP'+heal(potionPower())+'回復。');save();draw();},state.hp===stats().hp,true);
  if(state.tonics)button(actions,'活力薬を使う',useTonic,state.mp===stats().mp&&state.sp===stats().sp,true);
  if(!targetSpell&&state.floor%10!==0){
