@@ -105,6 +105,13 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .shop-art .scroll-art {position:relative;inset:auto;transform:none}
 #shopDialog .shop-description,#shopDialog .shop-note {font-size:11px;line-height:1.45;margin:0}
 .shop-note {color:#655332}
+.shop-order {margin:10px 0 5px;padding:10px 12px;border:1px solid #c69d59;border-radius:11px;background:#163832}
+.shop-order summary {cursor:pointer;color:#ffdfa0;font-size:14px;font-weight:bold;min-height:32px;padding-top:5px;box-sizing:border-box}
+.shop-order p {font-size:12px;line-height:1.5;margin:3px 0 8px}
+.shop-order .order-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.shop-order select {box-sizing:border-box;width:100%;font:inherit;font-size:16px;min-height:42px;padding:4px 5px;border:1px solid #b9975c;border-radius:8px;background:#fff0ce;color:#302b22}
+.shop-order button {min-height:42px;white-space:nowrap}
+@media(max-width:420px){.shop-order .order-controls{grid-template-columns:minmax(0,1fr)}}
 .shop-buy {display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-height:37px;margin-top:auto;padding:4px 7px;border:1px solid #a77833;border-radius:7px;background:linear-gradient(#ffe7a6,#ebbc62);color:#39280d;font-weight:bold;font-size:12px}
 .shop-buy:disabled {filter:none;opacity:1;background:#e5ddc5;color:#534b3b;border-color:#ac9c7a}
 .shop-buy:enabled:hover {background:#fff0bd}
@@ -269,6 +276,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
       <option value="balanced">バランス型（今まで通り）</option>
       <option value="blade">剣技型（侍の返し刃）</option>
       <option value="scroll">巻物型（魔術師の元素連鎖）</option>
+      <option value="merchant">商人型（巻物の取り寄せ）</option>
       <option value="copy" id="debugCopy">通常の冒険の装備をコピー</option>
     </select>
     <p id="debugCopyNote" class="section-sub"></p>
@@ -448,6 +456,7 @@ const practicePresets={
  balanced:{label:'バランス型',tip:''},
  blade:{label:'剣技型',tip:'ガードの次は、侍の「返し刃」で攻撃。'},
  scroll:{label:'巻物型',tip:'ウォーターシールドで守って、次のターンにファイア。魔術師の「元素連鎖」でMPを節約できます。'},
+ merchant:{label:'商人型',tip:'入口の行商人の店で、商人の固有技「巻物の取り寄せ」を試せます。'},
  copy:{label:'通常冒険の装備',tip:'読み込んだ所持品と成長で試験。消費も報酬も元の冒険には戻りません。'}
 };
 const crossroadData={
@@ -612,6 +621,7 @@ const jobs=Object.fromEntries(Object.entries(jobRows).flatMap(([tree,stages])=>s
 
 const jobTechniques={
  peddler:['目利き','装備を売って、買い物や補給の資金を稼ぐ。',r=>'装備1つの売値が'+(1+r*2)+'Gになる。'],
+ merchant:['巻物の取り寄せ','運任せの品ぞろえを補い、次の戦いに備える。',r=>'各店で1回、使える巻物を選んで2枚購入。店頭価格＋'+(5-r)+'G。'],
  seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
@@ -799,6 +809,7 @@ function validSaved(s){
  if(!s.cells.every(c=>c.goblinChest===undefined||(c.type==='mystery'&&c.open&&integer(c.goblinChest,0,2))))return false;
  if(s.battle?.kind==='chestGoblin'&&(!s.cells[s.pos].used||!integer(s.cells[s.pos].goblinChest,0,2)))return false;
  if((s.tonics!==undefined&&!integer(s.tonics))||!s.cells.every(c=>c.stock===undefined||(c.type==='merchant'&&c.open&&validShopStock(c.stock))))return false;
+ if(!s.cells.every(c=>c.scrollOrder===undefined||(c.type==='merchant'&&c.open&&c.stock&&Object.hasOwn(spells,c.scrollOrder)&&spells[c.scrollOrder].rank<=shopScrollRank(s.floor))))return false;
  if(!elements.every(([e])=>integer(s.levels[e],0,5))||!Object.keys(spells).every(id=>integer(s.scrolls[id]))||!['xp','gold','dust','ore','herbs','potions','shield','float'].every(k=>integer(s[k]))||typeof s.phoenix!=='boolean'||!Object.keys(s.growth).every(k=>['attack','hp','magic','mp'].includes(k))||!['attack','hp','magic','mp'].every(k=>integer(s.growth[k],0,20)))return false;
  if(!s.boosts||!Object.entries(s.boosts).every(([id,n])=>spells[id]&&integer(n,0,3))||!s.variants||!Object.entries(s.variants).every(([id,v])=>id==='earth4'&&['attack','guard'].includes(v)))return false;
  if(!s.gear||!Object.keys(gearSlots).every(k=>s.gear[k]===null||validGear(s.gear[k],k))||!Array.isArray(s.equipmentBag)||s.equipmentBag.length>100||!s.equipmentBag.every(g=>validGear(g)&&Object.hasOwn(gearSlots,g.slot))||!validEffects(s.buffs)||!validEffects(s.debuffs)||!Array.isArray(s.allies)||s.allies.length>3||!s.allies.every(a=>integer(a.id,0,2)&&typeof a.name==='string'&&integer(a.maxHp,1,99999)&&integer(a.hp,0,a.maxHp)&&integer(a.cooldown,0,10))||new Set(s.allies.map(a=>a.id)).size!==s.allies.length||(s.activeAlly!==null&&!s.allies.some(a=>a.id===s.activeAlly)))return false;
@@ -1398,8 +1409,9 @@ const stapleScrolls=['fire1','light1','dark1','water1','wind1','fire3','wind3','
 function knownStaples(rank,maximumCount=Infinity){
  return stapleScrolls.filter(id=>{const sp=spells[id];return sp.rank<=rank&&state.levels[sp.element]>=sp.rank&&state.scrolls[id]<maximumCount;});
 }
+function shopScrollRank(floor){return Math.min(5,Math.ceil(floor/10));}
 function makeShopStock() {
-  const rank = Math.min(5,1 + Math.floor((state.floor - 1) / 10));
+  const rank = shopScrollRank(state.floor);
   const scrollPool = Object.keys(spells).filter(id => spells[id].rank === rank);
   const usable = scrollPool.filter(id => state.levels[spells[id].element] >= rank);
   const staples=state.floor>10?knownStaples(rank):[];
@@ -1477,6 +1489,64 @@ function buyShopOffer(index) {
   return true;
 }
 
+function merchantOrderChoices(merchant) {
+  if(!merchant?.stock||merchant.scrollOrder||!jobRank('merchant'))return [];
+  const depth=shopScrollRank(state.floor);
+  return Object.entries(spells).filter(([id,sp])=>sp.rank<=depth&&state.levels[sp.element]>=sp.rank&&
+    !merchant.stock.some(o=>o.kind==='scroll'&&o.id===id&&!o.sold)).map(([id])=>id);
+}
+
+function merchantOrderPrice(id) {
+  return shopPrice({kind:'scroll',id})+5-jobRank('merchant');
+}
+
+function buyMerchantOrder(id) {
+  const merchant=activeMerchant();
+  if(!$('shopDialog').open||!merchantOrderChoices(merchant).includes(id))return false;
+  const price=merchantOrderPrice(id);
+  if(state.gold<price)return false;
+  state.gold-=price;
+  state.scrolls[id]+=2;
+  merchant.scrollOrder=id;
+  say(spells[id].name+'の巻物を2枚、'+price+'Gで取り寄せた。');
+  save();draw();drawShop(state.msg,undefined,true);
+  return true;
+}
+
+function drawMerchantOrder(root,merchant,justOrdered) {
+  if(!jobRank('merchant'))return;
+  const panel=text(root,'','details','shop-order');
+  text(panel,'商人の固有技：巻物の取り寄せ','summary');
+  if(merchant.scrollOrder){
+    const receipt=text(panel,spells[merchant.scrollOrder].name+' ×2 取り寄せ済み。この店では1回まで。','p');
+    if(justOrdered){panel.open=true;receipt.tabIndex=-1;receipt.focus?.({preventScroll:true});}
+    return;
+  }
+  const ids=merchantOrderChoices(merchant);
+  text(panel,'この階の店で扱えるLv.まで。棚で買えない、使える巻物を1店1回、2枚まとめて選べます。','p');
+  if(!ids.length){text(panel,'今使える、取り寄せ対象の巻物はありません。','p');return;}
+  const row=text(panel,'','div','order-controls');
+  const field=text(row,'','label');
+  text(field,'巻物を選ぶ','span');
+  const select=text(field,'','select');
+  select.id='scrollOrderChoice';
+  const blank=text(select,'巻物を選択','option');blank.value='';
+  for(const id of ids){
+    const option=text(select,spells[id].name+' ×2（'+merchantOrderPrice(id)+'G／残り'+state.scrolls[id]+'枚）','option');
+    option.value=id;
+  }
+  select.value='';
+  let selected='';
+  const confirm=button(row,'取り寄せる',()=>buyMerchantOrder(selected),true);
+  confirm.id='scrollOrderConfirm';
+  select.addEventListener('change',event=>{
+    selected=ids.includes(event.target.value)?event.target.value:'';
+    const price=selected?merchantOrderPrice(selected):0;
+    confirm.disabled=!selected||state.gold<price;
+    confirm.textContent=selected?(state.gold<price?'金貨不足（'+price+'G）':price+'Gで取り寄せる'):'取り寄せる';
+  });
+}
+
 function appendShopMoney(parent, amount) {
   const coins = text(parent,'','span','shop-money');
   const icon = document.createElement('img');
@@ -1486,7 +1556,7 @@ function appendShopMoney(parent, amount) {
   text(coins,amount + 'G','span');
 }
 
-function drawShop(message, purchasedIndex) {
+function drawShop(message, purchasedIndex, justOrdered=false) {
   const merchant = activeMerchant();
   if (!merchant?.stock) return;
   $('shopWallet').replaceChildren();
@@ -1494,6 +1564,7 @@ function drawShop(message, purchasedIndex) {
   $('shopStatus').textContent = message + (saveFailed ? ' 保存に失敗しました。' : '');
   const root = $('shopStock');
   root.replaceChildren();
+  drawMerchantOrder(root,merchant,justOrdered);
   let purchasedCard;
   for (const [kind,title] of Object.entries(shopGroups)) {
     const shelf = text(root,'','section','shop-shelf');
@@ -1519,7 +1590,7 @@ function drawShop(message, purchasedIndex) {
         const spell = spells[offer.id];
         const label = elements.find(([id]) => id === spell.element)[1];
         const scene = {battle:'戦闘', explore:'探索', both:'戦闘・探索'}[spell.scene];
-        text(card,label + ' Lv.' + spell.rank + ' ／ ' + scene,'p','shop-description');
+        text(card,label + ' Lv.' + spell.rank + ' ／ ' + scene + ' ／ 手持ち' + state.scrolls[offer.id] + '枚','p','shop-description');
         text(card,spell.description,'p','shop-note');
         if(state.levels[spell.element]<spell.rank)text(card,'使用には属性Lv.の解放が必要','p','shop-note');
       }
@@ -1770,7 +1841,7 @@ function equipDepthTrial(s,floor){
  const a=stats(s);s.hp=a.hp;s.sp=a.sp;s.mp=a.mp;
 }
 function applyTrialPreset(s,floor,preset){
- if(!['balanced','blade','scroll'].includes(preset))preset='balanced';
+ if(!['balanced','blade','scroll','merchant'].includes(preset))preset='balanced';
  if(preset==='balanced')return;
  s.practicePreset=preset;
  const depth=realmIndex(floor),rank=1,stages=Math.min(5,2+Math.floor(depth/2));
@@ -1782,6 +1853,10 @@ function applyTrialPreset(s,floor,preset){
    s.growth.attack=depth+4;s.growth.hp=depth+3;s.growth.magic=Math.floor(depth*.55);
    s.gear.weapon={id:'travelerDagger',slot:'weapon',stat:'attack',name:gearDefs.travelerDagger.name,stars:2,power:6+depth,spCost:2,accuracy:100,bonus:null,element:null,skill:'smash'};
    s.potions=Math.max(s.potions,2);
+ }else if(preset==='merchant'){
+   s.jobs.adventure=['adventurer','peddler','merchant'].map(id=>({id,rank}));
+   s.gold=Math.max(s.gold,45);
+   s.cells[s.pos]={type:'merchant',open:true,used:false};
  }else{
    s.mainTree='mage';
    s.jobs.sword=[];
