@@ -46,7 +46,7 @@ test('mantis shrimps telegraph a slow punch, weakened by a solid hit before it l
  assert.ok(hit.damage<weak.damage);assert.ok(guard.damage<weak.damage);
 });
 test('new regional encounters render their distinct art and stay out of elite and boss pools',()=>{
- for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[21,'echoMole','earth'],[31,'damBeaver','water'],[41,'lanternMoth','light'],[51,'reefMantis','water'],[61,'tombHyena','light'],[71,'gearStag','earth'],[81,'windGlider','wind']]){
+ for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[21,'echoMole','earth'],[31,'damBeaver','water'],[41,'lanternMoth','light'],[51,'reefMantis','water'],[61,'tombHyena','light'],[71,'gearStag','earth'],[81,'windGlider','wind'],[91,'starGlassSlug','light']]){
   const {g,elements,math}=game();g.startNew(true,floor);
   math.random=()=>.9;
   const type=g.expandedEnemyType(floor,'rare');assert.equal(type.species,species);

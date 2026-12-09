@@ -220,10 +220,10 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .battle-skill-toolbar .skill-toolbar-actions{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
 .battle-skill-toolbar .action{min-height:44px;font-size:.78rem;padding:5px 8px}
 /* An ordinary enemy card includes its intent in the figure. Overlap the art row only. */
-.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
-.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"],[data-cast="star-prism"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"],[data-cast="star-prism"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
 .enemy-figure[data-art-target]>.enemy-target{position:relative;inset:auto;align-self:stretch}
-.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"])>.enemy-nameplate{grid-area:2/1}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"],[data-cast="star-prism"])>.enemy-nameplate{grid-area:2/1}
 .enemy-target:disabled {border-color:#c1c6be}
 .enemy-timing{font-size:11px;line-height:1.35;margin:3px 0 0;color:#f1dda7;font-weight:700}
 .enemy-timing[data-blocked="true"]{color:#c3eddf}
@@ -344,6 +344,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes vayu-sweep{from{transform:translateX(-2%);opacity:.66}to{transform:translateX(2%);opacity:.98}}
 @media(prefers-reduced-motion:reduce){.boss-sky-gust::before{animation:none!important}}
 
+.enemy-star-prism{grid-area:1/1;position:relative;place-self:stretch;z-index:1;pointer-events:none;overflow:hidden}
+.enemy-star-prism::before{content:"";position:absolute;inset:0;background:
+ linear-gradient(148deg,transparent 32%,#86f7ec6b 40%,#e9fff7de 42%,#a5f9fb32 44%,transparent 51%) 0 0/61% 100% no-repeat,
+ linear-gradient(163deg,transparent 49%,#ffbcc425 53%,#ffe0f0ae 56%,#f1a1fa1f 60%,transparent 66%) 100% 0/61% 100% no-repeat;
+ animation:prism-glint 1.7s ease-in-out infinite alternate}
+.enemy-figure[data-cast="star-prism"] .enemy-nameplate{border-color:#ccafea}
+.enemy-figure[data-cast="star-prism"] .enemy-intent{color:#f1d8ff;font-weight:700}
+@keyframes prism-glint{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.enemy-star-prism::before{animation:none}}
 .boss-origin-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-origin-aura::before,.boss-origin-aura::after{content:"";position:absolute;inset:0}
 .boss-panorama[data-origin-phase="starfall"] .boss-origin-aura::before{background:
@@ -703,14 +712,15 @@ const expandedExtras={
  4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']],
  5:[['tombHyena','墓灯ハイエナ','graveBell','黄泉返りの鐘']],
  6:[['gearStag','歯車クワガタ','gearDrive','ぜんまいの援護']],
- 7:[['windGlider','風盗りモモンガ','windSnatch','ひったくり横風']]
+ 7:[['windGlider','風盗りモモンガ','windSnatch','ひったくり横風']],
+ 8:[['starGlassSlug','星硝子ウミウシ','starPrism','星硝子の屈折']]
 };
 const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),...(expandedExtras[band]??[])].map(r=>r[0]),elite:rows[3][0],boss:rows[4][0]}));
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
 const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm','windSnatch']);
-const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil','graveBell']);
+const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil','graveBell','starPrism']);
 const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard','damRelease']);
 function expandedEnemyType(floor,kind){
  const realm=expandedRealms[realmIndex(floor)-1];
@@ -1171,6 +1181,17 @@ function isGoblinFamily(b){
 function familyScoutProtects(b){
  return isGoblinFamily(b)&&b.enemies.some(enemy=>enemy.species==='goblinScout'&&enemy.hp>0&&!enemy.escaped&&!enemy.effects.freeze&&!enemy.effects.stun);
 }
+function prismNeighbor(e,b){return b.enemies.find(other=>other!==e&&other.hp>0&&!other.escaped);}
+function prismBonus(e,actual,b,other){
+ if(!actual||!other)return;
+ const echo=Math.min(other.hp,24,Math.floor(actual*.35));
+ if(!echo)return;
+ // Secondary light is not a new attack: no chain, leech, reflect or duplicate rewards.
+ other.hp-=echo;
+ pendingImpacts.push({target:b.enemies.indexOf(other),amount:echo,style:'spell-light'});
+ log('星硝子の屈折：'+other.name+'に'+echo+'追加ダメージ。');
+ rememberMonsterMove(e,e.move);
+}
 function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')?activeImpact.slice(6):null){
  if(e.hp<=0||e.escaped)return;
  if(amount>0&&e.species==='slimeKing'&&!element){
@@ -1184,7 +1205,19 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
  amount=expandedCounter(e,amount,element);
  if(state.dead)return;
  if(e.effects?.exposed)amount*=1.35;
- if(e.effects?.slow)amount*=1+(jobBonus().slow||0)*.04;const actual=Math.min(e.hp,Math.max(0,Math.round(amount)));e.hp-=actual;if(state.battle)pendingImpacts.push({target:state.battle.enemies.indexOf(e),amount:actual,style:activeImpact});log(e.name+'に'+actual+'ダメージ。');if(drain&&actual&&jobBonus().leech)heal(actual*Math.min(.3,jobBonus().leech*.01));if(drain&&state.buffs.drain&&actual)log('吸血でHP'+heal(actual*.3)+'回復。');}
+ if(e.effects?.slow)amount*=1+(jobBonus().slow||0)*.04;
+ const b=state.battle;
+ const prism=drain&&amount>0&&!enemyImpactArea&&(activeImpact==='attack'||activeImpact==='smash'||activeImpact.startsWith('spell-'))&&e.species==='starGlassSlug'&&expandedIntent(e,b)?.code==='starPrism';
+ const other=prism?prismNeighbor(e,b):null;
+ if(prism&&!other){amount*=1.2;log('星硝子に光が集まり、一撃が強まった！');rememberMonsterMove(e,e.move);}
+ const actual=Math.min(e.hp,Math.max(0,Math.round(amount)));
+ e.hp-=actual;
+ if(other)prismBonus(e,actual,b,other);
+ if(b)pendingImpacts.push({target:b.enemies.indexOf(e),amount:actual,style:activeImpact});
+ log(e.name+'に'+actual+'ダメージ。');
+ if(drain&&actual&&jobBonus().leech)heal(actual*Math.min(.3,jobBonus().leech*.01));
+ if(drain&&state.buffs.drain&&actual)log('吸血でHP'+heal(actual*.3)+'回復。');
+}
 function hurtHero(amount,style='received'){let n=Math.max(0,Math.round(amount));if(state.buffs.devil){log('デビルモードでダメージを無効化。');return;}const absorbed=Math.min(state.shield,n);state.shield-=absorbed;n-=absorbed;state.hp=Math.max(0,state.hp-n);if(state.battle)pendingImpacts.push({target:'hero',amount:n,style});log((style==='reflected'?'反射で主人公に':style==='riposte'?'反撃で主人公に':'主人公に')+n+'ダメージ'+(absorbed?'（盾が'+absorbed+'吸収）':'')+'。');if(state.hp===0){if(state.phoenix){state.phoenix=false;state.hp=Math.ceil(stats().hp*.5);log('不死鳥の炎！ HP'+state.hp+'で蘇生した。');}else{state.dead=true;if(state.battle)state.battle.status='lost';say('冒険はここで終わった……。基地から新しい冒険を始めよう。');}}}
 function damage(power,defense,mult=1){return Math.max(1,Math.round((power-defense*.5)*mult));}
 function spellPower(id){return (1+(state.boosts[id]||0)*.15)*(1+(jobBonus().power||0)*.03);}
@@ -1337,6 +1370,11 @@ function expandedIntent(e,b=state?.battle){
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
  const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='starPrism'){
+  if(turn%4!==(e.slot===1?3:2))return null;
+  const other=prismNeighbor(e,b);
+  return cue('starPrism',other?'単体攻撃を当てると、光が'+other.name+'へ屈折。追加ダメージ35%（最大24）。':'単体攻撃が光を集めて20%強くなる。');
+ }
  if(p==='damRelease'){
   if(turn%4!==(e.slot===1?3:2))return null;
   return e.interruptTurn===turn
@@ -1511,7 +1549,7 @@ function expandedAction(e,guard,chosenEcho){
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
  const mend=(ratio,cap=9999)=>{const n=Math.min(cap,e.maxHp-e.hp,Math.ceil(e.maxHp*ratio));if(n>0){e.hp+=n;log(e.name+'のHPが'+n+'回復。');}};
  const drain=(key,n)=>{const taken=Math.min(n,state[key]);state[key]-=taken;if(taken>0)log(key.toUpperCase()+'が'+taken+'減少。');};
- if(['loft','tailwind','duoCover','eliteHowl','rollguard','gearDrive','lampVeil','lampCracked'].includes(code))return;
+ if(['starPrism','loft','tailwind','duoCover','eliteHowl','rollguard','gearDrive','lampVeil','lampCracked'].includes(code))return;
  if(e.species==='tombHyena'&&e.interruptTurn===b.turn)return;
  if(code==='graveBell'){
    const fallen=graveBellPartner(e,b);
@@ -1713,7 +1751,7 @@ const classicGuide={
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water',lanternVeil:'light'};
-const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',damBeaver:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',tombHyena:'light',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',damBeaver:'water',starGlassSlug:'light',crystalRat:'light',coralOtter:'water',candleCat:'fire',tombHyena:'light',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
  return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
@@ -2648,7 +2686,8 @@ const monsterTrialHints={
  reefMantis:'重拳の予兆が出たら、先に大きな一撃を当ててみよう。',
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
- windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。'
+ windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ starGlassSlug:'最初はガード。星硝子が光ったら「ファイア」でウミウシを狙うと、光がヤマネコにも届きます。'
 };
 function updateMonsterTrialHint(){
  $('monsterTrialHint').textContent=monsterTrialHints[$('monsterTrialSelect').value]||'魔物の予兆を読んで戦ってみよう。';
@@ -2676,8 +2715,9 @@ function startMonsterTrial(id){
    state.quickSpells=['wind3','water1'];
  }
  if(id==='windGlider')state.quickSpells=['earth1','light1'];
+ if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
- const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:[enemy];
+ const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:id==='starGlassSlug'?[enemy,expandedEnemies.voidLynx]:[enemy];
  startBattle('battle',undefined,types);
  state.battle.log=['試し戦闘：冒険・魔法試験・図鑑には保存されません。'];
  $('monsterTrialDialog').close();
@@ -3054,6 +3094,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent?.code==='starPrism'){
+     card.dataset.cast='star-prism';
+     text(artHost,'','span','enemy-star-prism').setAttribute('aria-hidden','true');
+     text(plate,'星硝子が発光：'+intent.tip,'p','enemy-intent');
    }else if(intent?.code==='damRelease'&&!stopped){
      card.dataset.cast='dam-flow';
      text(artHost,'','span','enemy-dam-current').setAttribute('aria-hidden','true');
