@@ -226,3 +226,29 @@ test('100F Nova uses distinct panoramic cast cues without misreporting a blocked
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/originDragon.webp'));
 });
+
+test('20F Veld fills the arena with his own portrait and lights up only the actionable hammer cue',()=>{
+ const h=game(),{g}=h;g.startNew(true,20);g.step(6);
+ const stage=h.elements.get('combatants'),b=g.state.battle,e=b.enemies[0];
+ const all=n=>[n,...n.children.flatMap(all)];
+ const phase=()=>stage.children[0].dataset.jadePhase;
+ const aura=()=>all(stage).find(n=>n.className==='boss-jade-aura');
+ const said=str=>all(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(str));
+ const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
+ const art=all(stage).find(n=>n.className==='enemy-art');
+ assert.equal(e.species,'jadeWarden');assert.equal(e.male,true);
+ assert.equal(art.src,'assets/visual/expanded/jadeWarden-wide.webp');
+ const data=fs.readFileSync(art.src);
+ assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
+ assert.ok(said('碧晶の甲殻'));assert.ok(!aura());guard();
+ assert.equal(b.turn,2);assert.equal(phase(),'hammer');assert.ok(aura());assert.ok(said('大槌の予兆'));
+ for(const fx of ['freeze','stun','slow']){
+   e.effects[fx]={remaining:1};g.drawBattle();assert.ok(!aura());assert.ok(!said('大槌の予兆'));
+   delete e.effects[fx];
+ }
+ b.stop=1;g.drawBattle();assert.ok(!aura());b.stop=0;g.drawBattle();assert.ok(aura());
+ guard();assert.equal(b.turn,3);assert.equal(phase(),'opening');assert.ok(!aura());assert.ok(said('与ダメージ35%増'));
+ e.effects.freeze={remaining:1};g.drawBattle();assert.ok(said('甲殻のひび'));
+ h.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/jadeWarden.webp'));
+});

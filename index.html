@@ -353,6 +353,17 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .enemy-figure[data-cast="star-prism"] .enemy-intent{color:#f1d8ff;font-weight:700}
 @keyframes prism-glint{from{opacity:.55}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.enemy-star-prism::before{animation:none}}
+/* Veld's glow sits behind his forward fist, away from the face and the target controls. */
+.boss-jade-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-jade-aura::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 28% 39% at 20% 64%,transparent 45%,#c0ffbd59 60%,#e6ffbd5e 66%,transparent 79%),
+ radial-gradient(ellipse 23% 9% at 28% 95%,#9ffcba56 20%,transparent 78%);
+ animation:jade-hammer-charge 1.5s ease-in-out infinite alternate}
+.boss-panorama[data-jade-phase="hammer"] .enemy-nameplate{border-color:#c1ef9a}
+.boss-panorama[data-jade-phase="hammer"] .enemy-intent{color:#daffb7;font-weight:750}
+.boss-panorama[data-jade-phase="opening"] .enemy-intent{color:#ffdd9b;font-weight:750}
+@keyframes jade-hammer-charge{from{opacity:.52;transform:scale(.97)}to{opacity:1;transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.boss-jade-aura::before{animation:none}}
 .boss-origin-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-origin-aura::before,.boss-origin-aura::after{content:"";position:absolute;inset:0}
 .boss-panorama[data-origin-phase="starfall"] .boss-origin-aura::before{background:
@@ -3027,7 +3038,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+const panoramicBosses=new Set(['slimeKing','jadeWarden','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
@@ -3080,6 +3091,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      if(intent.code!=='eye')text(artHost,'','span','boss-sky-gust').setAttribute('aria-hidden','true');
      const headline={tailwind:'風が集まる',storm:'嵐の予兆',eye:'反撃の好機'}[intent.code];
      text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(wideArt&&species==='jadeWarden'&&(intent?.code==='opening'||(intent?.code==='hammer'&&!stopped))){
+     const code=intent.code;
+     card.dataset.jadePhase=code;
+     if(code==='hammer')text(artHost,'','span','boss-jade-aura').setAttribute('aria-hidden','true');
+     text(plate,(code==='hammer'?'大槌の予兆：':'反撃の好機：')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='originDragon'&&['starfall','renew','opening'].includes(intent?.code)){
      const code=intent.code,interrupted=code==='renew'&&e.interruptTurn===b.turn;
      if(code==='opening'||(!stopped&&!interrupted)){
