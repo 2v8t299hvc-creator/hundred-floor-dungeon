@@ -1,7 +1,12 @@
-# 100層ダンジョン v1.2
+# 100層ダンジョン v1.3
 
 単一HTMLのソロ探索RPG。主人公を操作し、同行サポートと召喚ゴーレムが自動行動します。GitHub Pagesで `index.html` を配信。
 
+
+## v1.3 — 武器の属性刻印と、普段の装備での試運転
+
+- 20F以降のボス階に鍛冶台。装備した武器に鉱石3・魔素2・同属性の使用可能な巻物を1枚使って属性を刻めます。対象の巻物を表示し、能力やスキルはそのまま。既存の属性は置き換わります。炎で40Fの再生を止める、水で80Fの炉心ブレスを弱める、など武器でも対策できます。
+- 「階を指定して試験 → 通常の冒険の装備をコピー」。通常セーブの装備、成長、仲間、巻物のレベルと所持数で試せます。本来の最大HP・MP・SPまで回復した状態で開始し、一時的な効果やマップをコピーしません。試験の消費・敗北・戦利品は通常冒険へ戻りません。
 
 ## v1.2 — 長い遠征の補給と戦闘ショートカット
 
@@ -125,7 +130,7 @@
 
 ```sh
 node tests/game.test.cjs
-node --test tests/combat-iteration.test.cjs tests/field-progression.test.cjs tests/job-identity.test.cjs tests/expedition.test.cjs tests/journey-tuning.test.cjs
+node --test tests/combat-iteration.test.cjs tests/field-progression.test.cjs tests/job-identity.test.cjs tests/expedition.test.cjs tests/journey-tuning.test.cjs tests/forge-rehearsal.test.cjs
 ```
 
 同じ条件で別バージョンと探索を比較： `node scripts/playtest-expedition.cjs bf033c7d 24`。通常の1F開始と、41・71・91Fからの通し試験を分けて集計します。

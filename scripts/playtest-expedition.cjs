@@ -20,6 +20,7 @@ function run(game,seed,start=1){
    const s=g.state,a=g.stats(),b=s.battle;
    if(s.transition){g.dismissFloorEvent();continue;}
    if(s.loot){g.dismissLoot();continue;}
+   if(root('chestGoblinDialog')?.open){root('chestGoblinIgnore').listeners.click();continue;}
    if(b){
      if(b.status!=='active'){if(b.status==='won')battles++;g.leaveBattle();continue;}
      const visible=b.enemies.map((e,i)=>[e,i]).filter(([e])=>e.hp>0&&!e.escaped).sort(([a],[b])=>a.hp-b.hp);
@@ -56,6 +57,13 @@ function run(game,seed,start=1){
    if(s.xp>=10*(s.growth.magic+1)&&s.growth.magic<20){g.buyGrowth('magic');continue;}
    if(s.floor%10===0){
      if(!s.cells[6].used){
+       const affinity={20:'炎',40:'炎',80:'水',100:'光'}[s.floor];
+       if(affinity&&s.cells[24]?.facility==='forge'&&s.ore>=3&&s.dust>=2&&s.gear.weapon){
+         g.step(24);tap('actions','設備を使う');
+         const subtree=(n,find)=>!n?null:find(n)?n:n.children.map(c=>subtree(c,find)).find(Boolean);
+         const tune=subtree(root('crafting'),n=>!n.disabled&&n.textContent?.startsWith(affinity+'を刻む'));
+         if(tune){tune.listeners.click();continue;}
+       }
        if(!s.cells[27].used&&(s.hp<a.hp||s.mp<a.mp||s.sp<a.sp)){
          g.step(27);if(tap('actions','基地で休憩'))continue;
        }
