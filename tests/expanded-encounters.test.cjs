@@ -46,7 +46,7 @@ test('mantis shrimps telegraph a slow punch, weakened by a solid hit before it l
  assert.ok(hit.damage<weak.damage);assert.ok(guard.damage<weak.damage);
 });
 test('new regional encounters render their distinct art and stay out of elite and boss pools',()=>{
- for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[51,'reefMantis','water']]){
+ for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[51,'reefMantis','water'],[71,'gearStag','earth']]){
   const {g,elements,math}=game();g.startNew(true,floor);
   math.random=()=>.9;
   const type=g.expandedEnemyType(floor,'rare');assert.equal(type.species,species);
@@ -57,4 +57,54 @@ test('new regional encounters render their distinct art and stay out of elite an
   assert.notEqual(g.expandedEnemyType(floor,'strong').species,species);
   assert.notEqual(g.expandedEnemyType(floor,'floorBoss').species,species);
  }
+});
+
+function gearPair(turn=2){
+ const h=game(),{g,math}=h;g.startNew(true,71);const s=g.state;
+ s.activeAlly=null;s.allies=[];
+ // Two enemies; last of four (beetle), first of the remaining three (golem).
+ const dice=[.9,.99,.05];math.random=()=>dice.shift()??.5;
+ g.startBattle('battle');const b=s.battle,[drive,ally]=b.enemies;
+ assert.equal(drive.species,'gearStag');assert.equal(ally.species,'brassGolem');
+ drive.speed=1;ally.speed=1;ally.attack=g.stats().defense+40;
+ b.turn=turn;g.drawBattle();assert.ok(g.validSaved(s));
+ return {...h,s,b,drive,ally};
+}
+
+test('gear stag forecasts both sides of its support move and trades its own attack for one boosted hit',()=>{
+ const {g,elements,s,b,drive}=gearPair(),hp=s.hp;
+ const shown=labels(elements.get('combatants').children);
+ assert.match(shown,/ぜんまいの援護.*真鍮ゴーレム/);
+ assert.match(shown,/ぜんまい作動中：このターンは一撃が強い/);
+ g.resolveTurn({type:'guard'});
+ const boosted=hp-s.hp;
+ assert.match(b.log.join(' '),/ぜんまいが.+の一撃を加速した/);
+ assert.equal(b.log.filter(l=>l.includes('の一撃を加速した')).length,1);
+ assert.equal(b.turn,3);assert.doesNotMatch(labels(elements.get('combatants').children),/ぜんまい作動中/);
+ assert.ok(g.fieldGuideBook()[drive.species].moves.includes('ぜんまいの援護'));
+ const control=gearPair(),before=control.s.hp;
+ control.drive.effects.stun={remaining:1};control.g.drawBattle();
+ assert.doesNotMatch(labels(control.elements.get('combatants').children),/ぜんまい作動中/);
+ control.g.resolveTurn({type:'guard'});
+ assert.ok(boosted>before-control.s.hp);assert.doesNotMatch(control.b.log.join(' '),/加速した/);
+});
+
+test('beating or freezing the gear stag before the partner acts removes the boost immediately',()=>{
+ for(const type of ['down','freeze']){
+  const {g,s,b,drive}=gearPair();
+  if(type==='down'){
+    drive.hp=1;drive.defense=0;s.gear.weapon={...g.makeGear('sword'),accuracy:100,spCost:1,power:35};
+    assert.ok(g.resolveTurn({type:'attack',target:0}));assert.equal(drive.hp,0);
+  }else{
+    assert.ok(g.cast('water3',0));assert.ok(b.log.some(l=>l.includes('行動不能')));
+  }
+  assert.doesNotMatch(b.log.join(' '),/加速した/);
+ }
+});
+
+test('a lone gear stag does not spend a turn winding a defeated partner',()=>{
+ const {g,s,b,ally,elements}=gearPair();ally.hp=0;
+ g.drawBattle();assert.doesNotMatch(labels(elements.get('combatants').children),/ぜんまい作動中|ぜんまいの援護/);
+ const hp=s.hp;g.resolveTurn({type:'guard'});
+ assert.ok(s.hp<hp);assert.match(b.log.join(' '),/歯車クワガタ 1が攻撃を仕掛けた/);
 });

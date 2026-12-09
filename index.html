@@ -561,7 +561,8 @@ const expandedRows=[
 // Additional encounters only extend normal pools; the authored elite and boss slots stay unchanged.
 const expandedExtras={
  0:[['quartzPangolin','晶巻きパンゴリン','rollguard','鉱鱗の構え']],
- 4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']]
+ 4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']],
+ 6:[['gearStag','歯車クワガタ','gearDrive','ぜんまいの援護']]
 };
 const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),...(expandedExtras[band]??[])].map(r=>r[0]),elite:rows[3][0],boss:rows[4][0]}));
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
@@ -1125,6 +1126,12 @@ function finishBattle(){const b=state.battle;if(state.dead||b?.status!=='active'
  state.ore++;}else{b.status='escaped';say('敵は離脱した。報酬はなし。');}state.buffs={};state.debuffs={};b.golem=null;b.traps=[];b.stop=0;}
 // A defender shields a vulnerable partner only on named, telegraphed rounds.
 const duoCover={shellCrab:'mirrorKoi',quartzBadger:'crystalRat',obsidianTortoise:'voidLynx'};
+// A running mainspring accelerates a living partner this round, independent of move order.
+function drivePartner(e,b){
+ if(e.species!=='gearStag'||e.hp<=0||e.escaped||e.effects.freeze||e.effects.stun||b.stop||b.kind!=='battle'||b.turn%4!==2)return null;
+ return b.enemies.find(a=>a.species!=='gearStag'&&a.hp>0&&!a.escaped)||null;
+}
+function driveSource(e,b){return b.enemies.find(a=>drivePartner(a,b)===e);}
 function coverPartner(e,b){
  const partner=duoCover[e.species];
  return partner&&b.kind==='battle'&&b.enemies.find(a=>a.species===partner&&a.hp>0&&!a.escaped);
@@ -1147,6 +1154,10 @@ function expandedIntent(e,b=state?.battle){
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
  const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='gearDrive'){
+  const partner=drivePartner(e,b);
+  return partner?cue('gearDrive',partner.name+'の一撃を強化する。クワガタを止めるかガードしよう。'):null;
+ }
  if(p==='rollguard'){
   if(turn%4===signatureTurn)return cue('rollguard','武器ダメージを軽減する。今は巻物・回復・ガードが有効。');
   if(turn%4===(signatureTurn+1)%4)return cue('unroll','殻がほどけた。いまは与ダメージ30%増。','鱗のすき間');
@@ -1265,7 +1276,7 @@ function expandedAction(e,guard){
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
  const mend=(ratio,cap=9999)=>{const n=Math.min(cap,e.maxHp-e.hp,Math.ceil(e.maxHp*ratio));if(n>0){e.hp+=n;log(e.name+'のHPが'+n+'回復。');}};
  const drain=(key,n)=>{const taken=Math.min(n,state[key]);state[key]-=taken;if(taken>0)log(key.toUpperCase()+'が'+taken+'減少。');};
- if(['loft','tailwind','duoCover','eliteHowl','rollguard'].includes(code))return;
+ if(['loft','tailwind','duoCover','eliteHowl','rollguard','gearDrive'].includes(code))return;
  if(code==='unroll'){hit(false,.78);return;}
  if(code==='punchcoil'){hit(false,interrupted?.60:1.32);return;}
  if(code==='eliteRoots'){if(!interrupted)mend(.17);return;}
@@ -1319,7 +1330,9 @@ function enemyAction(e,guard){const b=state.battle;if(e.effects.freeze||e.effect
 }
 function expandedStrike(e,magicAttack,guard,mult=1,override=null,style='received'){
  const b=state.battle,a=stats();
- let raw=override??(magicAttack?damage(e.magic,a.resist,mult):damage(e.attack,a.defense,mult));if(e.effects.powerEnemy)raw=Math.round(raw*1.5);if(guard)raw=Math.floor(raw*(.5-Math.min(.25,(jobBonus().guard||0)*.01)));if(state.buffs.iron)raw=Math.floor(raw*.5);let reflect=0;if(state.buffs.barrier){reflect=raw-Math.floor(raw*.5);raw-=reflect;}
+ const driver=override===null&&style==='received'&&driveSource(e,b);
+ if(driver){log(driver.name+'のぜんまいが'+e.name+'の一撃を加速した！');rememberMonsterMove(driver,driver.move);}
+ let raw=override??(magicAttack?damage(e.magic,a.resist,mult):damage(e.attack,a.defense,mult));if(driver)raw=Math.ceil(raw*1.45);if(e.effects.powerEnemy)raw=Math.round(raw*1.5);if(guard)raw=Math.floor(raw*(.5-Math.min(.25,(jobBonus().guard||0)*.01)));if(state.buffs.iron)raw=Math.floor(raw*.5);let reflect=0;if(state.buffs.barrier){reflect=raw-Math.floor(raw*.5);raw-=reflect;}
  const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw,style);if(reflect){const previous=activeImpact;activeImpact='barrier-reflect';log('火炎の障壁で反射！');hurtEnemy(e,reflect,false,'fire');activeImpact=previous;}
 }
 function allyAction(urged=false){
@@ -1434,7 +1447,7 @@ const classicGuide={
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water'};
-const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind',gearStag:'earth'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
  return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
@@ -2423,7 +2436,7 @@ function enemyInactiveReason(e,b){
  if(e.effects.slow&&(e.slowCount+1)%2===1)return 'スロウ';
  return '';
 }
-const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll']);
+const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive']);
 const panoramicBosses=new Set(['eclipseUnicorn','mirrorNaga']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
@@ -2456,6 +2469,7 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:
    }else if(intent&&intent.code!=='mirror'&&(!stopped||persistentIntentCodes.has(intent.code))){
      text(plate,(stopped?'状態：':'予兆：')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }
+   if(!stopped&&driveSource(e,b))text(plate,'ぜんまい作動中：このターンは一撃が強い','p','enemy-intent');
    if(stopped&&['eliteForge','eliteBite'].includes(intent?.code))text(plate,'状態：炎ダメージ軽減中','p','enemy-intent');
  }
  }if(b.golem)text(cards,'◆ ゴーレム HP '+b.golem.hp+'/'+b.golem.maxHp,'div','golem-badge');const living=b.status==='active'?aliveEnemies():[];

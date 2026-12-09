@@ -383,7 +383,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
     ['voidLynx','obsidianTortoise','shadowJackal','abyssCerberus','originDragon']
   ];
   assert.equal(g.expandedRealms.length,9);
-  assert.equal(Object.keys(g.expandedEnemies).length,47);
+  assert.equal(Object.keys(g.expandedEnemies).length,48);
   for(const ids of expected)for(const id of ids){
     const enemy=g.expandedEnemies[id];
     assert.ok(enemy,id);
@@ -447,7 +447,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
       }
     }
   }
-  assert.equal(checked.size,47);
+  assert.equal(checked.size,48);
   if(process.env.RPG_ART_PENDING!=='1'){
     for(const id of checked){
       const source=g.expandedEnemies[id].art;
