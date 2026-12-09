@@ -104,6 +104,7 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .shop-art > img,.shop-art .scroll-art {width:calc(var(--item-icon-size) - 6px);height:calc(var(--item-icon-size) - 6px);object-fit:contain}
 .shop-art .scroll-art {position:relative;inset:auto;transform:none}
 #shopDialog .shop-description,#shopDialog .shop-note {font-size:11px;line-height:1.45;margin:0}
+.rally-action small{display:block;font-size:11px;line-height:1.25;margin-top:3px}
 .shop-note {color:#655332}
 .shop-order {margin:10px 0 5px;padding:10px 12px;border:1px solid #c69d59;border-radius:11px;background:#163832}
 .shop-order summary {cursor:pointer;color:#ffdfa0;font-size:14px;font-weight:bold;min-height:32px;padding-top:5px;box-sizing:border-box}
@@ -276,6 +277,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
       <option value="balanced">バランス型（今まで通り）</option>
       <option value="blade">剣技型（侍の返し刃）</option>
       <option value="scroll">巻物型（魔術師の元素連鎖）</option>
+      <option value="support">旅芸人型（応援の合図）</option>
       <option value="merchant">商人型（巻物の取り寄せ）</option>
       <option value="copy" id="debugCopy">通常の冒険の装備をコピー</option>
     </select>
@@ -456,6 +458,7 @@ const practicePresets={
  balanced:{label:'バランス型',tip:''},
  blade:{label:'剣技型',tip:'ガードの次は、侍の「返し刃」で攻撃。'},
  scroll:{label:'巻物型',tip:'ウォーターシールドで守って、次のターンにファイア。魔術師の「元素連鎖」でMPを節約できます。'},
+ support:{label:'旅芸人型',tip:'同行中のロルフに、戦闘の「応援の合図」で援護攻撃を頼めます。「仲間」で交代して、手当てや盾も試せます。'},
  merchant:{label:'商人型',tip:'入口の行商人の店で、商人の固有技「巻物の取り寄せ」を試せます。'},
  copy:{label:'通常冒険の装備',tip:'読み込んだ所持品と成長で試験。消費も報酬も元の冒険には戻りません。'}
 };
@@ -596,7 +599,7 @@ function drawEquipment(){
 // Jobs: one irreversible route per tree, three ranks per stage. Bonuses stack across routes.
 const jobTrees={adventure:{name:'冒険者',icon:'✧',color:'#edc879'},sword:{name:'剣士',icon:'⚔',color:'#f29a7e'},mage:{name:'魔法使い',icon:'✦',color:'#a9baff'}};
 const jobProfiles={explore:{hp:6,sp:2,speed:1},trade:{mp:4},thief:{speed:2,attack:1},bard:{mp:4,magic:1},fighter:{attack:2,hp:4},critical:{attack:2,speed:1},tank:{hp:18,defense:2},rune:{attack:1,magic:2,mp:2},holy:{hp:8,magic:1,resist:1},caster:{magic:3,mp:4},healer:{magic:2,mp:5,hp:3},curse:{magic:2,resist:2,mp:3},time:{mp:5,speed:2}};
-const jobPassiveNames={scout:'石版を開くたびHP回復',trade:'商店の購入価格割引',loot:'宝箱で追加の巻物',escape:'逃走成功率上昇',bard:'仲間の支援ダメージ上昇',rest:'休憩・階層移動時のSP回復強化',critical:'会心率上昇（会心は威力1.5倍）',execute:'物理攻撃後、瀕死の通常敵にとどめ／ボスには追撃',rage:'HPが少ないほど物理攻撃強化',vital:'最大HPに応じて物理攻撃に追加威力',rune:'属性付き武器の追撃強化',leech:'攻撃・魔法のダメージでHP回復',guard:'ガードの被ダメージ軽減を強化',power:'巻物の数値効果強化',economy:'巻物の消費MP軽減',heal:'回復量上昇',slow:'スロウ中の敵へのダメージ上昇'};
+const jobPassiveNames={scout:'石版を開くたびHP回復',trade:'商店の購入価格割引',loot:'宝箱で追加の巻物',escape:'逃走成功率上昇',bard:'ロルフの支援攻撃が強化',rest:'休憩・階層移動時のSP回復強化',critical:'会心率上昇（会心は威力1.5倍）',execute:'物理攻撃後、瀕死の通常敵にとどめ／ボスには追撃',rage:'HPが少ないほど物理攻撃強化',vital:'最大HPに応じて物理攻撃に追加威力',rune:'属性付き武器の追撃強化',leech:'攻撃・魔法のダメージでHP回復',guard:'ガードの被ダメージ軽減を強化',power:'巻物の数値効果強化',economy:'巻物の消費MP軽減',heal:'回復量上昇',slow:'スロウ中の敵へのダメージ上昇'};
 const jobRows={
 adventure:[
  [['adventurer','冒険者','explore','rest',[],['peddler','seeker']]],
@@ -622,6 +625,8 @@ const jobs=Object.fromEntries(Object.entries(jobRows).flatMap(([tree,stages])=>s
 const jobTechniques={
  peddler:['目利き','装備を売って、買い物や補給の資金を稼ぐ。',r=>'装備1つの売値が'+(1+r*2)+'Gになる。'],
  merchant:['巻物の取り寄せ','運任せの品ぞろえを補い、次の戦いに備える。',r=>'各店で1回、使える巻物を選んで2枚購入。店頭価格＋'+(5-r)+'G。'],
+ performer:['応援の合図','敵の大技に合わせて身を守り、同行中の仲間に支援を頼む。',r=>'SP'+(7-r)+'を使い、そのターンの被ダメージを半減し、最後に仲間の支援を発動（SP回復なし）。各戦闘1回。'],
+ minstrel:['アンコール','もう一度、仲間に出番をつくる。',r=>'応援の合図が各戦闘2回になる。旅芸人★1以上が必要。'],
  seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
@@ -670,9 +675,35 @@ function jobAfterGuard(b){
  if(jobRank('samurai')){(b.jobTactics??={}).guardTurn=b.turn;log('返し刃を構えた。');}
  const rank=jobRank('guardian');if(rank)jobShield(4+rank*4,'守護の構え');
 }
+const allySupportNames=['援護攻撃','手当て','盾＋8'];
+function rallyCost(){return 7-jobRank('performer');}
+function rallyLimit(){return jobRank('minstrel')?2:1;}
+function rallyBlock(b=state?.battle){
+ if(b?.status!=='active'||!jobRank('performer'))return '旅芸人の固有技';
+ const ally=activeAlly();
+ if(!ally)return '同行できる仲間がいない';
+ if((b.jobTactics?.rallies||0)>=rallyLimit())return 'この戦闘では使用済み';
+ if(ally.id===1){
+   if(ally.cooldown>1)return 'フィンは手当ての準備中';
+   if(state.hp<=stats().hp*.3)return 'フィンは今ターン手当て予定';
+   if(state.hp>stats().hp*.65)return '手当てはHP65%以下で可能';
+ }else if(b.turn%3===0)return '仲間は今ターン支援予定';
+ if(state.sp<rallyCost())return 'SPが足りない';
+ return '';
+}
+function allyForecast(b){
+ const ally=activeAlly();
+ if(!ally)return '';
+ if(ally.id===1){
+   return ally.name+'：'+(ally.cooldown>1?'手当てまであと'+(ally.cooldown-1)+'ターン':
+     state.hp<=stats().hp*.3?'手当て予定（HP30%以下）':'HP30%以下で手当て');
+ }
+ return ally.name+'：'+(b.turn%3===0?allySupportNames[ally.id]+'予定':'あと'+(3-b.turn%3)+'ターンで'+allySupportNames[ally.id]);
+}
 function drawJobBattleHint(b){
  const box=$('jobBattleHint'),hints=[];
  if(b.status==='active'){
+  const forecast=allyForecast(b);if(forecast)hints.push(forecast);
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
   const affinity=jobAffinity(b);if(affinity)hints.push('帯魔：次の武器攻撃に'+jobElementLabel(affinity)+'属性');
   const weave=[...jobWeaveSpells].filter(id=>weaveSavings(id)>0&&(spells[id].target==='enemy'?b.enemies.some((_,i)=>!canCast(id,i)):!canCast(id)));
@@ -788,6 +819,7 @@ function validJobTactics(t,turn){
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
  if(t.castTurn!==undefined&&(!integer(t.castTurn,1,turn)||!elements.some(([e])=>e===t.element)))return false;
  if(t.weaveTurn!==undefined&&(!integer(t.weaveTurn,1,turn)||!jobWeaveElements.has(t.weaveElement)))return false;
+ if(t.rallies!==undefined&&!integer(t.rallies,1,Math.min(2,turn)))return false;
  if(t.usedCastTurn!==undefined&&(!integer(t.castTurn,1,turn)||!integer(t.usedCastTurn,1,t.castTurn)))return false;
  return true;
 }
@@ -1130,18 +1162,32 @@ function expandedStrike(e,magicAttack,guard,mult=1,override=null,style='received
  let raw=override??(magicAttack?damage(e.magic,a.resist,mult):damage(e.attack,a.defense,mult));if(e.effects.powerEnemy)raw=Math.round(raw*1.5);if(guard)raw=Math.floor(raw*(.5-Math.min(.25,(jobBonus().guard||0)*.01)));if(state.buffs.iron)raw=Math.floor(raw*.5);let reflect=0;if(state.buffs.barrier){reflect=raw-Math.floor(raw*.5);raw-=reflect;}
  const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw,style);if(reflect){const previous=activeImpact;activeImpact='barrier-reflect';log('火炎の障壁で反射！');hurtEnemy(e,reflect,false,'fire');activeImpact=previous;}
 }
-function allyAction(){const ally=activeAlly(),b=state.battle;if(!ally)return;if(ally.cooldown>0)ally.cooldown--;if(ally.id===0){if(b.turn%3===0&&aliveEnemies().length)hurtEnemy(aliveEnemies()[0],Math.round((5+Math.floor(state.floor/3))*(1+(jobBonus().bard||0)*.05)),false);}else if(ally.id===1&&state.hp<=stats().hp*.3&&ally.cooldown===0){log(ally.name+'の手当て！ HP'+heal(25)+'回復。');ally.cooldown=4;}else if(ally.id===2&&b.turn%3===0){state.shield+=8;log(ally.name+'が盾を8追加した。');}}
+function allyAction(urged=false){
+ const ally=activeAlly(),b=state.battle;
+ if(!ally){if(urged)log('仲間が倒れ、応援に応えられなかった。');return;}
+ if(ally.cooldown>0)ally.cooldown--;
+ if(ally.id===0&&(urged||b.turn%3===0)&&aliveEnemies().length){
+   const n=Math.round((5+Math.floor(state.floor/3))*(1+(jobBonus().bard||0)*.05));
+   log(ally.name+'の援護攻撃！');hurtEnemy(aliveEnemies()[0],n,false);
+ }else if(ally.id===1&&(urged||state.hp<=stats().hp*.3)&&ally.cooldown===0){
+   log(ally.name+'の手当て！ HP'+heal(25)+'回復。');ally.cooldown=4;
+ }else if(ally.id===2&&(urged||b.turn%3===0)){
+   state.shield+=8;log(ally.name+'が盾を8追加した。');
+ }
+}
 function bossFleeLocked(b){return !!b&&(b.kind==='floorBoss'||b.enemies.some(e=>e.boss));}
-function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
+function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
  if(action.type==='flee'&&bossFleeLocked(b))return false;
- pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard';let paid=false;
+ if(action.type==='rally'&&rallyBlock(b))return false;
+ pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false;
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
  else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);state.mp-=spellCost(action.id);if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
+ else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
  const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
- if(b.status==='active'&&!state.dead){if(guard)jobAfterGuard(b);if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction();if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
+ if(b.status==='active'&&!state.dead){if(action.type==='guard')jobAfterGuard(b);if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
  skillsOpen=false;selectedSpell=null;save();draw();return paid||true;}
 
@@ -1544,6 +1590,7 @@ function drawMerchantOrder(root,merchant,justOrdered) {
     const price=selected?merchantOrderPrice(selected):0;
     confirm.disabled=!selected||state.gold<price;
     confirm.textContent=selected?(state.gold<price?'金貨不足（'+price+'G）':price+'Gで取り寄せる'):'取り寄せる';
+    confirm.setAttribute('aria-label',confirm.textContent);
   });
 }
 
@@ -1841,7 +1888,7 @@ function equipDepthTrial(s,floor){
  const a=stats(s);s.hp=a.hp;s.sp=a.sp;s.mp=a.mp;
 }
 function applyTrialPreset(s,floor,preset){
- if(!['balanced','blade','scroll','merchant'].includes(preset))preset='balanced';
+ if(!['balanced','blade','scroll','merchant','support'].includes(preset))preset='balanced';
  if(preset==='balanced')return;
  s.practicePreset=preset;
  const depth=realmIndex(floor),rank=1,stages=Math.min(5,2+Math.floor(depth/2));
@@ -1853,6 +1900,8 @@ function applyTrialPreset(s,floor,preset){
    s.growth.attack=depth+4;s.growth.hp=depth+3;s.growth.magic=Math.floor(depth*.55);
    s.gear.weapon={id:'travelerDagger',slot:'weapon',stat:'attack',name:gearDefs.travelerDagger.name,stars:2,power:6+depth,spCost:2,accuracy:100,bonus:null,element:null,skill:'smash'};
    s.potions=Math.max(s.potions,2);
+ }else if(preset==='support'){
+   s.jobs.adventure=['adventurer','peddler','performer','minstrel'].map(id=>({id,rank}));
  }else if(preset==='merchant'){
    s.jobs.adventure=['adventurer','peddler','merchant'].map(id=>({id,rank}));
    s.gold=Math.max(s.gold,45);
@@ -2071,7 +2120,12 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:
 
  $('battleCaption').textContent=(targeting?targetName+'：敵イラストをタップ':battleCaptionText(b))+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(targeting){
  button(commands,'対象選択をやめる',()=>{selectedSpell=null;draw();},false,true);
-}else if(b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost);button(commands,'ガード',()=>resolveTurn({type:'guard'}));button(commands,'スキル',()=>{skillsOpen=!skillsOpen;selectedSpell=null;draw();});if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));if(skillsOpen){panelHeading(detail,'スキルと巻物',()=>{skillsOpen=false;selectedSpell=null;draw();});text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4);if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);drawSpellList(detail);}}else {
+}else if(b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost);button(commands,'ガード',()=>resolveTurn({type:'guard'}));if(jobRank('performer')){
+ const block=rallyBlock(b),label='応援の合図（SP'+rallyCost()+'）',ally=activeAlly();
+ const cmd=button(commands,label,()=>resolveTurn({type:'rally'}),!!block,true);
+ const note=block||'半減＋'+allySupportNames[ally.id]+'／残り'+(rallyLimit()-(b.jobTactics?.rallies||0))+'回';
+ cmd.classList.add('rally-action');cmd.setAttribute('aria-label',label+'：'+note);text(cmd,note,'small');
+ }button(commands,'スキル',()=>{skillsOpen=!skillsOpen;selectedSpell=null;draw();});if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));if(skillsOpen){panelHeading(detail,'スキルと巻物',()=>{skillsOpen=false;selectedSpell=null;draw();});text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4);if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);drawSpellList(detail);}}else {
   const label=state.dead?'基地へ戻る':b.kind==='chestGoblin'&&b.status==='won'?'宝箱を開ける':'探索へ戻る';
   button($('battleActions'),label,leaveBattle);
 }$('battleLog').replaceChildren();b.log.forEach(line=>text($('battleLog'),line));$('battleLog').scrollTop=$('battleLog').scrollHeight;drawImpacts(cards);}
