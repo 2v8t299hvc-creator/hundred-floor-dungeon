@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <defs>
+  <linearGradient id="bronze" x1="0%" y1="0%" x2="20%" y2="100%"><stop stop-color="#f4cb80"/><stop offset=".54" stop-color="#b67052"/><stop offset="1" stop-color="#633744"/></linearGradient>
+  <linearGradient id="ember" x1="0%" y1="0%" x2="20%" y2="100%"><stop stop-color="#fff0ae"/><stop offset=".4" stop-color="#f5ae58"/><stop offset="1" stop-color="#c95556"/></linearGradient>
+ </defs>
+ <g stroke="#29233c" stroke-width="3" stroke-linejoin="round">
+  <path fill="url(#bronze)" d="M14 38C16 21 38 15 57 20s31 21 28 42C81 77 64 82 46 78S10 60 14 38Zm15-1c-3 8 7 18 20 21s22 0 24-8S64 33 51 30s-20-1-22 7Z" fill-rule="evenodd"/>
+  <path fill="#423353" d="M14 40c-1 15 12 29 31 33 17 4 33-2 39-12l-3 7c-7 12-22 15-36 12-18-4-33-16-33-30Z"/>
+  <path fill="#514655" d="m51 42 13-10 14 8 3 16-13 10-14-6Z"/>
+  <path fill="url(#ember)" d="m57 43 8-6 8 5 2 11-8 7-9-4Z"/>
+  <path d="m64 46 4-5-1 7 4 3-7 4z" fill="#fff0b2" stroke="none"/>
+  <path d="m19 47 6 6m4 7 7 4m6 2 8 2" fill="none" stroke="#f5bd76" stroke-width="2" stroke-linecap="round"/>
+ </g>
+ <path d="m81 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#ffe3a0"/>
+</svg>

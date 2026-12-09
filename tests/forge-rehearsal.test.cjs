@@ -201,3 +201,39 @@ test('reclaim in a copied trial does not alter normal equipment or materials',()
  assert.equal(g.state.dust,1);assert.equal(g.state.equipmentBag.length,0);assert.equal(data.get(KEY),original);
  assert.equal(JSON.parse(data.get(PKEY)).dust,1);
 });
+
+test('guard bracelet is a 40F craft with fixed magic defense and three temper ranks',()=>{
+ const h=game(),{g}=h;
+ const early=stage(g,39);early.refinedSteel=3;early.cells[24].facility='forge';early.cells[24].open=true;openForge(h);
+ assert.ok(forgeUI(h,'bracelet').pick().disabled);
+ const s=stage(g,40);s.refinedSteel=5;openForge(h);
+ const resist=g.stats().resist,craft=forgeUI(h,'bracelet').run();
+ craft.listeners.click();assert.equal(s.refinedSteel,3);
+ const i=s.equipmentBag.findIndex(it=>it.id==='emberBracelet');assert.ok(i>=0);
+ assert.equal(s.equipmentBag[i].power,4);g.equipGear(i);assert.equal(g.stats().resist,resist+4);
+ for(let j=0;j<3;j++)forgeUI(h,'temperBracelet').run();
+ assert.equal(s.gear.hands.power,7);assert.equal(s.gear.hands.refinedRank,3);assert.equal(s.refinedSteel,0);
+ assert.ok(forgeUI(h,'temperBracelet').pick().disabled);
+ assert.ok(g.validSaved(s));
+});
+test('guard bracelet stores its once-per-battle use, can wait at full MP and refreshes for a new fight',()=>{
+ const h=game(),{g,math,data}=h,s=stage(g,40);s.refinedSteel=2;openForge(h);forgeUI(h,'bracelet').run();
+ g.equipGear(s.equipmentBag.findIndex(it=>it.id==='emberBracelet'));
+ math.random=()=>.05;g.startBattle('battle');let b=s.battle;
+ b.enemies.forEach(e=>{e.hp=e.maxHp=300;e.attack=e.magic=1;});
+ s.mp=g.stats().mp;
+ assert.ok(g.resolveTurn({type:'guard'}));assert.equal(b.emberGuardUsed,undefined);
+ assert.ok(g.resolveTurn({type:'spell',id:'fire1',target:0}));assert.equal(b.emberGuardUsed,undefined);
+ s.mp=g.stats().mp-2;g.drawBattle();assert.match(h.elements.get('jobBattleHint').textContent,/残り1回/);
+ assert.ok(g.resolveTurn({type:'guard'}));assert.equal(b.emberGuardUsed,true);assert.equal(s.mp,g.stats().mp);
+ assert.match(b.log.join(' '),/MPが2回復/);
+ const reboot=game(Object.fromEntries(data)),t=reboot.g.state;
+ assert.equal(t.battle.emberGuardUsed,true);
+ t.mp-=8;const before=t.mp;assert.ok(reboot.g.resolveTurn({type:'guard'}));assert.equal(t.mp,before);
+ assert.match(reboot.elements.get('jobBattleHint').textContent,/使用済み/);
+ const invalid=JSON.parse(JSON.stringify(t));invalid.gear.hands=null;
+ assert.equal(reboot.g.validSaved(invalid),false);
+ b.enemies.forEach(e=>{e.hp=0;});g.finishBattle();g.leaveBattle();
+ g.startBattle('battle');b=s.battle;assert.equal(b.emberGuardUsed,undefined);s.mp=0;
+ assert.ok(g.resolveTurn({type:'guard'}));assert.equal(s.mp,5);assert.equal(b.emberGuardUsed,true);
+});
