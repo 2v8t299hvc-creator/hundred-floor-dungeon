@@ -253,7 +253,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 
 .quick-casts{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.quick-casts .action{font-size:.76rem;min-height:44px;padding:5px 8px;flex:1 1 0;max-width:220px;line-height:1.2;white-space:normal}.quick-casts .action small{display:block;font-size:.64rem;margin-top:3px}.quick-casts .action[disabled]{filter:none;opacity:.7}.quick-assign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 12px}.quick-assign label{font-size:.78rem}.quick-assign select{font:inherit;width:100%;min-height:44px;padding:6px 3px;border-radius:8px;border:1px solid #89b29e;background:#133e42;color:#fff3cd}.item-depth{color:#ffe4a1}.camp-action:not([disabled]){border-color:#e4cf92;color:#fff0c5}
 
-.refined-forge{display:grid;gap:7px;padding:9px;border:1px solid #d5be7c;border-radius:10px;background:#133d49;color:#fff1c7}.refined-forge h4,.refined-forge p{margin:0}.refined-forge .forge-stock{color:#b8efda;font-weight:700}.forge-recipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px;border-top:1px solid #779993}.forge-recipe strong,.forge-preview,.forge-block{width:100%;overflow-wrap:anywhere}.forge-block{color:#f2d6a1}.forge-recipe .action{min-height:44px;flex:1 1 110px}.attune-panel{margin:10px 0 5px;border:1px solid #90aca283;border-radius:8px;padding:8px}.attune-panel summary{cursor:pointer;color:#ffe2a2;min-height:33px;display:list-item}.attune-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.attune-grid .action{min-height:44px;font-size:.82rem}.attune-grid .action[disabled]{filter:none;opacity:.66}.attune-note{font-size:.76rem;color:#e0eddb}
+.refined-forge{display:grid;gap:7px;padding:9px;border:1px solid #d5be7c;border-radius:10px;background:#133d49;color:#fff1c7}.refined-forge h4,.refined-forge p{margin:0}.gear-reclaim select{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:6px 0 0;background:#133e42;color:#fff3cd;border:1px solid #89b29e;border-radius:8px;padding:6px;font:inherit}.gear-reclaim .forge-recipe{margin-top:6px}.gear-reclaim .forge-recipe strong{color:#ffe2a2}.refined-forge .forge-stock{color:#b8efda;font-weight:700}.forge-recipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px;border-top:1px solid #779993}.forge-recipe strong,.forge-preview,.forge-block{width:100%;overflow-wrap:anywhere}.forge-block{color:#f2d6a1}.forge-recipe .action{min-height:44px;flex:1 1 110px}.attune-panel{margin:10px 0 5px;border:1px solid #90aca283;border-radius:8px;padding:8px}.attune-panel summary{cursor:pointer;color:#ffe2a2;min-height:33px;display:list-item}.attune-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.attune-grid .action{min-height:44px;font-size:.82rem}.attune-grid .action[disabled]{filter:none;opacity:.66}.attune-note{font-size:.76rem;color:#e0eddb}
 
 /* A panoramic solo boss fills the stage without taking over the nameplate or controls. */
 .enemy-stage[data-enemy-count="1"] .enemy-figure:is(.boss-panorama,.elite-panorama){width:100%;max-width:800px}
@@ -2115,7 +2115,7 @@ function visit(c){const a=stats();if(c.facility){say(facilities[c.facility]+'が
  if(!['stairs','return','merchant'].includes(c.type))c.used=true;}
 // Cleared event tiles become passages; pos is only the selected facility/stair, never a player location.
 function adjacent(i){return state.cells.some((c,j)=>c.open&&(c.used||c.type==='empty'||c.type==='crossroad'||(c.type==='merchant'&&c.stock))&&adjacentIndex(i,j));}
-function step(i){if(!state||$('crossroadDialog').open||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;forgePending=null;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];let probed=false;if(!c.open){if(!adjacent(i))return;c.open=true;probed=jobProbe(i);if(jobBonus().scout)heal(jobBonus().scout);if(c.type==='crossroad'){state.pos=i;visit(c);}else if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say(bossGateLocked()?'ボスを倒すと階段を使える。':'次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}if(probed)state.msg+='　先読み：近くの石版を見抜いた。';save();draw();if(state.pos!==i)return;
+function step(i){if(!state||$('crossroadDialog').open||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;forgePending=null;forgeReclaimOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];let probed=false;if(!c.open){if(!adjacent(i))return;c.open=true;probed=jobProbe(i);if(jobBonus().scout)heal(jobBonus().scout);if(c.type==='crossroad'){state.pos=i;visit(c);}else if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say(bossGateLocked()?'ボスを倒すと階段を使える。':'次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}if(probed)state.msg+='　先読み：近くの石版を見抜いた。';save();draw();if(state.pos!==i)return;
  if(c.type==='merchant')openShop();
  if(c.type==='crossroad')openCrossroad();
  if(c.type==='stairs'&&!bossGateLocked())openStairs();
@@ -2165,10 +2165,13 @@ const refinedPlans={
  temper:{label:'外套を精錬',cost:'薄明鋼1',result:'装備中の薄明の外套を強化',temper:'twilightMantle'},
  temperFoil:{label:'細剣を精錬',cost:'薄明鋼1',result:'装備中の疾風の細剣を強化',temper:'galeFoil'}
 };
-let forgePending=null,forgeRevision=0;
+let forgePending=null,forgeRevision=0,forgeReclaimOpen=false;
 function refinedWorn(r){return r?.temper?state.gear[gearDefs[r.temper].slot]:null;}
+function forgeIsOpen(){
+ return !!state&&craftingOpen&&!state.battle&&!state.dead&&!state.complete&&!state.transition&&!state.loot&&!targetSpell&&state.cells[state.pos]?.facility==='forge';
+}
 function refinedForgeBlock(id){
- if(!state||!craftingOpen||state.battle||state.dead||state.complete||state.transition||state.loot||targetSpell||state.cells[state.pos]?.facility!=='forge')return '鍛冶台を開いてください';
+ if(!forgeIsOpen())return '鍛冶台を開いてください';
  if(!Object.hasOwn(refinedPlans,id))return 'レシピがありません';
  const steel=state.refinedSteel||0;
  if(id==='refine')return steel>=99?'薄明鋼は99個まで':state.ore<3||state.dust<2?'鉱石3・魔素2が必要':'';
@@ -2219,6 +2222,57 @@ function drawRefinedForge(root){
    pick.setAttribute('aria-label',r.label+'の確認'+(block?'：'+block:''));
   }
  }
+}
+// Reclaim only plain gear from the bag. An equipped item, a trophy or a special roll never enters this list.
+function gearReclaimYield(item){
+ const def=item?.id&&Object.hasOwn(gearDefs,item.id)?gearDefs[item.id]:null;
+ if(!def||def.exclusive||item.stars!==1||def.stars>1||item.refinedRank||item.element||item.skill||item.bonus)return null;
+ return ['magic','resist','mp'].includes(def.stat)?{key:'dust',label:'魔素'}:{key:'ore',label:'鉱石'};
+}
+function drawGearReclaim(root){
+ const details=text(root,'','details','attune-panel gear-reclaim'),revision=forgeRevision;
+ details.open=forgeReclaimOpen||forgePending?.id==='reclaim';
+ details.addEventListener('toggle',()=>{if(details.isConnected)forgeReclaimOpen=details.open;});
+ text(details,'余った装備を素材に戻す','summary');
+ text(details,'かばんの普通の★1装備だけ。装備中のものや、属性・付与スキル・ランダム補正付きの装備は対象外。','p','attune-note');
+ const choices=state.equipmentBag.map((item,i)=>({item,i,out:gearReclaimYield(item)})).filter(o=>o.out);
+ if(!choices.length){text(details,'素材に戻せる装備はありません。','p','attune-note');return;}
+ const active=forgePending?.id==='reclaim'?choices.find(o=>o.i===forgePending.index&&o.item===forgePending.item):null;
+ const select=text(details,'','select');
+ select.dataset.reclaimSelect='true';
+ select.setAttribute('aria-label','素材に戻すかばんの装備');
+ text(select,'装備を選ぶ','option').value='';
+ for(const {i,item,out} of choices){
+  const label='#'+(i+1)+' '+item.name+' ／ '+statNames[item.stat]+'＋'+item.power+gearDepthSuffix(item)+' → '+out.label+'1';
+  text(select,label,'option').value=String(i);
+ }
+ select.value=active?String(active.i):'';
+ select.addEventListener('change',()=>{
+  if(revision!==forgeRevision||!forgeIsOpen()||!details.open)return;
+  const picked=select.value!==''?choices.find(o=>String(o.i)===select.value&&state.equipmentBag[o.i]===o.item):null;
+  forgeReclaimOpen=true;
+  forgePending=picked?{id:'reclaim',index:picked.i,item:picked.item}:null;
+  draw();$('crafting').querySelector('[data-reclaim-select]')?.focus({preventScroll:true});
+ });
+ if(!active)return;
+ const {i,item,out}=active,row=text(details,'','div','forge-recipe');
+ text(row,'#'+(i+1)+' '+item.name+'を素材に戻す','strong');
+ text(row,statNames[item.stat]+'＋'+item.power+gearDepthSuffix(item)+'を失います。'+out.label+' '+state[out.key]+' → '+(state[out.key]+1)+'。元には戻せません。','p','forge-preview').setAttribute('role','status');
+ const confirm=button(row,'1点だけ分解する',()=>{
+  const pending=forgePending,yieldNow=gearReclaimYield(state?.equipmentBag?.[i]);
+  if(revision!==forgeRevision||!details.open||!forgeIsOpen()||pending?.id!=='reclaim'||pending.index!==i||
+    pending.item!==item||state.equipmentBag[i]!==item||yieldNow?.key!==out.key||!integer(state[out.key]+1))return;
+  state.equipmentBag.splice(i,1);state[out.key]++;
+  if(gearSelection.index===i)gearSelection={slot:item.slot};
+  else if(gearSelection.index>i)gearSelection={index:gearSelection.index-1};
+  forgePending=null;say(item.name+'を分解。'+out.label+'を1個回収した。');
+  save();draw();$('crafting').querySelector('[data-reclaim-select], .gear-reclaim summary')?.focus({preventScroll:true});
+ },!integer(state[out.key]+1));confirm.dataset.reclaimConfirm='true';
+ if(confirm.disabled)text(row,out.label+'の所持上限です。','small','forge-block');
+ const cancel=button(row,'分解をやめる',()=>{
+  if(revision!==forgeRevision)return;
+  forgePending=null;draw();$('crafting').querySelector('[data-reclaim-select]')?.focus({preventScroll:true});
+ },false,true);cancel.dataset.reclaimCancel='true';
 }
 function craft(kind,id){if(state.battle||state.dead||state.complete)return;const c=state.cells[state.pos];if(kind==='scroll'&&c.facility==='arcane'&&spells[id]){const cost=spells[id].rank*2;if(state.dust<cost)return;state.dust-=cost;state.scrolls[id]++;say(spells[id].name+'の巻物を作成。');}else if(kind==='break'&&c.facility==='arcane'&&state.scrolls[id]>0){state.scrolls[id]--;state.dust+=spells[id].rank;say('巻物を分解して魔素を得た。');}else if(kind==='potion'&&c.facility==='brew'&&state.herbs>=2){state.herbs-=2;state.potions++;say('ポーションを作成。');}else if(['weapon','armor'].includes(kind)&&c.facility==='forge'&&state.ore>=3){state.ore-=3;const item=makeGear(kind==='weapon'?'sword':'cloak');if(state.equipmentBag.length>=100){state.ore+=3;return;}state.equipmentBag.push(item);say('装備を作成。性能は毎回変化する。');}else if(['weaponUp','armorUp'].includes(kind)&&c.facility==='forge'&&state.ore>=2){const slot=kind==='weaponUp'?'weapon':'body';if(!state.gear[slot])return;if(!!gearDefs[state.gear[slot].id]?.temperStep||state.gear[slot].power>997)return;state.ore-=2;state.gear[slot].power+=2;say('装備を強化した。');}else return;save();draw();}
 function equipDepthTrial(s,floor){
@@ -2271,7 +2325,7 @@ function applyTrialPreset(s,floor,preset){
  }
  const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;
 }
-function resetStartView(){mapWaypointsOpen=false;gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';craftingOpen=false;attuneExpanded=false;forgePending=null;exploreOpen=false;skillsOpen=false;targetSpell=null;selectedSpell=null;notice='';closeOverlays();}
+function resetStartView(){mapWaypointsOpen=false;gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';craftingOpen=false;attuneExpanded=false;forgePending=null;forgeReclaimOpen=false;exploreOpen=false;skillsOpen=false;targetSpell=null;selectedSpell=null;notice='';closeOverlays();}
 function normalTrialSource(){
  if(state&&!state.practice&&validSaved(state))return state;
  try{
@@ -2384,7 +2438,7 @@ function startNew(practice=false,trialFloor=31,preset='balanced'){resetStartView
 // DOM rendering: text nodes only for game data, no HTML interpolation.
 function text(parent,value,tag='div',cls=''){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;parent.append(n);return n;}
 function button(parent,label,fn,disabled=false,secondary=false){const b=text(parent,label,'button','action'+(secondary?' secondary':''));b.type='button';b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function base(){craftingOpen=false;forgePending=null;forgeRevision++;if(monsterTrial){state=monsterTrial.previous;notice=monsterTrial.notice;monsterTrial=null;}if($('monsterTrialDialog').open)$('monsterTrialDialog').close();if($('crossroadDialog').open)$('crossroadDialog').close();if($('expeditionDialog').open)$('expeditionDialog').close();if($('chestGoblinDialog').open)$('chestGoblinDialog').close();if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead&&!state.complete?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F'+(expeditionCleared?' ／ 地下100層踏破済み':'');$('lastExpedition').classList.toggle('hide',!(state?.complete&&state.floor===100));$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';drawBaseReplay();}
+function base(){craftingOpen=false;forgePending=null;forgeReclaimOpen=false;forgeRevision++;if(monsterTrial){state=monsterTrial.previous;notice=monsterTrial.notice;monsterTrial=null;}if($('monsterTrialDialog').open)$('monsterTrialDialog').close();if($('crossroadDialog').open)$('crossroadDialog').close();if($('expeditionDialog').open)$('expeditionDialog').close();if($('chestGoblinDialog').open)$('chestGoblinDialog').close();if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead&&!state.complete?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F'+(expeditionCleared?' ／ 地下100層踏破済み':'');$('lastExpedition').classList.toggle('hide',!(state?.complete&&state.floor===100));$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';drawBaseReplay();}
 function draw(){if(!state)return base();document.body.classList.add('in-game');document.body.classList.toggle('in-battle',!!state.battle);updateVisualHud();$('base').classList.add('hide');$('game').classList.remove('hide');const a=stats();$('floorBadge').textContent=(monsterTrial?'試し戦闘 ':state.practice?'試験 ':'')+'地下'+state.floor+'F';$('vitals').textContent='HP '+state.hp+'/'+a.hp+'　MP '+state.mp+'/'+a.mp+'　SP '+state.sp+'/'+a.sp;$('hpBar').style.width=100*state.hp/a.hp+'%';$('spBar').style.width=100*state.mp/a.mp+'%';$('attributes').replaceChildren();for(const [k,label] of [['attack','攻撃'],['defense','防御'],['magic','魔力'],['resist','魔防'],['speed','素早さ']])text($('attributes'),label+' '+a[k],'span');text($('attributes'),'盾 '+state.shield,'span');if(state.phoenix)text($('attributes'),'不死鳥の加護','span');if(state.float)text($('attributes'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('attributes'),effectNames[id]+' '+e.remaining,'span');$('xpBadge').textContent='経験値 '+state.xp;$('resources').replaceChildren();appendShopMoney($('resources'),state.gold);$('resources').append(' ／ 魔素 '+state.dust+' ／ 鉱石 '+state.ore+' ／ 薄明鋼 '+(state.refinedSteel||0)+' ／ 薬草 '+state.herbs+' ／ ポーション '+state.potions+' ／ 活力薬 '+(state.tonics||0));
  $('exploration').classList.toggle('hide',!!state.battle);$('battle').classList.toggle('hide',!state.battle);$('toggleTree').disabled=!!state.battle||state.dead||state.complete;if(state.battle){$('tree').classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');drawBattle();}drawTree();drawAllies();drawMap();$('saveStatus').textContent=monsterTrial?'試し戦闘は保存されません。':saveFailed?'保存に失敗しました。画面を閉じないでください。':'行動ごとに自動保存。巻物・状態異常・戦闘途中も再開できます。';$('log').replaceChildren();state.log.forEach(line=>text($('log'),'・'+line));drawLoot();drawFloorEvent();drawChestGoblin();drawSpellVisual();}
 function drawAllies(){const root=$('allies');root.replaceChildren();text(root,'同行サポート','h2');if(!state.allies.length){text(root,'？マスで仲間に出会えることがあります。','p','section-sub');return;}for(const ally of state.allies){const row=text(root,ally.name+'　HP '+ally.hp+'/'+ally.maxHp+(state.activeAlly===ally.id?'【同行中】':''),'div','support-row');button(row,'同行する',()=>{if(state.battle||ally.hp===0)return;state.activeAlly=ally.id;save();draw();},!!state.battle||ally.hp===0||state.activeAlly===ally.id,true);}}
@@ -2562,9 +2616,9 @@ function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$(
    }
  }
  const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);drawArenaDepot(actions);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
- const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot);}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{craftingOpen=!craftingOpen;forgePending=null;draw();if(craftingOpen)$('crafting').querySelector('.overlay-heading')?.scrollIntoView({block:'nearest'});});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;forgePending=null;draw();});drawCrafting(craftRoot,c.facility);}}
+ const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot);}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{craftingOpen=!craftingOpen;forgePending=null;forgeReclaimOpen=false;draw();if(craftingOpen)$('crafting').querySelector('.overlay-heading')?.scrollIntoView({block:'nearest'});});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;forgePending=null;forgeReclaimOpen=false;draw();});drawCrafting(craftRoot,c.facility);}}
 }
-function drawCrafting(root,type){if(type==='forge'){drawRefinedForge(root);for(const [slot,label] of [['weapon','武器'],['body','身体']]){text(root,label+'：'+(state.gear[slot]?state.gear[slot].name+' ＋'+state.gear[slot].power:'なし'),'p');button(root,label+'作成（鉱石3）',()=>craft(slot==='body'?'armor':slot),state.ore<3||state.equipmentBag.length>=100);button(root,label+'強化（鉱石2）',()=>craft(slot==='body'?'armorUp':slot+'Up'),state.ore<2||!state.gear[slot]||!!gearDefs[state.gear[slot].id]?.temperStep||state.gear[slot].power>997);}drawAttunement(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
+function drawCrafting(root,type){if(type==='forge'){drawRefinedForge(root);for(const [slot,label] of [['weapon','武器'],['body','身体']]){text(root,label+'：'+(state.gear[slot]?state.gear[slot].name+' ＋'+state.gear[slot].power:'なし'),'p');button(root,label+'作成（鉱石3）',()=>craft(slot==='body'?'armor':slot),state.ore<3||state.equipmentBag.length>=100);button(root,label+'強化（鉱石2）',()=>craft(slot==='body'?'armorUp':slot+'Up'),state.ore<2||!state.gear[slot]||!!gearDefs[state.gear[slot].id]?.temperStep||state.gear[slot].power>997);}drawAttunement(root);drawGearReclaim(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
 function chooseAttack(type){
  if(type==='attack'&&state.battle?.status==='active'){
    const live=aliveEnemies();

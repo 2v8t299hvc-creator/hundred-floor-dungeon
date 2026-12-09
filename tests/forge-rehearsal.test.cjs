@@ -153,3 +153,51 @@ test('refined foil cannot bypass its temper cap through the 71F side path',()=>{
  assert.ok(option?.disabled);const power=next.gear.weapon.power;option.listeners.click();
  assert.equal(next.ore,10);assert.equal(next.gear.weapon.power,power);assert.ok(g.validSaved(next));
 });
+
+function reclaimUI(h){
+ const all=()=>nodes(h.elements.get('crafting'));
+ const by=(key)=>all().find(n=>n.dataset[key]==='true');
+ return {all,by,pick(i){
+   const s=by('reclaimSelect');assert.ok(s,'reclaim select');
+   all().find(n=>n.className==='attune-panel gear-reclaim').open=true;
+   s.value=String(i);s.listeners.change();
+   return by('reclaimConfirm');
+ }};
+}
+test('forge reclaims exactly one specified bag item and feeds refining without spending equipped gear',()=>{
+ const h=game(),{g,math,data}=h,s=stage(g,20);math.random=()=>.9;
+ s.ore=2;s.dust=1;const sword=g.makeGear('sword'),second={...sword,power:sword.power+1};
+ const helm=g.makeGear('circlet');s.equipmentBag=[sword,second,helm];const worn=s.gear.weapon;
+ openForge(h);const f=reclaimUI(h);
+ const stale=f.pick(1);assert.ok(stale);assert.ok(f.all().some(n=>n.textContent.includes('鉱石 2 → 3')));
+ assert.equal(s.equipmentBag.length,3);f.by('reclaimCancel').listeners.click();stale.listeners.click();assert.deepEqual(Array.from(s.equipmentBag),[sword,second,helm]);
+ const ok=f.pick(1);ok.listeners.click();ok.listeners.click();
+ assert.deepEqual(Array.from(s.equipmentBag),[sword,helm]);assert.equal(s.ore,3);assert.equal(s.gear.weapon,worn);
+ f.pick(1).listeners.click();assert.equal(s.dust,2);assert.equal(s.equipmentBag.length,1);
+ forgeUI(h,'refine').run();assert.equal(s.refinedSteel,1);assert.equal(s.ore,0);assert.equal(s.dust,0);
+ const restored=game(Object.fromEntries(data)).g.state;
+ assert.equal(restored.equipmentBag.length,1);assert.equal(restored.equipmentBag[0].power,sword.power);
+ assert.equal(restored.refinedSteel,1);
+});
+test('reclaim excludes special rolls and checks item identity, active recipe, facility, and material limit',()=>{
+ const h=game(),{g,math}=h,s=stage(g,30);math.random=()=>.9;
+ const plain=g.makeGear('sword'),replacement={...plain},last={...plain};
+ s.equipmentBag=[plain,{...plain,element:'fire'},{...plain,bonus:{attack:1}},{...plain,skill:'smash'},g.makeGear('travelerDagger'),g.makeGear('trophy_tideCroc'),last];
+ openForge(h);const f=reclaimUI(h),choices=()=>Array.from(f.by('reclaimSelect').children,n=>n.value);
+ assert.deepEqual(choices(),['','0','6']);
+ const stale=f.pick(0);s.equipmentBag[0]=replacement;stale.listeners.click();assert.equal(s.equipmentBag[0],replacement);
+ let confirm=f.pick(6);assert.ok(confirm);
+ g.step(27);confirm.listeners.click();assert.equal(s.equipmentBag[6],last);
+ openForge(h);s.ore=1e9;confirm=f.pick(0);assert.ok(confirm.disabled);confirm.listeners.click();assert.equal(s.ore,1e9);assert.equal(s.equipmentBag[0],replacement);
+ s.ore=3;s.dust=2;confirm=f.pick(0);
+ forgeUI(h,'refine').pick().listeners.click();
+ confirm.listeners.click();assert.equal(s.equipmentBag[0],replacement);
+});
+test('reclaim in a copied trial does not alter normal equipment or materials',()=>{
+ const h=game(),{g,data,math}=h,s=stage(g,20);math.random=()=>.9;
+ s.equipmentBag=[g.makeGear('circlet')];s.dust=0;g.save();
+ const original=data.get(KEY);
+ assert.ok(g.startCopiedTrial(20));openForge(h);reclaimUI(h).pick(0).listeners.click();
+ assert.equal(g.state.dust,1);assert.equal(g.state.equipmentBag.length,0);assert.equal(data.get(KEY),original);
+ assert.equal(JSON.parse(data.get(PKEY)).dust,1);
+});
