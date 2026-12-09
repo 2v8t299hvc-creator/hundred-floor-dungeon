@@ -193,3 +193,36 @@ test('90F separates Vayu’s wind buildup, actionable storm and exposed eye in t
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/skyDragon.webp'));
 });
+
+test('100F Nova uses distinct panoramic cast cues without misreporting a blocked renewal',()=>{
+ const h=game(),{g}=h;g.startNew(true,100);g.step(6);
+ const stage=h.elements.get('combatants'),b=g.state.battle,e=b.enemies[0];
+ const all=n=>[n,...n.children.flatMap(all)];
+ const phase=()=>stage.children[0].dataset.originPhase;
+ const aura=()=>all(stage).find(n=>n.className==='boss-origin-aura');
+ const said=substr=>all(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(substr));
+ const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
+ assert.equal(e.species,'originDragon');assert.equal(e.male,true);
+ const art=all(stage).find(n=>n.className==='enemy-art');
+ assert.equal(art.src,'assets/visual/expanded/originDragon-wide.webp');
+ const data=fs.readFileSync(art.src);
+ assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
+ assert.ok(!aura());guard();
+ assert.equal(b.turn,2);assert.ok(!aura());assert.ok(said('原初の鱗'));
+ b.stop=1;g.drawBattle();assert.ok(said('原初の鱗'));b.stop=0;
+ guard();assert.equal(b.turn,3);assert.equal(phase(),'starfall');
+ assert.ok(said('星火の予兆'));assert.ok(aura());
+ for(const fx of ['freeze','stun','slow']){
+   e.effects[fx]={remaining:1};g.drawBattle();assert.ok(!aura());assert.ok(!said('星火の予兆'));
+   delete e.effects[fx];
+ }
+ guard();assert.equal(b.turn,4);assert.ok(!aura());guard();
+ assert.equal(b.turn,5);assert.equal(phase(),'renew');assert.ok(said('再生の予兆'));assert.ok(aura());
+ b.stop=1;g.drawBattle();assert.ok(!aura());b.stop=0;
+ e.interruptTurn=b.turn;g.drawBattle();assert.ok(!aura());assert.ok(said('再生を阻止した'));
+ guard();assert.equal(b.turn,6);assert.ok(!aura());assert.equal(phase(),'opening');
+ assert.ok(said('与ダメージ35%増'));
+ e.effects.freeze={remaining:1};g.drawBattle();assert.ok(said('与ダメージ35%増'));
+ h.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/originDragon.webp'));
+});

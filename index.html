@@ -344,6 +344,33 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes vayu-sweep{from{transform:translateX(-2%);opacity:.66}to{transform:translateX(2%);opacity:.98}}
 @media(prefers-reduced-motion:reduce){.boss-sky-gust::before{animation:none!important}}
 
+.boss-origin-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-origin-aura::before,.boss-origin-aura::after{content:"";position:absolute;inset:0}
+.boss-panorama[data-origin-phase="starfall"] .boss-origin-aura::before{background:
+ linear-gradient(127deg,transparent 32%,#ffd48300 42%,#ffb65ba6 43%,#fff9cd 43.35%,#ffd48326 44%,transparent 50%) -12% 0/56% 100% no-repeat,
+ linear-gradient(131deg,transparent 41%,#ffcf745e 45%,#fff1c0 45.4%,#ffc97935 46%,transparent 51%) 113% 0/61% 100% no-repeat;
+ animation:origin-starfall 1.65s ease-in-out infinite alternate}
+.boss-panorama[data-origin-phase="starfall"] .boss-origin-aura::after{background:
+ radial-gradient(circle 4px at 12% 24%,#fff9dd 30%,#ffb65b 55%,transparent 95%),
+ radial-gradient(circle 3px at 27% 64%,#fff9dd 30%,#ffb65b 55%,transparent 95%),
+ radial-gradient(circle 4px at 78% 16%,#fff9dd 30%,#ffb65b 55%,transparent 95%),
+ radial-gradient(circle 5px at 86% 48%,#fff9dd 30%,#ffb65b 55%,transparent 95%)}
+.boss-panorama[data-origin-phase="renew"] .boss-origin-aura::before{background:
+ radial-gradient(ellipse at center,transparent 49%,#98ffd346 51%,#d3fff0 51.5%,#8aebc13d 53%,transparent 57%) center 70%/89% 59% no-repeat;
+ animation:origin-renew 2s ease-in-out infinite alternate}
+.boss-panorama[data-origin-phase="renew"] .boss-origin-aura::after{background:
+ radial-gradient(circle 3px at 18% 70%,#d3fff0 35%,#81e7ba 57%,transparent 95%),
+ radial-gradient(circle 5px at 34% 88%,#d3fff0 35%,#81e7ba 57%,transparent 95%),
+ radial-gradient(circle 3px at 74% 78%,#d3fff0 35%,#81e7ba 57%,transparent 95%),
+ radial-gradient(circle 4px at 90% 61%,#d3fff0 35%,#81e7ba 57%,transparent 95%)}
+.boss-panorama[data-origin-phase="starfall"] .enemy-nameplate{border-color:#ffc47e}
+.boss-panorama[data-origin-phase="starfall"] .enemy-intent{color:#ffe2a6;font-weight:750}
+.boss-panorama[data-origin-phase="renew"] .enemy-nameplate{border-color:#9aeac6}
+.boss-panorama[data-origin-phase="renew"] .enemy-intent{color:#c8fce5;font-weight:750}
+.boss-panorama[data-origin-phase="opening"] .enemy-intent{color:#ecffb8;font-weight:750}
+@keyframes origin-starfall{from{transform:translate(2%,-3%);opacity:.64}to{transform:translate(-2%,3%);opacity:.97}}
+@keyframes origin-renew{from{transform:translateY(3%) scale(.96);opacity:.7}to{transform:translateY(-2%) scale(1.02);opacity:.97}}
+@media(prefers-reduced-motion:reduce){.boss-origin-aura::before{animation:none}}
 @media(max-height:460px) and (orientation:landscape){
   :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{max-height:none}
 }
@@ -2960,7 +2987,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon']);
+const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
@@ -3013,6 +3040,16 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      if(intent.code!=='eye')text(artHost,'','span','boss-sky-gust').setAttribute('aria-hidden','true');
      const headline={tailwind:'風が集まる',storm:'嵐の予兆',eye:'反撃の好機'}[intent.code];
      text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(wideArt&&species==='originDragon'&&['starfall','renew','opening'].includes(intent?.code)){
+     const code=intent.code,interrupted=code==='renew'&&e.interruptTurn===b.turn;
+     if(code==='opening'||(!stopped&&!interrupted)){
+       card.dataset.originPhase=code;
+       if(code!=='opening')text(artHost,'','span','boss-origin-aura').setAttribute('aria-hidden','true');
+       const headline={starfall:'星火の予兆',renew:'再生の予兆',opening:'反撃の好機'}[code];
+       text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+     }else if(!stopped&&interrupted){
+       text(plate,'再生を阻止した：命の火種は消えかけている。','p','enemy-intent');
+     }
    }else if(intent?.code==='eliteBite'&&!stopped&&tidePanorama){
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
