@@ -237,3 +237,35 @@ test('guard bracelet stores its once-per-battle use, can wait at full MP and ref
  g.startBattle('battle');b=s.battle;assert.equal(b.emberGuardUsed,undefined);s.mp=0;
  assert.ok(g.resolveTurn({type:'guard'}));assert.equal(s.mp,5);assert.equal(b.emberGuardUsed,true);
 });
+
+test('a fixed batch preview consumes only the shown amounts after confirmation, in one saved operation',()=>{
+ const h=game(),s=stage(h.g,20);s.ore=17;s.dust=7;s.refinedSteel=5;openForge(h);
+ const f=forgeUI(h,'refine'),control=key=>f.n().find(n=>n.dataset.refineQty===key);
+ const count=()=>f.n().find(n=>n.dataset.refineCount).textContent;
+ const shown=()=>f.n().find(n=>n.className?.includes('forge-batch-preview')).textContent;
+ assert.equal(count(),'1個');
+ control('more').listeners.click();assert.equal(count(),'2個');
+ control('max').listeners.click();assert.equal(count(),'3個');
+ control('less').listeners.click();assert.equal(count(),'2個');
+ assert.match(shown(),/鉱石 17 → 11.*魔素 7 → 3.*薄明鋼 5 → 7／99/);
+ f.pick().listeners.click();
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[17,7,5]);
+ control('max').listeners.click();assert.equal(count(),'2個');
+ const stale=f.confirm();f.n().find(n=>n.textContent==='やめる').listeners.click();stale.listeners.click();
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[17,7,5]);
+ assert.equal(count(),'2個');
+ const done=f.run();done.listeners.click();
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[11,3,7]);assert.equal(count(),'1個');
+ const reload=game(Object.fromEntries(h.data));
+ assert.deepEqual([reload.g.state.ore,reload.g.state.dust,reload.g.state.refinedSteel],[11,3,7]);
+});
+
+test('capacity trims the maximum and any inventory drift invalidates a pending batch',()=>{
+ const h=game(),s=stage(h.g,20);s.ore=99;s.dust=99;s.refinedSteel=97;openForge(h);
+ const f=forgeUI(h,'refine'),max=()=>f.n().find(n=>n.dataset.refineQty==='max');
+ max().listeners.click();assert.equal(f.n().find(n=>n.dataset.refineCount).textContent,'2個');
+ f.pick().listeners.click();const stale=f.confirm();s.ore=98;
+ stale.listeners.click();assert.deepEqual([s.ore,s.dust,s.refinedSteel],[98,99,97]);assert.ok(!f.confirm());
+ f.run();assert.deepEqual([s.ore,s.dust,s.refinedSteel],[92,95,99]);assert.ok(f.pick().disabled);
+ assert.ok(f.n().some(n=>n.textContent==='薄明鋼は99個まで'));
+});
