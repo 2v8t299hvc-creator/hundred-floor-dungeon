@@ -53,3 +53,23 @@ test('Naga only lights up its defensive stance when mirror can still respond',()
  h.elements.get('commands').children.find(x=>x.textContent==='ガード').listeners.click();
  assert.equal(b.turn,3);assert.ok(!hasCue());
 });
+
+test('10F Slime King fills the solo battle frame without replacing the original guide art',()=>{
+ const h=game(),{g}=h;g.startNew(true,10);g.state.cells[6].encounter=1;g.step(6);
+ const read=n=>[n,...n.children.flatMap(read)],stage=h.elements.get('combatants'),card=stage.children[0];
+ assert.equal(g.state.battle.enemies[0].species,'slimeKing');
+ assert.equal(stage.children.length,1);assert.ok(card.classList.contains('boss-panorama'));
+ const frame=card.children.find(x=>x.className==='boss-art-frame');
+ assert.ok(frame);assert.ok(card.children.some(x=>x.className==='enemy-nameplate'));
+ const img=read(frame).find(x=>x.className==='enemy-art');
+ assert.equal(img.src,'assets/visual/expanded/slimeKing-wide.webp');
+ const data=fs.readFileSync(img.src);assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
+ assert.match(h.elements.get('battleCaption').textContent,/無属性半減/);
+ h.elements.get('commands').children.find(x=>x.textContent==='スキル').listeners.click();
+ const fire=read(h.elements.get('skillMenu')).find(x=>x.className==='spell-row'&&read(x).some(y=>y.textContent.startsWith('1 ファイア')));
+ read(fire).find(x=>x.textContent==='使う').listeners.click();
+ const target=read(stage.children[0].children.find(x=>x.className==='boss-art-frame')).find(x=>x.className==='enemy-target');
+ assert.ok(target&&!target.disabled);target.listeners.click();assert.equal(g.state.battle.turn,2);
+ h.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(read(h.elements.get('fieldGuideContent')).find(n=>n.src==='assets/visual/boss-slime-king.webp'));
+});
