@@ -10,7 +10,7 @@ function open(h,id){
  return h.g.state;
 }
 test('base picker starts each new monster on its native floor, including the beetle duo',()=>{
- for(const [id,floor,enemies] of [['quartzPangolin',11,1],['echoMole',21,1],['lanternMoth',41,1],['reefMantis',51,1],['tombHyena',61,2],['gearStag',71,2],['windGlider',81,1]]){
+ for(const [id,floor,enemies] of [['quartzPangolin',11,1],['echoMole',21,1],['damBeaver',31,1],['lanternMoth',41,1],['reefMantis',51,1],['tombHyena',61,2],['gearStag',71,2],['windGlider',81,1]]){
   const h=game(),s=open(h,id);
   assert.equal(s.practice,true);
   assert.equal(s.floor,floor);assert.equal(s.battle.turn,1);

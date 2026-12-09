@@ -220,10 +220,10 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .battle-skill-toolbar .skill-toolbar-actions{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
 .battle-skill-toolbar .action{min-height:44px;font-size:.78rem;padding:5px 8px}
 /* An ordinary enemy card includes its intent in the figure. Overlap the art row only. */
-.enemy-figure:is([data-art-target],[data-cast="grave-bell"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
-.enemy-figure:is([data-art-target],[data-cast="grave-bell"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
 .enemy-figure[data-art-target]>.enemy-target{position:relative;inset:auto;align-self:stretch}
-.enemy-figure:is([data-art-target],[data-cast="grave-bell"])>.enemy-nameplate{grid-area:2/1}
+.enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"])>.enemy-nameplate{grid-area:2/1}
 .enemy-target:disabled {border-color:#c1c6be}
 .enemy-timing{font-size:11px;line-height:1.35;margin:3px 0 0;color:#f1dda7;font-weight:700}
 .enemy-timing[data-blocked="true"]{color:#c3eddf}
@@ -305,6 +305,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .enemy-grave-wisps::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 22% 68%,#b5ffbcaa,transparent 15%),radial-gradient(ellipse at 76% 47%,#81ffeea3,transparent 12%),radial-gradient(ellipse at 51% 81%,#91ffee3f,transparent 42%);animation:grave-wisps 1.35s ease-in-out infinite alternate}
 @keyframes grave-wisps{from{opacity:.52;transform:translateY(3px)}to{opacity:1;transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){.enemy-grave-wisps::before{animation:none}}
+.enemy-dam-current{grid-area:1/1;position:relative;place-self:stretch;z-index:1;pointer-events:none;overflow:hidden}
+.enemy-dam-current::before{content:"";position:absolute;inset:55% 0 0;background:radial-gradient(ellipse at 30% 81%,#8ff8ffe0,transparent 32%),radial-gradient(ellipse at 61% 92%,#b3fffeba,transparent 30%);animation:dam-swell 1.05s ease-in-out infinite alternate}
+.enemy-figure[data-cast="dam-flow"] .enemy-intent{color:#bdfaff;font-weight:750}
+@keyframes dam-swell{from{opacity:.56;transform:translateY(3px)}to{opacity:1;transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.enemy-dam-current::before{animation:none}}
 
 .boss-panorama[data-cast="furnace"] .boss-art-frame{isolation:isolate}
 .boss-panorama[data-cast="furnace"] .enemy-art{filter:drop-shadow(0 0 10px #ff7b3aa8) drop-shadow(0 5px 8px #331617ad)}
@@ -666,6 +671,7 @@ const expandedRows=[
 const expandedExtras={
  0:[['quartzPangolin','晶巻きパンゴリン','rollguard','鉱鱗の構え']],
  1:[['echoMole','音叉モグラ','echoBeat','こだま打ち']],
+ 2:[['damBeaver','堰番ビーバー','damRelease','丸太堰の放水']],
  3:[['lanternMoth','星灯蛾','lanternVeil','星灯の閃光']],
  4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']],
  5:[['tombHyena','墓灯ハイエナ','graveBell','黄泉返りの鐘']],
@@ -678,7 +684,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
 }])));
 const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm','windSnatch']);
 const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil','graveBell']);
-const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard']);
+const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard','damRelease']);
 function expandedEnemyType(floor,kind){
  const realm=expandedRealms[realmIndex(floor)-1];
  if(!realm)return null;
@@ -1304,6 +1310,12 @@ function expandedIntent(e,b=state?.battle){
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
  const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='damRelease'){
+  if(turn%4!==(e.slot===1?3:2))return null;
+  return e.interruptTurn===turn
+   ?cue('damSpent','水をそらしたので放水は来ない。','流れをそらした')
+   :cue('damRelease','遅い水の一撃。先に風の攻撃を当てると、放水を止めて盾を最低10にできる。風がなければガード。');
+ }
  if(p==='graveBell'){
   const fallen=graveBellPartner(e,b);
   if(fallen)return cue('graveBell',fallen.name+'がHP25%で復帰する。ハイエナに炎か光を当てれば鐘を封じられる。');
@@ -1406,6 +1418,12 @@ function expandedCounter(e,amount,element){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  const weapon=activeImpact==='attack'||activeImpact==='smash';
  const spell=activeImpact.startsWith('spell-');
+ if(code==='damRelease'&&element==='wind'&&(weapon||spell)&&!enemyInactiveReason(e,b)){
+   e.interruptTurn=b.turn;
+   const before=state.shield;state.shield=Math.max(before,10);
+   log(e.name+'の放水を風でそらした！'+(state.shield>before?' 盾を'+(state.shield-before)+'追加。':' 盾はすでに10以上。'));
+   rememberMonsterMove(e,intent.label);
+ }
  if(code==='graveBell'&&['fire','light'].includes(element)&&(weapon||spell)&&!b.graveBellUsed){
    b.graveBellUsed=true;delete b.graveBellPlan;
    log(e.name+'の鐘を封じた！ もう仲間を呼び戻せない。');
@@ -1456,10 +1474,11 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
+ if(code==='damSpent')return;
  if(intent){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
  const interrupted=e.interruptTurn===b.turn;
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
@@ -1477,6 +1496,7 @@ function expandedAction(e,guard,chosenEcho){
    return;
  }
  if(code==='graveEmber'){hit(true,1.16);return;}
+ if(code==='damRelease'){hit(true,1.27);return;}
  if(code==='lampFlash'||code==='lampFizzle'){hit(true,code==='lampFlash'?1.46:.58);return;}
  if(code==='unroll'){hit(false,.78);return;}
  if(code==='punchcoil'){hit(false,interrupted?.60:1.32);return;}
@@ -1666,7 +1686,7 @@ const classicGuide={
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water',lanternVeil:'light'};
-const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',tombHyena:'light',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',damBeaver:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',tombHyena:'light',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
  return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
@@ -2596,6 +2616,7 @@ const monsterTrialSpecies=Object.values(expandedExtras).flat().map(([id])=>id);
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
+ damBeaver:'最初のターンはガード。次に風を帯びた武器で「攻撃」すると、放水をそらして水を盾にできます。',
  lanternMoth:'最初のターンに武器を命中させて「灯の幕」を破ろう。ガードだけで待った場合との違いを試せます。',
  reefMantis:'重拳の予兆が出たら、先に大きな一撃を当ててみよう。',
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
@@ -2623,6 +2644,10 @@ function startMonsterTrial(id){
  resetStartView();
  state=makeFloor(floor,fresh(true));
  if(id!=='echoMole')equipDepthTrial(state,floor); // A lighter loadout lets the mole show its second-turn action.
+ if(id==='damBeaver'){
+   state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};
+   state.quickSpells=['wind3','water1'];
+ }
  if(id==='windGlider')state.quickSpells=['earth1','light1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
  const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:[enemy];
@@ -2992,6 +3017,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent?.code==='damRelease'&&!stopped){
+     card.dataset.cast='dam-flow';
+     text(artHost,'','span','enemy-dam-current').setAttribute('aria-hidden','true');
+     text(plate,'放水の予兆：'+intent.tip,'p','enemy-intent');
    }else if(intent?.code==='graveBell'&&!stopped){
      card.dataset.cast='grave-bell';
      text(artHost,'','span','enemy-grave-wisps').setAttribute('aria-hidden','true');
