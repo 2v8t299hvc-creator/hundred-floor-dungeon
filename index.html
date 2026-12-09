@@ -214,7 +214,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
  height:clamp(115px,25dvh,200px);margin:0 0 14px;border:1px solid var(--realm-rim,#ecd697);border-radius:13px;
  background:linear-gradient(0deg,#0d202644,transparent),var(--realm-art) center 42%/cover;
 }
-#debugFloor {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
+#debugFloor,#debugPreset {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
  background:#123b43;color:#fff0c4;border:1px solid #d5bc80;border-radius:8px;font:inherit}
 #debugFloorError:empty {display:none}
 .enemy-intent{margin:6px 0 0;color:#ffe5a6;font-size:.75rem;line-height:1.4;text-wrap:pretty}.enemy-intent:empty{display:none}
@@ -222,10 +222,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .rare-enemy .enemy-nameplate{border-color:#ffe0a8;box-shadow:0 0 13px #f8be5e6b}.rare-enemy .enemy-nameplate strong{color:#ffe6a1}
 .hero-damage.hero-reaction,.fx-barrier-reflect .damage-number{color:#ffe6a1;text-shadow:0 2px 5px #3d0f4b,0 0 8px #ba82e8;white-space:nowrap}
 
-.job-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}.job-choices .job-choice{padding:7px;min-height:44px;font-size:12px;color:#fff0c6;overflow-wrap:anywhere}.job-choice small{display:block;font-size:10px;line-height:1.45;font-weight:500;color:#e6f1db}.job-technique{border:1px solid #bdb880;background:#122f38a6;border-radius:8px;padding:8px;margin:7px 0}.job-technique strong{color:#ffe39d}.job-technique p{margin:3px 0}.job-battle-hint{color:#ffebaf;font-size:11px;text-align:center;margin:1px 0 6px;line-height:1.3}</style></head><body><main>
+.job-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}.job-choices .job-choice{padding:7px;min-height:44px;font-size:12px;color:#fff0c6;overflow-wrap:anywhere}.job-choice small{display:block;font-size:10px;line-height:1.45;font-weight:500;color:#e6f1db}.job-technique{border:1px solid #bdb880;background:#122f38a6;border-radius:8px;padding:8px;margin:7px 0}.job-technique strong{color:#ffe39d}.job-technique p{margin:3px 0}.job-battle-hint{color:#ffebaf;font-size:11px;text-align:center;margin:1px 0 6px;line-height:1.3}
+#crossroadDialog,#expeditionDialog{max-width:min(460px,calc(100vw - 24px));width:100%}.crossroad-art{display:block;width:100%;height:110px;object-fit:cover;object-position:center;border-radius:9px;border:1px solid #adad83;box-sizing:border-box}.crossroad-choice{margin:8px 0;padding:8px;border-radius:9px;border:1px solid #789f94;background:#12353e80}.crossroad-choice .action{width:100%;min-height:44px;text-align:left}.crossroad-choice p{margin:5px 3px 0;font-size:.83rem;color:#e0eddb}.crossroad-choice .blocked{color:#ffd093}.tile[data-type="crossroad"][data-known="true"]{box-shadow:0 0 7px #ead3949c,0 2px 0 #573a74;border-color:#ffdd9b;background:linear-gradient(130deg,#6b507b,#355a72)}.tile[data-type="crossroad"][data-known="true"].used{box-shadow:0 2px 0 #38525d;border-color:#95a69e}.expedition-list{padding-left:1.35em;line-height:1.55}.expedition-list li{margin:.3em 0}.expedition-badge{width:min(160px,45vw);height:auto;display:block;margin:auto}#expeditionDialog h2,#expeditionDialog .eyebrow{text-align:center}
+</style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
-<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
+<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button><button class="action secondary hide" id="lastExpedition">前回の踏破記録</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
 <div id="game" class="hide">
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
@@ -235,16 +237,35 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 <section id="tree" class="overlay-panel hide" aria-label="成長の道"><div class="overlay-heading"><div><p class="eyebrow">GROW YOUR OWN WAY</p><h2>成長の道</h2></div><button class="close-panel" data-close="tree" aria-label="成長を閉じる">×</button></div><p class="section-sub">3つの道を組み合わせて、自分だけの冒険者へ。</p><div class="tree-grid" id="treeNodes"></div><p id="treeMessage" role="status"></p></section>
 <section id="bagPanel" class="overlay-panel hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div class="attribute-list" id="attributes"></div><p id="resources"></p><div id="equipment"></div><h3>巻物</h3><div id="bagScrolls"></div><p id="saveStatus" class="section-sub" role="status"></p></section>
 <section id="allyPanel" class="overlay-panel hide" aria-label="仲間"><div class="overlay-heading"><h2>旅の仲間</h2><button class="close-panel" data-close="allyPanel" aria-label="仲間を閉じる">×</button></div><div id="allies"></div></section>
-<section id="logPanel" class="overlay-panel hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div class="guide-actions"><button class="action secondary" type="button" id="fieldGuideOpen">魔物図鑑</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></section>
+<section id="logPanel" class="overlay-panel hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div class="guide-actions"><button class="action secondary" type="button" id="fieldGuideOpen">魔物図鑑</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>旅の足あと</h3><div id="expeditionLedger"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></section>
 <section id="fieldGuidePanel" class="overlay-panel hide" aria-label="魔物図鑑"><div class="overlay-heading"><div><p class="eyebrow">FIELD GUIDE</p><h2>魔物図鑑</h2></div><button class="close-panel" data-close="fieldGuidePanel" aria-label="図鑑を閉じる">×</button></div><div id="fieldGuideContent"></div></section>
 </div>
 <section id="helpPanel" class="overlay-panel hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><h3>石版をひらこう</h3><p>開いた空白マスと探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は敵が1体ならボタン1回、複数なら敵のイラストをタップ。武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">v0.10.0 · 消費MPや威力、深層の難易度は調整中です。</p></section>
+<dialog id="crossroadDialog" aria-labelledby="crossroadTitle" aria-describedby="crossroadStory">
+ <p class="eyebrow" id="crossroadDepth"></p>
+ <img id="crossroadArt" class="crossroad-art" alt="" width="430" height="110">
+ <h2 id="crossroadTitle"></h2><p id="crossroadStory"></p>
+ <div id="crossroadOptions"></div>
+ <button class="action secondary" type="button" id="crossroadClose" autofocus>あとで考える</button>
+</dialog>
+<dialog id="expeditionDialog" aria-labelledby="expeditionTitle">
+ <p class="eyebrow">SCROLLS &amp; STONES</p>
+ <img class="expedition-badge" src="assets/visual/expanded/originDragon.webp" alt="" width="160" height="160">
+ <h2 id="expeditionTitle">地下100層踏破！</h2>
+ <div id="expeditionResult"></div><button class="action" type="button" id="expeditionClose" autofocus>基地へ戻る</button>
+</dialog>
 <dialog id="debugFloorDialog" aria-labelledby="debugFloorTitle">
   <form id="debugFloorForm">
     <h2 id="debugFloorTitle">開始階を指定</h2>
     <p>指定した階から新しく魔法試験を始めます。魔法試験の進行だけがリセットされます。</p>
     <label for="debugFloor">地下1〜100F</label>
     <input id="debugFloor" type="number" inputmode="numeric" min="1" max="100" step="1" required value="31" autofocus>
+    <label for="debugPreset">試験用の型</label>
+    <select id="debugPreset">
+      <option value="balanced">バランス型（今まで通り）</option>
+      <option value="blade">剣技型（侍の返し刃）</option>
+      <option value="scroll">巻物型（魔術師の元素連鎖）</option>
+    </select>
     <p id="debugFloorError" role="status"></p>
     <div class="actions">
       <button type="button" class="action secondary" id="debugFloorCancel">戻る</button>
@@ -292,7 +313,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 
 (()=>{
 'use strict';
-const KEY='hundred-floor-dungeon-v03',PKEY='hundred-floor-dungeon-practice-v03',OLD='hundred-floor-dungeon-v02',RECORD='hundred-floor-dungeon-record-v02';
+const KEY='hundred-floor-dungeon-v03',PKEY='hundred-floor-dungeon-practice-v03',OLD='hundred-floor-dungeon-v02',RECORD='hundred-floor-dungeon-record-v02',CLEARED='hundred-floor-dungeon-cleared-v1';
 const $=id=>document.getElementById(id),rand=n=>Math.floor(Math.random()*n),copy=x=>JSON.parse(JSON.stringify(x));
 const elements=[['fire','炎','#ff9b72'],['water','水','#70bfff'],['wind','風','#86deb1'],['earth','土','#ddbb7b'],['light','光','#f7e299'],['dark','闇','#cb9df2'],['time','時','#9faeff']];
 // Spell cost / numeric power are provisional. Names and main effects follow the agreed design.
@@ -417,7 +438,50 @@ function makeExpandedEnemy(t,floor,kind,index=0,count=1){
    speed:(quick?17:sturdy?7:11)+rank*2+(rare?7:0),reward:boss?36+rank*12:elite?16+rank*4:rare?24+rank*5:7+rank*2,
    boss,rare,slot:index,escaped:false,effects:{},slowCount:0};
 }
-const definitions={bossArena:{icon:'♛',name:'ボス戦闘',weight:0},empty:{icon:'·',name:'空白',weight:45,min:9,max:17},hp:{icon:'❤️',name:'HP回復',weight:10,min:1,max:5},sp:{icon:'💠',name:'MP・SP回復',weight:10,min:1,max:5},battle:{icon:'⚔️',name:'通常戦闘',weight:11,min:1,max:6},strong:{icon:'👹',name:'強敵戦闘',weight:3,min:0,max:2},rare:{icon:'💎',name:'レア戦闘',weight:1,min:0,max:1},chest:{icon:'🎁',name:'宝箱',weight:8,min:1,max:4},merchant:{icon:'🛒',name:'商人',weight:3,min:0,max:2},mystery:{icon:'❔',name:'？マス',weight:9,min:1,max:4},stairs:{icon:'⬇️',name:'階段'},return:{icon:'🏠',name:'帰還'}};
+const practicePresets={
+ balanced:{label:'バランス型',tip:''},
+ blade:{label:'剣技型',tip:'ガードの次は、侍の「返し刃」で攻撃。'},
+ scroll:{label:'巻物型',tip:'炎・水・風の異なる攻撃巻物をつないで、魔術師の「元素連鎖」を試せます。'}
+};
+const crossroadData={
+ 11:['晶脈の灯台','青い晶石は、この階を照らす灯にも、旅を支える鉱石にもなる。',[
+  ['晶石に火を入れる','階段と、近くの未開放石版を最大4枚見抜く。',()=>crossroadReveal(4)],
+  ['光る晶石を採る','鉱石4個・魔素3個を持ち帰る。',()=>{state.ore+=4;state.dust+=3;return '鉱石4・魔素3を入手。';}]
+ ]],
+ 21:['風渡りの石橋','吹き上がる風のなかに、浮き石と道しるべが残されている。',[
+  ['浮き石を踏む','戦闘マスを開くときの強制戦闘を、追加で3回回避する。',()=>{state.float+=3;return '浮遊を3回ぶん得た。';}],
+  ['風向きを読む','階段を見抜き、SPを最大値の半分ぶん回復する。',()=>crossroadReveal(0)+' SP'+recoverSP(.5)+'回復。']
+ ]],
+ 31:['根守りの泉','根の間から澄んだ水がわく。ここで休むか、薬を作って先へ進むか。',[
+  ['泉で休む','最大HPの50%を回復し、薬草2枚を得る。',()=>{state.herbs+=2;return 'HP'+heal(Math.ceil(stats().hp*.5))+'回復。薬草2を入手。';}],
+  ['泉の薬を持ち帰る','あとで使えるポーションを2つ手に入れる。',()=>{state.potions+=2;return 'ポーション2個を入手。';}]
+ ]],
+ 41:['星読みの盤','盤の縁からこぼれる星の光。残りの光をどちらに使う？',[
+  ['星明かりを浴びる','MPを最大値の50%ぶん回復する。',()=>crossroadMana(.5)],
+  ['星の動きを写す','スロウ2枚・ストップ1枚を入手。ストップには時Lv.4が必要。',()=>crossroadScrolls([['time1',2],['time4',1]])]
+ ]],
+ 51:['水鏡の間','水面には、今の自分と一歩先の自分が映っている。',[
+  ['水鏡に触れる','最大HPの35%ぶんの盾を得る。すでにそれ以上の盾があれば維持。',()=>crossroadShield(.35),()=>state.shield>=Math.ceil(stats().hp*.35)?'今の盾がこの効果以上です':null],
+  ['水紋を書き写す','ウォーターシールドと火炎の障壁を1枚ずつ入手。使用には対応Lv.が必要。',()=>crossroadScrolls([['water1',1],['fire3',1]])]
+ ]],
+ 61:['封印書庫の取引','二枚の巻物が残る書庫。扉を安全に開くには金貨、強引に開くなら番人との戦いだ。',[
+  ['金貨で封印を解く','16Gを支払い、ホーリーグレイル・フルウォッシュ各1枚を入手。どちらも属性Lv.4。',()=>{state.gold-=16;return crossroadScrolls([['light4',1],['water4',1]]);},()=>state.gold<16?'金貨が16G必要です':null],
+  ['番人に挑む','このエリアの強敵と戦う。勝てば同じ巻物2枚。逃げると手に入らない。',c=>{startBattle('strong',c);state.battle.archiveReward=true;return '封印書庫の番人が道をふさいだ！';}]
+ ]],
+ 71:['火を継ぐ小炉','小さな炉はまだ生きている。武器に火を継ぐか、水で鎮めるか。',[
+  ['武器を打ち直す','鉱石3個で、装備中の武器の主能力を3強化する。',()=>{state.ore-=3;const w=state.gear.weapon;w.power+=3;return w.name+'の主能力が3上がった。';},()=>!state.gear.weapon?'武器の装備が必要です':state.gear.weapon.power>996?'これ以上は強化できません':state.ore<3?'鉱石が3個必要です':null],
+  ['炉を水で鎮める','MPを最大値の35%ぶん回復し、タイダルウェイブ1枚を得る（水Lv.5）。',()=>crossroadMana(.35)+' '+crossroadScrolls([['water5',1]])]
+ ]],
+ 81:['帰り風の鐘','鐘が一度鳴り、遺跡に残された足音が戻ってくる。',[
+  ['仲間の名を呼ぶ','倒れた仲間1人をHP半分で蘇生。生存している仲間は全回復。',()=>{const fallen=state.allies.find(a=>!a.hp);for(const a of state.allies)if(a.hp>0)a.hp=a.maxHp;if(fallen)fallen.hp=Math.ceil(fallen.maxHp*.5);return fallen?fallen.name+'が戻った。生存中の仲間も全回復。':'生存中の仲間が全回復した。';},()=>state.allies.some(a=>a.hp<a.maxHp)?null:'回復が必要な仲間はいません'],
+  ['ひびきだけを持ち帰る','活力薬2つと、マージウィンド1枚（風Lv.5）を手に入れる。',()=>{state.tonics+=2;return '活力薬2個。 '+crossroadScrolls([['wind5',1]]);}]
+ ]],
+ 91:['旅の果ての灯','ここから先は最深部。灯に最後の願いを一つだけ預けられる。',[
+  ['消えない火を預ける','一度だけHP半分で蘇生する、不死鳥の加護を得る。',()=>{state.phoenix=true;return '不死鳥の加護を得た。';},()=>state.phoenix?'不死鳥の加護はすでにあります':null],
+  ['残り火で旅支度をする','HPとMPを最大値の50%ぶん回復し、ポーション1つを得る。',()=>{state.potions++;return 'HP'+heal(Math.ceil(stats().hp*.5))+'回復。 '+crossroadMana(.5)+' ポーション1個。';}]
+ ]]
+};
+const definitions={crossroad:{icon:'✧',name:'寄り道',weight:0},bossArena:{icon:'♛',name:'ボス戦闘',weight:0},empty:{icon:'·',name:'空白',weight:45,min:9,max:17},hp:{icon:'❤️',name:'HP回復',weight:10,min:1,max:5},sp:{icon:'💠',name:'MP・SP回復',weight:10,min:1,max:5},battle:{icon:'⚔️',name:'通常戦闘',weight:11,min:1,max:6},strong:{icon:'👹',name:'強敵戦闘',weight:3,min:0,max:2},rare:{icon:'💎',name:'レア戦闘',weight:1,min:0,max:1},chest:{icon:'🎁',name:'宝箱',weight:8,min:1,max:4},merchant:{icon:'🛒',name:'商人',weight:3,min:0,max:2},mystery:{icon:'❔',name:'？マス',weight:9,min:1,max:4},stairs:{icon:'⬇️',name:'階段'},return:{icon:'🏠',name:'帰還'}};
 const facilities={forge:'鍛冶台',brew:'醸造台',arcane:'練魔台'},effectNames={iron:'鉄壁',barrier:'火炎の障壁',power:'攻撃強化',drain:'吸血',devil:'悪魔化',slow:'スロウ',freeze:'凍結',stun:'気絶',freezeResist:'凍結耐性',stunResist:'気絶耐性',poison:'毒',weak:'弱体',powerEnemy:'敵攻撃強化',exposed:'魔光の隙'};
 let state=null,highest=0,notice='',saveFailed=false,skillsOpen=false,exploreOpen=false,craftingOpen=false,selectedSpell=null,selectedFacility=null,targetSpell=null,spellFilter='fire',lastVisualTurn=null,pendingImpacts=[],activeImpact='impact';
 const integer=(n,a=0,b=1e9)=>Number.isInteger(n)&&n>=a&&n<=b;
@@ -621,7 +685,21 @@ function makeFloor(floor,s){
  const start=rand(30),possible=Array.from({length:30},(_,i)=>i).filter(i=>i!==start),stairs=possible.splice(rand(possible.length),1)[0];
  const defs=Object.entries(definitions).filter(([,d])=>d.weight),counts=Object.fromEntries(defs.map(([k])=>[k,0])),cells=Array(30).fill(null);cells[start]={type:'empty',open:true,used:true};cells[stairs]={type:'stairs',open:false,used:false};
  for(let n=0;n<possible.length;n++){let eligible=defs.filter(([k,d])=>counts[k]<d.min);if(eligible.reduce((sum,[k,d])=>sum+d.min-counts[k],0)!==possible.length-n)eligible=defs.filter(([k,d])=>counts[k]<d.max);let roll=Math.random()*eligible.reduce((sum,[,d])=>sum+d.weight,0),choice=eligible.at(-1)[0];for(const [k,d] of eligible){roll-=d.weight;if(roll<0){choice=k;break;}}counts[choice]++;cells[possible[n]]={type:choice,open:false,used:false};}
+ installCrossroad(floor,s,cells,start);
  return {...s,floor,cells,pos:start,generation:s.generation+1,battle:null};
+}
+function adjacentIndex(a,b){return Math.abs(Math.floor(a/5)-Math.floor(b/5))+Math.abs(a%5-b%5)===1;}
+function installCrossroad(floor,s,cells,start){
+ if(!Object.hasOwn(crossroadData,floor)||Object.hasOwn(s.crossroads||{},floor))return;
+ // Reserve a neighbor without deleting existing stairs or treasure from this floor.
+ let i=cells.findIndex((c,j)=>c.type==='empty'&&adjacentIndex(j,start));
+ if(i<0){
+   i=cells.findIndex((c,j)=>c.type!=='stairs'&&adjacentIndex(j,start));
+   const empty=cells.findIndex((c,j)=>c.type==='empty'&&j!==start);
+   if(i<0||empty<0)return;
+   cells[empty]=cells[i];
+ }
+ cells[i]={type:'crossroad',open:false,used:false,known:true};
 }
 function upgradeCampaignSave(s){
  if(s?.floor!==100||s.complete||s.dead||!Array.isArray(s.cells)||s.cells.length!==30)return s;
@@ -669,6 +747,8 @@ function validJobTactics(t,turn){
 }
 function validSaved(s){
  try{if(!validJobs(s))return false;if(!s||s.version!==3||typeof s.practice!=='boolean'||!integer(s.floor,1,100)||!integer(s.generation,1)||!integer(s.pos,0,29)||!Array.isArray(s.cells)||s.cells.length!==30||!s.cells.every(c=>c&&Object.hasOwn(definitions,c.type)&&typeof c.open==='boolean'&&typeof c.used==='boolean'&&(!c.used||c.open)&&(!c.facility||Object.hasOwn(facilities,c.facility))&&(!c.preDamage||integer(c.preDamage))&&(!c.preStun||integer(c.preStun,1,1)))||!s.cells[s.pos].open)return false;
+ if(!validExpedition(s))return false;
+ if(s.practicePreset!==undefined&&(!s.practice||!Object.hasOwn(practicePresets,s.practicePreset)))return false;
  if(s.trophies!==undefined&&(!Array.isArray(s.trophies)||s.trophies.length>expandedRealms.length||new Set(s.trophies).size!==s.trophies.length||s.trophies.some(id=>!Object.hasOwn(eliteGearKeys,id))))return false;
  if(s.supplied!==undefined&&(!Array.isArray(s.supplied)||s.supplied.length>3||new Set(s.supplied).size!==s.supplied.length||s.supplied.some(f=>![4,7,11].includes(f))))return false;
  const arena=s.cells[bossArenaAnchor];
@@ -692,7 +772,9 @@ function validSaved(s){
 }
 function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.cells.length!==30||!integer(old.floor,1,100)||!integer(old.pos,0,29)||!old.tree)return null;const s=fresh();Object.assign(s,{floor:old.floor,cells:old.cells,pos:old.pos,generation:1,xp:Math.max(0,old.xp||0),gold:Math.max(0,old.gold||0),dead:!!old.dead,complete:!!old.complete,log:['v0.2から成長と探索を引き継いだ。進行中の敵は再戦可能。'],msg:'巻物・MPを使う魔法の冒険に更新された。'});s.growth.attack=old.tree.valor>=1?1:0;s.growth.hp=old.tree.valor>=2?1:0;s.growth.magic=old.tree.arcane>=2?1:0;s.growth.mp=old.tree.arcane>=3?1:0;const a=stats(s);s.hp=Math.min(a.hp,Math.max(0,old.hp));s.sp=Math.min(a.sp,Math.max(0,old.sp));if(old.tree.valor>=3)s.xp+=30;if(old.tree.arcane>=1)s.xp+=10;if(old.tree.grace)s.xp+=[0,10,30,60][old.tree.grace]||0;if(old.battle&&old.battle.status==='active')s.cells[s.pos].used=false;const upgraded=upgradeCampaignSave(s);return validSaved(upgraded)?upgraded:null;}
 try{highest=Math.max(0,Math.min(100,Number(localStorage.getItem(RECORD))||0));const raw=localStorage.getItem(KEY);if(raw){const s=upgradeGearSave(JSON.parse(raw));if(validSaved(s))state=s;else notice='保存データを読み込めませんでした。新しい冒険を始めてください。';}else{const rawOld=localStorage.getItem(OLD);if(rawOld){state=migrate(JSON.parse(rawOld));if(state)notice='前の冒険の成長・探索を引き継ぎました。変更した能力の経験値は返還済みです。';}}}catch{notice='保存データを読み込めませんでした。';}
-function save(){try{localStorage.setItem(state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice)highest=Math.max(highest,state.floor);localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}saveFieldGuide();}
+let expeditionCleared=false;
+try{expeditionCleared=localStorage.getItem(CLEARED)==='1'||!!(state&&!state.practice&&state.complete&&state.floor===100);}catch{}
+function save(){try{localStorage.setItem(state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice){highest=Math.max(highest,state.floor);if(state.complete&&state.floor===100)expeditionCleared=true;if(expeditionCleared)localStorage.setItem(CLEARED,'1');}localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}saveFieldGuide();}
 function say(text){state.msg=text;state.log.unshift(text);state.log=state.log.slice(0,40);}
 function log(text){if(state.battle){state.battle.log.push(text);state.battle.log=state.battle.log.slice(-60);}else say(text);}
 function effect(obj,id,n){obj[id]={remaining:n,max:n};}
@@ -802,12 +884,14 @@ function startBattle(kind,cell=state.cells[state.pos]){pendingImpacts=[];activeI
  if(expanded)return makeExpandedEnemy(expanded,state.floor,kind,i,count);const strongTypes=[types.strong,{species:'salamander',name:'サラマンダー',hp:52,attack:15,defense:7,magic:20,resist:8,speed:9,reward:10},{species:'dryad',name:'ドリアード',hp:58,attack:14,defense:10,magic:14,resist:10,speed:6,reward:10}];const t=kind==='strong'&&!boss?strongTypes[rand(3)]:kind==='battle'?normalEnemyType(types.battle):types[kind],maxHp=t.hp+scale*3;return {...t,name:t.name+(count>1?' '+(i+1):''),maxHp,hp:maxHp,attack:t.attack+scale,magic:t.magic+scale,defense:t.defense+Math.floor(scale/3),resist:t.resist+Math.floor(scale/3),boss,escaped:false,effects:{},slowCount:0};});state.battle={kind,enemies,turn:1,status:'active',stop:0,traps:[],golem:null,log:['敵が現れた！']};rememberEncounter(enemies);skillsOpen=false;selectedSpell=null;targetSpell=null;state.buffs={};state.debuffs={};if(cell?.preDamage)for(const e of enemies)hurtEnemy(e,Math.min(e.hp-1,cell.preDamage),false,'water');if(cell?.preStun)for(const e of enemies)effect(e.effects,'stun',1);if(cell){delete cell.preDamage;delete cell.preStun;}say('敵との戦闘が始まった。');}
 function finishBattle(){const b=state.battle;if(state.dead||b?.status!=='active')return;if(aliveEnemies().length)return;const killed=b.enemies.filter(e=>e.hp<=0&&!e.escaped);if(killed.length){const xp=killed.reduce((sum,e)=>sum+e.reward,0);state.xp+=xp;state.gold+=xp;b.status='won';
  if(b.kind==='floorBoss'){
+   (state.defeatedBosses??={})[state.floor]=bossLabel(state.floor,state.cells[bossArenaAnchor]?.encounter);
    for(const i of bossArenaCells)state.cells[i].used=true;
    log(state.floor===100?'原初竜ノヴァを倒した！ 最後の階段が開いた。':'ボスを倒した！ 階段が開いた。');
  }
  log('勝利！ 経験値'+xp+'・'+xp+'Gを獲得。');say('勝利！ 経験値'+xp+'を獲得。');
  const drops=killed.map(e=>awardMonsterDrop(e,b.kind)).filter(Boolean);
  for(const e of killed)rememberMonsterDefeat(e,b.kind);
+ if(b.archiveReward)drops.push('封印書庫：'+crossroadScrolls([['light4',1],['water4',1]]));
  if(drops.length){for(const line of drops)log(line);say(drops.join(' ／ '));}
  else if(rand(3)===0)gainScroll();
  state.ore++;}else{b.status='escaped';say('敵は離脱した。報酬はなし。');}state.buffs={};state.debuffs={};b.golem=null;b.traps=[];b.stop=0;}
@@ -1040,7 +1124,7 @@ function confirmStairs() {
   descend();
 }
 
-function descend(){if(!state||bossGateLocked()||state.battle||state.dead||state.complete||state.transition||state.loot||state.cells[state.pos]?.type!=='stairs'||!state.cells[state.pos].open)return;if(state.floor===100){state.complete=true;say('原初竜ノヴァを越え、100層踏破！');}else{const from=state.floor;state=makeFloor(from+1,state);queueFloorEvent(from);say('地下'+state.floor+'Fへ。踊り場で回復した。'+(state.transition?.supply?' 補給品を入手。':''));}targetSpell=null;save();draw();}
+function descend(){if(!state||bossGateLocked()||state.battle||state.dead||state.complete||state.transition||state.loot||state.cells[state.pos]?.type!=='stairs'||!state.cells[state.pos].open)return;if(state.floor===100){state.complete=true;say('原初竜ノヴァを越え、100層踏破！');}else{const from=state.floor;state=makeFloor(from+1,state);queueFloorEvent(from);say('地下'+state.floor+'Fへ。踊り場で回復した。'+(state.transition?.supply?' 補給品を入手。':''));}targetSpell=null;save();draw();if(state.complete)openExpeditionResult();}
 function dismissFloorEvent(){if(!state?.transition)return;state.transition=null;$('floorEventDialog').close();save();draw();}
 function drawFloorEvent(){const d=$('floorEventDialog'),event=state.transition;if(!event){if(d.open)d.close();return;}const def=floorEvents[event.id];const realm=realms[realmIndex(event.floor)];
  $('floorEventRealm').classList.toggle('hide',!event.newRealm);
@@ -1124,6 +1208,34 @@ function saveFieldGuide(){
    localStorage.setItem(guideStorageKey(mode),JSON.stringify(book));
    guideDirty[mode]=false;
  }catch{/* An unavailable guide store must not prevent saving the adventure. */}
+}
+function validExpedition(s){
+ if(s.crossroads!==undefined&&(!s.crossroads||typeof s.crossroads!=='object'||Array.isArray(s.crossroads)||Object.entries(s.crossroads).some(([f,i])=>!Object.hasOwn(crossroadData,f)||!integer(i,0,1))))return false;
+ if(s.defeatedBosses!==undefined&&(!s.defeatedBosses||typeof s.defeatedBosses!=='object'||Array.isArray(s.defeatedBosses)||Object.entries(s.defeatedBosses).some(([f,n])=>!integer(+f,10,100)||+f%10!==0||!(+f===10?bossNames.includes(n):n===bossLabel(+f,3)))))return false;
+ const cells=s.cells.filter(c=>c.type==='crossroad');
+ if(cells.length>1||(cells.length===1&&(!Object.hasOwn(crossroadData,s.floor)||!cells[0].known||cells[0].used!==Object.hasOwn(s.crossroads||{},s.floor))))return false;
+ const b=s.battle;
+ if(b?.archiveReward!==undefined&&(b.archiveReward!==true||b.kind!=='strong'||s.floor!==61||s.crossroads?.[61]!==1))return false;
+ return true;
+}
+function drawExpeditionLedger(root,ending=false){
+ root.replaceChildren();
+ const bosses=Object.entries(state.defeatedBosses||{}),detours=Object.entries(state.crossroads||{});
+ if(ending){
+   text(root,(state.practice?'魔法試験で':'通常の冒険で')+'原初竜ノヴァを越え、遺跡の最後の階段を上った。','p');
+ }
+ text(root,'記録したボス撃破 '+bosses.length+' / 10　｜　選んだ寄り道 '+detours.length+' / 9','p','section-sub');
+ if(!bosses.length&&!detours.length){
+   text(root,'ボス撃破と寄り道の選択が、この冒険の足あとに残る。','p','section-sub');return;
+ }
+ const items=[...bosses.map(([f,n])=>[+f,'撃破：'+n]),...detours.map(([f,j])=>[+f,crossroadData[f][0]+'：'+crossroadData[f][2][j][0]])].sort(([a],[b])=>a-b);
+ const list=text(root,'','ul','expedition-list');
+ for(const [f,line] of items)text(list,f+'F　'+line,'li');
+}
+function openExpeditionResult(){
+ if(!state?.complete||state.floor!==100)return;
+ drawExpeditionLedger($('expeditionResult'),true);
+ if(!$('expeditionDialog').open)$('expeditionDialog').showModal();
 }
 function drawFieldGuide(){
  const root=$('fieldGuideContent');root.replaceChildren();
@@ -1416,12 +1528,68 @@ function leaveBattle() {
 }
 
 function recruit(){const id=[0,1,2].find(id=>!state.allies.some(a=>a.id===id));if(id===undefined){state.herbs+=2;say('仲間の残した薬草を見つけた。');return;}const names=['剣士ロルフ','薬師フィン','守衛ブラム'];state.allies.push({id,name:names[id],hp:60,maxHp:60,cooldown:0});if(state.activeAlly===null)state.activeAlly=id;say(names[id]+'がサポート仲間になった！');}
-function visit(c){const a=stats();if(c.facility){say(facilities[c.facility]+'がある。');return;}if(c.used)return say('探索済みのマスへ移動した。');switch(c.type){case 'empty':say('静かな空間だ。');break;case 'hp':say('HP'+heal(Math.ceil(a.hp*.1))+'回復。');break;case 'sp':state.sp=Math.min(a.sp,state.sp+5);state.mp=Math.min(a.mp,state.mp+10);say('MP10・SP5回復。');break;case 'battle':case 'strong':case 'rare':startBattle(c.type,c);break;case 'bossArena':startBattle('floorBoss',c);return;case 'chest':treasure();break;case 'mystery':{if(c.goblinChest!==undefined)return;const r=rand(7);if(r===6){c.goblinChest=Math.min(2,rand(4));say('宝箱を抱えたゴブリンが現れた。');return;}if(r===0)recruit();else if(r===1)treasure();else if(r===2)startBattle('battle',c);else if(r===3){state.herbs++;say('薬草を入手。');}else if(r===4){state.hp=Math.max(1,state.hp-10);say('罠でHPが減少。');}else{state.mp=Math.max(0,state.mp-5);say('罠でMPが減少。');}break;}}
+function crossroadMana(r){const a=stats(),before=state.mp;state.mp=Math.min(a.mp,state.mp+Math.ceil(a.mp*r));return 'MP'+(state.mp-before)+'回復。';}
+function crossroadShield(r){const before=state.shield;state.shield=Math.max(before,Math.ceil(stats().hp*r));return '盾＋'+(state.shield-before)+'。';}
+function crossroadScrolls(gifts){
+ for(const [id,count] of gifts)state.scrolls[id]+=count;
+ return gifts.map(([id,count])=>spells[id].name+'×'+count).join('・')+'を入手。';
+}
+function crossroadReveal(extra){
+ const stairs=state.cells.find(c=>c.type==='stairs');
+ if(stairs)stairs.known=true;
+ const xy=i=>[Math.floor(i/5),i%5],start=xy(state.pos);
+ const d=i=>xy(i).reduce((n,v,j)=>n+Math.abs(v-start[j]),0);
+ const near=state.cells.map((c,i)=>({c,i})).filter(({c})=>!c.open&&!c.known).sort((a,b)=>d(a.i)-d(b.i)).slice(0,extra);
+ for(const {c} of near)c.known=true;
+ return '階段'+(near.length?'と石版'+near.length+'枚':'')+'の位置を見抜いた。';
+}
+function activeCrossroad(){
+ if(!state||state.battle||state.dead||state.complete||state.transition||state.loot)return null;
+ if(!Object.hasOwn(crossroadData,state.floor)||Object.hasOwn(state.crossroads||{},state.floor))return null;
+ const c=state.cells[state.pos];
+ return c?.type==='crossroad'&&c.open&&!c.used?c:null;
+}
+function openCrossroad(){
+ const c=activeCrossroad();if(!c)return false;
+ const d=$('crossroadDialog');if(d.open)return false;
+ const [title,story,options]=crossroadData[state.floor];
+ $('crossroadDepth').textContent='地下'+state.floor+'F ／ '+realms[realmIndex(state.floor)].name;
+ $('crossroadArt').src=realms[realmIndex(state.floor)].art;
+ $('crossroadTitle').textContent=title;$('crossroadStory').textContent=story;
+ const list=$('crossroadOptions');list.replaceChildren();
+ for(let i=0;i<options.length;i++){
+   const [label,desc,,blocked]=options[i],card=text(list,'','div','crossroad-choice'),reason=blocked?.();
+   const control=button(card,label,()=>chooseCrossroad(i),!!reason,i===1);
+   control.setAttribute('aria-describedby','crossroad-desc-'+i);
+   const copy=text(card,desc,'p');copy.id='crossroad-desc-'+i;
+   if(reason)text(card,reason,'p','blocked');
+ }
+ d.showModal();
+ return true;
+}
+function closeCrossroad(){
+ $('crossroadDialog').close();
+ const i=state?.pos;
+ if(i!==undefined)$('map').querySelector('[data-tile-index="'+i+'"]')?.focus?.({preventScroll:true});
+}
+function chooseCrossroad(i){
+ const c=activeCrossroad();
+ if(!c||!$('crossroadDialog').open||!integer(i,0,1))return false;
+ const opt=crossroadData[state.floor][2][i];
+ if(opt[3]?.())return false;
+ // Commit choice before applying reward. Regenerated floors do not offer it again.
+ (state.crossroads??={})[state.floor]=i;c.used=true;
+ const result=opt[2](c);
+ say(crossroadData[state.floor][0]+'：'+result);
+ closeCrossroad();save();draw();return true;
+}
+function visit(c){const a=stats();if(c.facility){say(facilities[c.facility]+'がある。');return;}if(c.used)return say('探索済みのマスへ移動した。');switch(c.type){case 'empty':say('静かな空間だ。');break;case 'hp':say('HP'+heal(Math.ceil(a.hp*.1))+'回復。');break;case 'sp':state.sp=Math.min(a.sp,state.sp+5);state.mp=Math.min(a.mp,state.mp+10);say('MP10・SP5回復。');break;case 'battle':case 'strong':case 'rare':startBattle(c.type,c);break;case 'bossArena':startBattle('floorBoss',c);return;case 'crossroad':say('寄り道のしるしにたどり着いた。');return;case 'chest':treasure();break;case 'mystery':{if(c.goblinChest!==undefined)return;const r=rand(7);if(r===6){c.goblinChest=Math.min(2,rand(4));say('宝箱を抱えたゴブリンが現れた。');return;}if(r===0)recruit();else if(r===1)treasure();else if(r===2)startBattle('battle',c);else if(r===3){state.herbs++;say('薬草を入手。');}else if(r===4){state.hp=Math.max(1,state.hp-10);say('罠でHPが減少。');}else{state.mp=Math.max(0,state.mp-5);say('罠でMPが減少。');}break;}}
  if(!['stairs','return','merchant'].includes(c.type))c.used=true;}
 // Cleared event tiles become passages; pos is only the selected facility/stair, never a player location.
-function adjacent(i){return state.cells.some((c,j)=>c.open&&(c.type==='empty'||c.used)&&Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)===1);}
-function step(i){if(!state||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];let probed=false;if(!c.open){if(!adjacent(i))return;c.open=true;probed=jobProbe(i);if(jobBonus().scout)heal(jobBonus().scout);if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say(bossGateLocked()?'ボスを倒すと階段を使える。':'次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}if(probed)state.msg+='　先読み：近くの石版を見抜いた。';save();draw();if(state.pos!==i)return;
+function adjacent(i){return state.cells.some((c,j)=>c.open&&(c.type==='empty'||c.type==='crossroad'||c.used)&&adjacentIndex(i,j));}
+function step(i){if(!state||$('crossroadDialog').open||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];let probed=false;if(!c.open){if(!adjacent(i))return;c.open=true;probed=jobProbe(i);if(jobBonus().scout)heal(jobBonus().scout);if(c.type==='crossroad'){state.pos=i;visit(c);}else if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say(bossGateLocked()?'ボスを倒すと階段を使える。':'次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}if(probed)state.msg+='　先読み：近くの石版を見抜いた。';save();draw();if(state.pos!==i)return;
  if(c.type==='merchant')openShop();
+ if(c.type==='crossroad')openCrossroad();
  if(c.type==='stairs'&&!bossGateLocked())openStairs();
 }
 function buyLevel(e){if(state.battle||state.dead||state.complete||state.levels[e]>=5)return;const cost=(state.levels[e]+1)*10;if(state.xp<cost)return;state.xp-=cost;state.levels[e]++;say(elements.find(x=>x[0]===e)[1]+'の魔法Lv.'+state.levels[e]+'を解放。');save();draw();}
@@ -1449,11 +1617,34 @@ function equipDepthTrial(s,floor){
  s.potions=2+Math.floor(depth/3);s.tonics=2;s.gold=10*depth;
  const a=stats(s);s.hp=a.hp;s.sp=a.sp;s.mp=a.mp;
 }
-function startNew(practice=false,trialFloor=31){gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';state=makeFloor(practice?trialFloor:1,fresh(practice));if(practice){equipDepthTrial(state,trialFloor);recruit();recruit();recruit();state.msg='魔法試験：地下'+trialFloor+'Fから開始。全35魔法・各8枚・全属性Lv.5。'+(trialFloor>10?'深さに合わせた試験装備・成長済み。':'');}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
+function applyTrialPreset(s,floor,preset){
+ if(!Object.hasOwn(practicePresets,preset))preset='balanced';
+ if(preset==='balanced')return;
+ s.practicePreset=preset;
+ const depth=realmIndex(floor),rank=1,stages=Math.min(5,2+Math.floor(depth/2));
+ const route=ids=>ids.slice(0,stages).map(id=>({id,rank}));
+ if(preset==='blade'){
+   s.mainTree='sword';
+   s.jobs.sword=route(['swordsman','samurai','swordSaint','asura','swordGod']);
+   s.jobs.mage=[];
+   s.growth.attack=depth+4;s.growth.hp=depth+3;s.growth.magic=Math.floor(depth*.55);
+   s.gear.weapon={id:'travelerDagger',slot:'weapon',stat:'attack',name:gearDefs.travelerDagger.name,stars:2,power:6+depth,spCost:2,accuracy:100,bonus:null,element:null,skill:'smash'};
+   s.potions=Math.max(s.potions,2);
+ }else{
+   s.mainTree='mage';
+   s.jobs.sword=[];
+   s.jobs.mage=route(['apprentice','magician','elementalist','spiritGuide','spiritKing']);
+   s.growth.magic=depth+1;s.growth.mp=depth+1;s.growth.attack=Math.floor(depth*.5);
+   s.gear.weapon={id:'mageStaff',slot:'weapon',stat:'magic',name:gearDefs.mageStaff.name,stars:2,power:4+depth,spCost:2,accuracy:95,bonus:null,element:null,skill:null,extra:{mp:7}};
+   s.tonics=Math.max(s.tonics,2);
+ }
+ const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;
+}
+function startNew(practice=false,trialFloor=31,preset='balanced'){gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';state=makeFloor(practice?trialFloor:1,fresh(practice));if(practice){equipDepthTrial(state,trialFloor);applyTrialPreset(state,trialFloor,preset);recruit();recruit();recruit();state.msg='魔法試験：地下'+trialFloor+'Fから開始。全35魔法・各8枚・全属性Lv.5。'+(trialFloor>10?'深さに合わせた試験装備・成長済み。':'')+(state.practicePreset?' '+practicePresets[state.practicePreset].label+'。'+practicePresets[state.practicePreset].tip:'');}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
 // DOM rendering: text nodes only for game data, no HTML interpolation.
 function text(parent,value,tag='div',cls=''){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;parent.append(n);return n;}
 function button(parent,label,fn,disabled=false,secondary=false){const b=text(parent,label,'button','action'+(secondary?' secondary':''));b.type='button';b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function base(){if($('chestGoblinDialog').open)$('chestGoblinDialog').close();if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F';$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';}
+function base(){if($('crossroadDialog').open)$('crossroadDialog').close();if($('expeditionDialog').open)$('expeditionDialog').close();if($('chestGoblinDialog').open)$('chestGoblinDialog').close();if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead&&!state.complete?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F'+(expeditionCleared?' ／ 地下100層踏破済み':'');$('lastExpedition').classList.toggle('hide',!(state?.complete&&state.floor===100));$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';}
 function draw(){if(!state)return base();document.body.classList.add('in-game');document.body.classList.toggle('in-battle',!!state.battle);updateVisualHud();$('base').classList.add('hide');$('game').classList.remove('hide');const a=stats();$('floorBadge').textContent=(state.practice?'試験 ':'')+'地下'+state.floor+'F';$('vitals').textContent='HP '+state.hp+'/'+a.hp+'　MP '+state.mp+'/'+a.mp+'　SP '+state.sp+'/'+a.sp;$('hpBar').style.width=100*state.hp/a.hp+'%';$('spBar').style.width=100*state.mp/a.mp+'%';$('attributes').replaceChildren();for(const [k,label] of [['attack','攻撃'],['defense','防御'],['magic','魔力'],['resist','魔防'],['speed','素早さ']])text($('attributes'),label+' '+a[k],'span');text($('attributes'),'盾 '+state.shield,'span');if(state.phoenix)text($('attributes'),'不死鳥の加護','span');if(state.float)text($('attributes'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('attributes'),effectNames[id]+' '+e.remaining,'span');$('xpBadge').textContent='経験値 '+state.xp;$('resources').replaceChildren();appendShopMoney($('resources'),state.gold);$('resources').append(' ／ 魔素 '+state.dust+' ／ 鉱石 '+state.ore+' ／ 薬草 '+state.herbs+' ／ ポーション '+state.potions+' ／ 活力薬 '+(state.tonics||0));
  $('exploration').classList.toggle('hide',!!state.battle);$('battle').classList.toggle('hide',!state.battle);$('toggleTree').disabled=!!state.battle||state.dead||state.complete;if(state.battle){$('tree').classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');drawBattle();}drawTree();drawAllies();drawMap();$('saveStatus').textContent=saveFailed?'保存に失敗しました。画面を閉じないでください。':'行動ごとに自動保存。巻物・状態異常・戦闘途中も再開できます。';$('log').replaceChildren();state.log.forEach(line=>text($('log'),'・'+line));drawLoot();drawFloorEvent();drawChestGoblin();drawSpellVisual();}
 function drawAllies(){const root=$('allies');root.replaceChildren();text(root,'同行サポート','h2');if(!state.allies.length){text(root,'？マスで仲間に出会えることがあります。','p','section-sub');return;}for(const ally of state.allies){const row=text(root,ally.name+'　HP '+ally.hp+'/'+ally.maxHp+(state.activeAlly===ally.id?'【同行中】':''),'div','support-row');button(row,'同行する',()=>{if(state.battle||ally.hp===0)return;state.activeAlly=ally.id;save();draw();},!!state.battle||ally.hp===0||state.activeAlly===ally.id,true);}}
@@ -1644,9 +1835,11 @@ function updateRealmTheme(){
 }
 
 function updateVisualHud(){const a=stats();$('hpLabel').textContent='HP '+state.hp+' / '+a.hp;$('mpLabel').textContent='MP '+state.mp+' / '+a.mp;$('spLabel').textContent='SP '+state.sp+' / '+a.sp;updateRealmTheme();$('statusChips').replaceChildren();if(state.shield)text($('statusChips'),'盾 '+state.shield,'span');if(state.phoenix)text($('statusChips'),'不死鳥の加護','span');if(state.float)text($('statusChips'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('statusChips'),effectNames[id]+' '+e.remaining,'span');const ally=activeAlly();$('supportBadge').textContent=ally?'♧ '+ally.name:'ひとり旅';drawEquipment();const bag=$('bagScrolls');bag.replaceChildren();for(const [id,n] of Object.entries(state.scrolls))if(n){const row=text(bag,spells[id].name+'　×'+n,'div','bag-scroll');scrollArt(row,id);}}
-$('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>toggleOverlay('bagPanel'));$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>toggleOverlay('logPanel'));$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
+$('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>toggleOverlay('bagPanel'));$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>{drawExpeditionLedger($('expeditionLedger'));toggleOverlay('logPanel');});$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
 for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel']){const root=$(id);const button=root.querySelector('[data-close]');if(button)button.addEventListener('click',()=>{root.classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');});}
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open&&!$('stairsDialog').open&&!$('chestGoblinDialog').open){closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open&&!$('stairsDialog').open&&!$('chestGoblinDialog').open&&!$('crossroadDialog').open&&!$('expeditionDialog').open){closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
+$('crossroadClose').addEventListener('click',closeCrossroad);$('crossroadDialog').addEventListener('cancel',e=>{e.preventDefault();closeCrossroad();});
+$('lastExpedition').addEventListener('click',openExpeditionResult);$('expeditionClose').addEventListener('click',base);$('expeditionDialog').addEventListener('cancel',e=>{e.preventDefault();base();});
 $('floorEventContinue').addEventListener('click',dismissFloorEvent);$('floorEventDialog').addEventListener('cancel',e=>{e.preventDefault();dismissFloorEvent();});
 $('chestGoblinBuy').addEventListener('click',()=>chooseChestGoblin('buy'));
 $('chestGoblinFight').addEventListener('click',()=>chooseChestGoblin('fight'));
@@ -1660,6 +1853,7 @@ $('shopDialog').addEventListener('cancel',e=>{e.preventDefault();closeShop();});
 $('lootContinue').addEventListener('click',dismissLoot);$('lootDialog').addEventListener('cancel',e=>{e.preventDefault();dismissLoot();});
 $('debugFloorOpen').addEventListener('click',()=>{
  $('debugFloorError').textContent='';
+ $('debugPreset').value=state?.practicePreset||'balanced';
  $('debugFloorDialog').showModal();
  $('debugFloor').focus?.();
 });
@@ -1673,7 +1867,7 @@ $('debugFloorForm').addEventListener('submit',event=>{
  }
  if(state&&!state.practice)save();
  $('debugFloorDialog').close();
- startNew(true,floor);
+ startNew(true,floor,$('debugPreset').value);
 });
 $('depart').addEventListener('click',()=>{if(state?.practice){let normal=null;try{normal=upgradeGearSave(JSON.parse(localStorage.getItem(KEY)));}catch{}state=validSaved(normal)?normal:null;}if(!state||state.dead||state.complete)startNew();else draw();});$('pause').addEventListener('click',()=>{save();base();});$('toggleTree').addEventListener('click',()=>{if(state?.battle)return;toggleOverlay('tree');});$('restart').addEventListener('click',()=>{$('confirmRestart').dataset.mode=state?.practice?'practice':'normal';$('confirmRestart').showModal();});$('practice').addEventListener('click',()=>{if(state&&!state.practice)save();let test=null;try{test=upgradeGearSave(JSON.parse(localStorage.getItem(PKEY)));}catch{}if(validSaved(test)&&!test.dead&&!test.complete){state=test;draw();}else startNew(true);});$('cancelRestart').addEventListener('click',()=>$('confirmRestart').close());$('acceptRestart').addEventListener('click',()=>{const practice=$('confirmRestart').dataset.mode==='practice';$('confirmRestart').close();startNew(practice);});Object.values(definitions).forEach(d=>text($('legend'),d.icon+' '+d.name,'span'));base();
 })();
