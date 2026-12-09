@@ -116,3 +116,40 @@ test('old saves need no migration or steel balance, and trial spending stays sep
  assert.ok(h.g.startCopiedTrial(20));openForge(h);forgeUI(h,'mantle').run();
  assert.equal(h.g.state.refinedSteel,0);assert.equal(h.data.get(KEY),saved);assert.ok(h.data.get(PKEY));
 });
+
+test('the 30F foil trades power for guaranteed low-SP hits and acts before a near-speed enemy',()=>{
+ const h=game(),{g,math}=h;
+ const early=stage(g,20);early.refinedSteel=5;openForge(h);
+ const unavailable=forgeUI(h,'foil');assert.ok(unavailable.pick().disabled);assert.ok(unavailable.n().some(x=>x.textContent==='地下30Fから作れます'));
+ const s=stage(g,30);s.refinedSteel=5;openForge(h);
+ const oldSpeed=g.stats().speed,recipe=forgeUI(h,'foil');
+ recipe.run();assert.equal(s.refinedSteel,3);
+ g.equipGear(s.equipmentBag.findIndex(i=>i.id==='galeFoil'));
+ assert.equal(s.gear.weapon.extra.speed,6);assert.equal(g.stats().speed,oldSpeed+6);
+ assert.equal(g.weaponInfo().spCost,1);assert.equal(g.weaponInfo().accuracy,100);assert.equal(g.weaponInfo().skill,null);
+ for(let i=0;i<3;i++){
+  const t=forgeUI(h,'temperFoil');assert.ok(t.n().some(x=>x.textContent.includes('攻撃 '+(5+i)+' → '+(6+i))));
+  t.run();assert.equal(s.gear.weapon.power,6+i);
+ }
+ assert.equal(s.gear.weapon.refinedRank,3);assert.ok(forgeUI(h,'temperFoil').pick().disabled);
+ s.ore=5;s.dust=5;
+ const basic=recipe.n().find(x=>x.textContent==='武器強化（鉱石2）');
+ assert.ok(basic.disabled);basic.listeners.click();assert.equal(s.gear.weapon.power,8);assert.equal(s.ore,5);
+ assert.ok(g.attuneWeapon('fire'));assert.equal(g.weaponInfo().element,'fire');
+ g.startBattle('battle');const e=s.battle.enemies[0];e.speed=oldSpeed+3;
+ const sp=s.sp,enemyHp=e.hp;math.random=()=>.9998;
+ assert.ok(g.resolveTurn({type:'attack',target:0}));
+ assert.equal(s.sp,sp-1);assert.ok(e.hp<enemyHp);
+ assert.match(s.battle.log.join(' '),/炎属性の追撃.*が攻撃を仕掛けた/);
+ const saved=game(Object.fromEntries(h.data)).g.state;
+ assert.equal(saved.gear.weapon.refinedRank,3);assert.equal(saved.gear.weapon.element,'fire');
+});
+test('refined foil cannot bypass its temper cap through the 71F side path',()=>{
+ const h=game(),{g}=h,s=stage(g,30);s.refinedSteel=2;openForge(h);forgeUI(h,'foil').run();
+ g.equipGear(s.equipmentBag.findIndex(i=>i.id==='galeFoil'));
+ const next=g.state=g.makeFloor(71,s);next.ore=10;
+ const i=next.cells.findIndex(c=>c.type==='crossroad');assert.ok(i>=0);g.step(i);
+ const option=nodes(h.elements.get('crossroadOptions')).find(n=>n.textContent==='武器を打ち直す');
+ assert.ok(option?.disabled);const power=next.gear.weapon.power;option.listeners.click();
+ assert.equal(next.ore,10);assert.equal(next.gear.weapon.power,power);assert.ok(g.validSaved(next));
+});
