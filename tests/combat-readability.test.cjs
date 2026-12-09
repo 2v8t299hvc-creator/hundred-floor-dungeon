@@ -25,7 +25,7 @@ test('mixed resistance keeps illustration selection, identifies the valid count,
  s.battle.enemies[0].effects.stunResist={remaining:2};g.assignQuickSpell(0,'wind3');g.drawBattle();
  const pick=()=>go(h,'quickCasts').children[0];assert.match(text(pick()),/対象 1\/2体/);
  pick().listeners.click();let cards=targets(h);assert.equal(cards.length,2);assert.equal(cards[0].disabled,true);assert.equal(cards[1].disabled,false);
- go(h,'commands').children.find(n=>n.textContent==='対象選択をやめる').listeners.click();
+ go(h,'battleTargets').children.find(n=>n.textContent==='戻る').listeners.click();
  assert.equal(s.battle.turn,1);assert.equal(s.scrolls.wind3,stock);assert.equal(s.mp,mp);
  pick().listeners.click();cards=targets(h);cards[1].listeners.click();
  assert.equal(s.battle.turn,2);assert.equal(s.scrolls.wind3,stock-1);
@@ -54,4 +54,25 @@ test('the Goblin Family presents three tappable illustrations with the three-tar
  const group=go(h,'combatants');assert.equal(group.dataset.enemyCount,'3');
  go(h,'commands').children.find(n=>n.textContent.startsWith('攻撃（SP')).listeners.click();
  assert.equal(targets(h).length,3);assert.ok(targets(h).every(n=>!n.disabled));assert.match(text(group),/先に動く/);
+});
+
+test('target toolbar shows the pending attack or spell and cancellation preserves the combat state',()=>{
+ const h=two(),{g}=h,s=g.state,b=s.battle,toolbar=go(h,'battleTargets'),commands=go(h,'commands');
+ const cancel=()=>toolbar.children.find(n=>n.textContent==='戻る').listeners.click();
+ commands.children.find(n=>n.dataset.battleAttack).listeners.click();
+ assert.match(text(toolbar),/攻撃の対象.*敵のイラストをタップ/);
+ assert.equal(commands.children.length,0);
+ assert.equal(go(h,'battleActions').children.length,0);
+ assert.equal(targets(h).length,2);
+ cancel();assert.equal(toolbar.children.length,0);
+ assert.equal(b.turn,1);
+ commands.children.find(n=>n.dataset.battleSkills).listeners.click();
+ const fire=()=>read(go(h,'skillMenu')).find(n=>n.dataset.battleSpell==='fire1');
+ const before=[s.mp,s.sp,s.scrolls.fire1];
+ fire().listeners.click();assert.match(text(toolbar),/ファイアの対象/);
+ cancel();assert.ok(fire());
+ assert.deepEqual([s.mp,s.sp,s.scrolls.fire1],before);assert.equal(b.turn,1);
+ fire().listeners.click();targets(h)[1].listeners.click();
+ assert.equal(toolbar.children.length,0);assert.equal(b.turn,2);
+ assert.equal(s.scrolls.fire1,before[2]-1);
 });

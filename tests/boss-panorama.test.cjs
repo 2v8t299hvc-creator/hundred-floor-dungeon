@@ -95,7 +95,7 @@ test('70F Set shows the panoramic art, with a seal aura only when he is able to 
  const frame=all(stage).find(n=>n.className==='boss-art-frame');
  assert.ok(active());assert.ok(frame.children.some(n=>n.className==='enemy-target'));
  const mp=g.state.mp;
- h.elements.get('commands').children.find(n=>n.textContent==='対象選択をやめる').listeners.click();guard();
+ h.elements.get('battleTargets').children.find(n=>n.textContent==='戻る').listeners.click();guard();
  assert.equal(g.state.mp,mp);assert.equal(g.state.debuffs.weak,undefined);assert.equal(b.turn,4);assert.equal(aura(),undefined);
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/sealAnubis.webp'));
