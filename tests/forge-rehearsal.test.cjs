@@ -67,3 +67,52 @@ test('copy option is disabled without a normal save, and the actual floor select
  elements.get('debugFloorForm').listeners.submit({preventDefault(){}});
  assert.equal(g.state.floor,80);assert.equal(g.state.scrolls.fire1,3);assert.equal(data.get(KEY),saved);assert.equal(g.validSaved(g.state),true);
 });
+
+function forgeUI(h,id){
+ const n=()=>nodes(h.elements.get('crafting'));
+ const action=(prop,key)=>n().find(x=>x.dataset[prop]===key);
+ const pick=()=>action('refinePick',id),confirm=()=>action('refineConfirm',id);
+ return {n,pick,confirm,run(){assert.ok(pick()&&!pick().disabled,id);pick().listeners.click();const b=confirm();assert.ok(b,id);b.listeners.click();return b;}};
+}
+function openForge(h){h.g.step(24);h.elements.get('actions').children.find(n=>n.textContent==='設備を使う').listeners.click();}
+test('smelting is a confirmed exact exchange; stale buttons and cancelled previews cannot spend again',()=>{
+ const h=game(),s=stage(h.g,20);s.ore=6;s.dust=4;openForge(h);
+ const f=forgeUI(h,'refine');assert.ok(f.n().some(n=>n.textContent.includes('薄明鋼 0')));
+ assert.ok(f.pick()&&!f.pick().disabled);f.pick().listeners.click();assert.equal(s.ore,6);
+ const confirm=f.confirm();f.n().find(n=>n.textContent==='やめる').listeners.click();confirm.listeners.click();
+ assert.equal(s.ore,6);assert.equal(s.dust,4);
+ const used=f.run();assert.equal(s.ore,3);assert.equal(s.dust,2);assert.equal(s.refinedSteel,1);
+ used.listeners.click();assert.equal(s.refinedSteel,1);
+ f.run();assert.equal(s.refinedSteel,2);assert.ok(f.pick().disabled);
+ const reload=game(Object.fromEntries(h.data));assert.equal(reload.g.state.refinedSteel,2);
+});
+test('crafted mantle has fixed stats, a unique icon, and three bounded temper levels',()=>{
+ const h=game(),s=stage(h.g,20);s.refinedSteel=5;openForge(h);
+ const f=forgeUI(h,'mantle'),before=h.g.stats();
+ const done=f.run();done.listeners.click();assert.equal(s.refinedSteel,3);
+ const i=s.equipmentBag.findIndex(x=>x.id==='twilightMantle'),item=s.equipmentBag[i];assert.ok(i>=0);
+ assert.equal(s.equipmentBag.filter(x=>x.id==='twilightMantle').length,1);
+ assert.equal(item.power,7);assert.equal(item.extra.hp,12);
+ assert.equal(forgeUI(h,'temper').pick().disabled,true);
+ h.g.equipGear(i);assert.equal(h.g.stats().resist,before.resist+7);assert.equal(h.g.stats().hp,before.hp+12);
+ assert.ok(nodes(h.elements.get('equipment')).some(x=>x.src==='assets/equipment/twilightMantle.svg'));
+ for(let i=0;i<3;i++){
+  const t=forgeUI(h,'temper');assert.ok(t.n().some(n=>n.textContent.includes('魔防 '+(7+2*i)+' → '+(9+2*i))));
+  t.run();assert.equal(s.gear.body.power,9+2*i);assert.equal(s.gear.body.refinedRank,i+1);
+ }
+ assert.equal(s.refinedSteel,0);assert.equal(forgeUI(h,'temper').pick().disabled,true);
+ assert.ok(forgeUI(h,'temper').n().some(x=>x.textContent==='精錬上限＋3'));
+ assert.equal(h.g.stats().resist,before.resist+13);
+ const reload=game(Object.fromEntries(h.data));assert.equal(reload.g.state.gear.body.refinedRank,3);
+ const bad=JSON.parse(h.data.get(KEY));bad.gear.body.refinedRank=4;assert.equal(h.g.validSaved(bad),false);
+});
+test('old saves need no migration or steel balance, and trial spending stays separate',()=>{
+ const h=game(),s=stage(h.g,20);assert.equal(s.refinedSteel,undefined);assert.ok(h.g.validSaved(s));
+ s.refinedSteel=99;s.ore=9;s.dust=6;openForge(h);
+ assert.ok(forgeUI(h,'refine').pick().disabled);
+ s.equipmentBag=Array.from({length:100},()=>h.g.makeGear('sword'));openForge(h);
+ assert.ok(forgeUI(h,'mantle').pick().disabled);
+ s.equipmentBag=[];s.refinedSteel=2;h.g.save();const saved=h.data.get(KEY);
+ assert.ok(h.g.startCopiedTrial(20));openForge(h);forgeUI(h,'mantle').run();
+ assert.equal(h.g.state.refinedSteel,0);assert.equal(h.data.get(KEY),saved);assert.ok(h.data.get(PKEY));
+});
