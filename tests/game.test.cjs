@@ -437,8 +437,8 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
           assert.ok(art,e.species);
           const card=elements.get('combatants').children[i];
           const frame=card.children.find(n=>n.className==='boss-art-frame');
-          if(e.species==='eclipseUnicorn'&&e.boss&&s.battle.enemies.length===1){
-            assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/eclipseUnicorn-wide.webp'),e.species);
+          if(['eclipseUnicorn','mirrorNaga'].includes(e.species)&&e.boss&&s.battle.enemies.length===1){
+            assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/'+e.species+'-wide.webp'),e.species);
           }else{
             assert.ok(card.children.some(n=>n.src===art),e.species);
           }

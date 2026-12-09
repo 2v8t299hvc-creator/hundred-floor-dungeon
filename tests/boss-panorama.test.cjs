@@ -22,3 +22,34 @@ test('the 10F goblin group keeps its old portrait cards',()=>{
  assert.equal(cards.length,3);
  assert.ok(cards.every(x=>!x.classList.contains('boss-panorama')));
 });
+
+test('60F uses the new panoramic Naga battle sprite without changing the guide portrait',()=>{
+ const h=game(),{g}=h;g.startNew(true,60);g.step(6);
+ const cards=h.elements.get('combatants');
+ const read=n=>[n,...n.children.flatMap(read)];
+ const e=g.state.battle.enemies[0];assert.equal(e.species,'mirrorNaga');
+ const art=read(cards).find(n=>n.className==='enemy-art');
+ assert.equal(art.src,'assets/visual/expanded/mirrorNaga-wide.webp');
+ const data=fs.readFileSync(art.src);
+ assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
+ h.elements.get('fieldGuideOpen').listeners.click();
+ const guide=read(h.elements.get('fieldGuideContent')).find(n=>n.src==='assets/visual/expanded/mirrorNaga.webp');
+ assert.ok(guide,'the guide should keep the existing portrait');
+});
+
+test('Naga only lights up its defensive stance when mirror can still respond',()=>{
+ const h=game(),{g}=h;g.startNew(true,60);g.step(6);
+ const cards=h.elements.get('combatants');
+ const b=g.state.battle,e=b.enemies[0];
+ const read=n=>[n,...n.children.flatMap(read)];
+ const hasCue=()=>read(cards).some(n=>n.textContent.startsWith('反射の構え：'));
+ assert.equal(cards.children[0].dataset.guard,undefined);
+ h.elements.get('commands').children.find(x=>x.textContent==='ガード').listeners.click();
+ assert.equal(b.turn,2);assert.equal(cards.children[0].dataset.guard,'mirror');assert.ok(hasCue());
+ e.counterTurn=2;g.drawBattle();assert.equal(cards.children[0].dataset.guard,undefined);assert.ok(!hasCue());
+ e.counterTurn=0;e.effects.freeze={remaining:1};g.drawBattle();assert.ok(!hasCue());
+ delete e.effects.freeze;b.stop=1;g.drawBattle();assert.ok(!hasCue());
+ b.stop=0;g.drawBattle();assert.ok(hasCue());
+ h.elements.get('commands').children.find(x=>x.textContent==='ガード').listeners.click();
+ assert.equal(b.turn,3);assert.ok(!hasCue());
+});

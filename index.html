@@ -258,8 +258,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama .boss-art-frame .enemy-art{display:block;width:100%;height:auto!important;aspect-ratio:2;max-height:min(45dvh,380px);object-fit:contain;object-position:center}
 .boss-panorama .boss-art-frame .enemy-target{inset:0;min-height:44px}
 .boss-panorama .enemy-nameplate{margin-top:4px}
+.boss-panorama[data-guard="mirror"] .enemy-art{filter:drop-shadow(0 0 9px #74f3e9b8) drop-shadow(0 5px 8px #051b23b3)}
+.boss-panorama[data-guard="mirror"] .enemy-nameplate{border-color:#9dfaf2}
+.boss-panorama[data-guard="mirror"] .enemy-intent{color:#bbfff7;font-weight:700}
 @media(max-height:460px) and (orientation:landscape){
-  .boss-panorama .boss-art-frame .enemy-art{max-height:min(48dvh,170px)}
+  .boss-panorama .boss-art-frame .enemy-art{max-height:none}
 }
 
 /* Keep exit controls outside the scrollport: deep lists never carry them off screen. */
@@ -1209,6 +1212,7 @@ function expandedIntent(e,b=state?.battle){
  return null;
 }
 let enemyImpactArea=false;
+function counterReady(e,b){return !e.effects.stun&&!e.effects.freeze&&!b.stop&&e.counterTurn!==b.turn;}
 function expandedCounter(e,amount,element){
  if(!expandedEnemies[e.species]||!state.battle||amount<=0)return amount;
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1218,7 +1222,7 @@ function expandedCounter(e,amount,element){
    if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！');
    e.interruptTurn=b.turn;
  }
- const canCounter=!e.effects.stun&&!e.effects.freeze&&!b.stop&&e.counterTurn!==b.turn&&e.hp>Math.floor(amount);
+ const canCounter=counterReady(e,b)&&e.hp>Math.floor(amount);
  // Reflect/automatic hits never recursively trigger reactions.
  if(canCounter&&((code==='mirror'&&(weapon||spell))||(['bait','counter'].includes(code)&&weapon))){
    e.counterTurn=b.turn;rememberMonsterMove(e,intent.label);
@@ -2420,12 +2424,13 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll']);
+const panoramicBosses=new Set(['eclipseUnicorn','mirrorNaga']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  drawQuickCasts(b,targeting);
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief',goblinScout:'family-scout',goblinMage:'family-mage'};
- const wideArt=e.boss&&b.enemies.length===1?{eclipseUnicorn:'assets/visual/expanded/eclipseUnicorn-wide.webp'}[species]:'';
+ const wideArt=e.boss&&b.enemies.length===1&&panoramicBosses.has(species)?'assets/visual/expanded/'+species+'-wide.webp':'';
  const artHost=wideArt?text(card,'','div','boss-art-frame'):card;
  if(wideArt)card.classList.add('boss-panorama');
  const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
@@ -2445,8 +2450,12 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:
    const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>stats().speed?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
-   if(intent&&(!stopped||persistentIntentCodes.has(intent.code)))
+   if(intent?.code==='mirror'&&counterReady(e,b)){
+     card.dataset.guard='mirror';
+     text(plate,'反射の構え：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent&&intent.code!=='mirror'&&(!stopped||persistentIntentCodes.has(intent.code))){
      text(plate,(stopped?'状態：':'予兆：')+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }
    if(stopped&&['eliteForge','eliteBite'].includes(intent?.code))text(plate,'状態：炎ダメージ軽減中','p','enemy-intent');
  }
  }if(b.golem)text(cards,'◆ ゴーレム HP '+b.golem.hp+'/'+b.golem.maxHp,'div','golem-badge');const living=b.status==='active'?aliveEnemies():[];
