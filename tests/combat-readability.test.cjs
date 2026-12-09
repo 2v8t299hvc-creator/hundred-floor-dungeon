@@ -76,3 +76,26 @@ test('target toolbar shows the pending attack or spell and cancellation preserve
  assert.equal(toolbar.children.length,0);assert.equal(b.turn,2);
  assert.equal(s.scrolls.fire1,before[2]-1);
 });
+
+test('the spell sheet preserves its selected scroll on cancel and provides the same guard as battle commands',()=>{
+ const h=two(),{g}=h,s=g.state,b=s.battle,commands=go(h,'commands'),quick=go(h,'quickCasts'),menu=go(h,'skillMenu');
+ const spell=()=>read(menu).find(n=>n.dataset.battleSpell==='fire1');
+ const open=()=>commands.children.find(n=>n.dataset.battleSkills).listeners.click();
+ const close=()=>read(menu).find(n=>n.dataset.skillClose).listeners.click();
+ const noCost={mp:s.mp,fire:s.scrolls.fire1,turn:b.turn};
+ open();assert.equal(commands.inert,true);assert.ok(commands.classList.contains('hide'));assert.ok(quick.classList.contains('hide'));
+ spell().listeners.click();assert.equal(targets(h).length,2);
+ go(h,'battleTargets').children.find(n=>n.textContent==='戻る').listeners.click();
+ assert.ok(spell());assert.equal(commands.inert,true);
+ close();assert.equal(commands.inert,false);assert.ok(!commands.classList.contains('hide'));
+ assert.deepEqual({mp:s.mp,fire:s.scrolls.fire1,turn:b.turn},noCost);
+ open();
+ s.sp-=10;
+ const guard=read(menu).find(n=>n.dataset.skillGuard);
+ guard.listeners.click();
+ assert.equal(b.turn,2);assert.equal(s.scrolls.fire1,noCost.fire);assert.equal(s.mp,noCost.mp);
+ assert.match(b.log.join(' '),/ガード！ 被ダメージを半減、SP/);
+ assert.equal(read(menu).find(n=>n.dataset.skillGuard),undefined);
+ assert.equal(commands.inert,false);assert.ok(!commands.classList.contains('hide'));
+ guard.listeners.click();assert.equal(b.turn,2);
+});

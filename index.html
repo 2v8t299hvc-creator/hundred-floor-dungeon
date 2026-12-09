@@ -214,6 +214,11 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .target-toolbar strong{display:block}
 .target-toolbar .action{flex:0 0 auto;min-height:44px;min-width:72px;padding:5px 9px}
 #commands:empty{display:none}
+#skillMenu{scroll-padding-top:58px}
+.battle-skill-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;position:sticky;top:0;z-index:4;margin:0 0 8px;padding:0 0 5px;background:#205763;border-bottom:1px solid #adc5a354}
+.battle-skill-toolbar h2{font-size:.88rem;margin:0;color:#fff3ca}
+.battle-skill-toolbar .skill-toolbar-actions{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.battle-skill-toolbar .action{min-height:44px;font-size:.78rem;padding:5px 8px}
 /* An ordinary enemy card includes its intent in the figure. Overlap the art row only. */
 .enemy-figure:is([data-art-target],[data-cast="grave-bell"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure:is([data-art-target],[data-cast="grave-bell"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
@@ -461,7 +466,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
 <section id="exploration" class="exploration-stage" aria-label="遺跡の探索"><div class="board-top"><span>✦ 石版をひらいて進もう</span><span id="progress"></span></div><div id="mapWayfinding" class="map-wayfinding" aria-label="探索の目印"></div><div class="board-frame"><div class="map" id="map" aria-label="5列6行の探索マップ"></div></div><div class="event-banner"><span class="event-star" aria-hidden="true">✧</span><p id="message" class="status" aria-live="polite"></p></div><div class="actions world-actions" id="actions"></div><div id="exploreSpells" class="overlay-panel hide" aria-label="探索の巻物"></div><div id="crafting" class="overlay-panel"></div></section>
-<section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span></div><div id="battleTargets" class="target-toolbar hide"></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><p id="jobBattleHint" class="job-battle-hint hide" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="quickCasts" class="quick-casts hide" aria-label="巻物ショートカット"></div><div id="skillMenu" class="overlay-panel"></div><div id="battleActions" class="actions result-actions"></div></section>
+<section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span></div><div id="battleTargets" class="target-toolbar hide"></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><p id="jobBattleHint" class="job-battle-hint hide" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="quickCasts" class="quick-casts hide" aria-label="巻物ショートカット"></div><div id="skillMenu" class="overlay-panel" role="region" aria-label="スキルと巻物"></div><div id="battleActions" class="actions result-actions"></div></section>
 <nav class="game-nav" aria-label="冒険メニュー"><button class="nav-item selected" id="mapNav"><span aria-hidden="true">▦</span>探索</button><button class="nav-item" id="toggleTree" aria-expanded="false"><span aria-hidden="true">✧</span>成長</button><button class="nav-item" id="bagNav"><span aria-hidden="true">▣</span>持ち物</button><button class="nav-item" id="allyNav"><span aria-hidden="true">♧</span>仲間</button><button class="nav-item" id="logNav"><span aria-hidden="true">≡</span>記録</button><button class="nav-item" id="pause"><span aria-hidden="true">⌂</span>中断</button></nav>
 <section id="tree" class="overlay-panel hide" aria-label="成長の道"><div class="overlay-heading"><div><p class="eyebrow">GROW YOUR OWN WAY</p><h2>成長の道</h2></div><button class="close-panel" data-close="tree" aria-label="成長を閉じる">×</button></div><p class="section-sub">3つの道を組み合わせて、自分だけの冒険者へ。</p><div class="tree-grid" id="treeNodes"></div><p id="treeMessage" role="status"></p></section>
 <section id="bagPanel" class="overlay-panel panel-with-scroll hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div class="panel-scroll"><div class="attribute-list" id="attributes"></div><p id="resources"></p><details id="quickSettings"><summary>巻物ショートカット</summary><p class="section-sub">よく使う戦闘用の巻物を2枚まで登録。戦闘画面からすぐ使えます。</p><div class="quick-assign"><label for="quickAssign0">巻物1<select id="quickAssign0"></select></label><label for="quickAssign1">巻物2<select id="quickAssign1"></select></label></div></details><div id="equipment"></div><h3>巻物</h3><div id="bagScrolls"></div><p id="saveStatus" class="section-sub" role="status"></p></div></section>
@@ -2745,6 +2750,36 @@ function chooseAttack(type){
  target?.focus({preventScroll:true});
  $('battleTargets').scrollIntoView?.({block:'start',inline:'nearest'});
 }
+function openBattleSkills(){
+ if(!state?.battle||state.battle.status!=='active'||skillsOpen||isBattleTargeting())return;
+ skillsOpen=true;selectedSpell=null;draw();
+ const sheet=$('skillMenu');sheet.scrollTop=0;
+ sheet.querySelector('[data-skill-close]')?.focus({preventScroll:true});
+}
+function closeBattleSkills(){
+ if(!skillsOpen||isBattleTargeting())return;
+ skillsOpen=false;selectedSpell=null;draw();
+ const toggle=$('commands').querySelector('[data-battle-skills]');
+ toggle?.focus({preventScroll:true});
+ toggle?.scrollIntoView({block:'center',inline:'nearest'});
+}
+function drawBattleSkillSheet(detail){
+ const head=text(detail,'','header','battle-skill-toolbar');
+ text(head,'スキルと巻物','h2');
+ const buttons=text(head,'','div','skill-toolbar-actions');
+ button(buttons,'ガード',()=>{
+   if(!skillsOpen||isBattleTargeting()||!resolveTurn({type:'guard'}))return;
+   const next=$('commands').querySelector('[data-battle-guard]')||$('battleActions').querySelector('button');
+   next?.focus({preventScroll:true});
+   next?.scrollIntoView({block:'center',inline:'nearest'});
+ }).dataset.skillGuard='true';
+ button(buttons,'コマンドに戻る',closeBattleSkills,false,true).dataset.skillClose='true';
+ text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');
+ button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);
+ if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
+ if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
+ drawSpellList(detail);
+}
 function isBattleTargeting(){
  return state?.battle?.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
 }
@@ -2825,7 +2860,8 @@ const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','elit
 const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
- drawQuickCasts(b,targeting);
+ const skillSheet=skillsOpen&&!targeting&&b.status==='active';
+ drawQuickCasts(b,targeting||skillSheet);
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
  const toolbar=$('battleTargets');toolbar.replaceChildren();toolbar.classList.toggle('hide',!targeting);
  if(targeting){
@@ -2894,12 +2930,17 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
    living.some(e=>e.species==='lamia'&&e.effects.exposed)?'魔光を放った直後だ。今が攻め時！':
    b.turn%3===0&&living.some(e=>e.species==='lamia'&&!enemyInactiveReason(e,b))?'ラーミアが魔光をためている！':'';
 
- $('battleCaption').textContent=battleCaptionText(b)+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(!targeting&&b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost).dataset.battleAttack='true';button(commands,'ガード',()=>resolveTurn({type:'guard'}));if(jobRank('performer')){
+ $('battleCaption').textContent=battleCaptionText(b)+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();commands.classList.toggle('hide',skillSheet);commands.inert=skillSheet;const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(!targeting&&b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost).dataset.battleAttack='true';button(commands,'ガード',()=>resolveTurn({type:'guard'})).dataset.battleGuard='true';if(jobRank('performer')){
  const block=rallyBlock(b),label='応援の合図（SP'+rallyCost()+'）',ally=activeAlly();
  const cmd=button(commands,label,()=>resolveTurn({type:'rally'}),!!block,true);
  const note=block||'半減＋'+allySupportNames[ally.id]+'／残り'+(rallyLimit()-(b.jobTactics?.rallies||0))+'回';
  cmd.classList.add('rally-action');cmd.setAttribute('aria-label',label+'：'+note);text(cmd,note,'small');
- }button(commands,'スキル',()=>{skillsOpen=!skillsOpen;selectedSpell=null;draw();}).dataset.battleSkills='true';if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));if(skillsOpen){panelHeading(detail,'スキルと巻物',()=>{skillsOpen=false;selectedSpell=null;draw();});text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);drawSpellList(detail);}}else if(b.status!=='active'){
+ }const toggle=button(commands,'スキル',openBattleSkills);
+ toggle.dataset.battleSkills='true';
+ toggle.setAttribute('aria-expanded',String(skillSheet));toggle.setAttribute('aria-controls','skillMenu');
+ if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));
+ if(skillSheet)drawBattleSkillSheet(detail);
+ }else if(b.status!=='active'){
   const label=monsterTrial||state.dead||state.practicePreset==='replay'?'基地へ戻る':b.kind==='chestGoblin'&&b.status==='won'?'宝箱を開ける':'探索へ戻る';
   const result=$('battleActions');
   if(state.dead&&!state.practice&&failedArenaInfo(state)){
@@ -2933,7 +2974,7 @@ for(let i=0;i<2;i++)$('quickAssign'+i).addEventListener('change',event=>{
  if(assignQuickSpell(i,event.target.value||null)){drawQuickSettings();if(state.battle)drawBattle();}
 });$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>{drawExpeditionLedger($('expeditionLedger'));toggleOverlay('logPanel');});$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
 for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel']){const root=$(id);const button=root.querySelector('[data-close]');if(button)button.addEventListener('click',()=>{root.classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');});}
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open&&!$('stairsDialog').open&&!$('chestGoblinDialog').open&&!$('crossroadDialog').open&&!$('expeditionDialog').open){const modal=['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel'].some(id=>!$(id).classList.contains('hide'));if(!modal&&isBattleTargeting()){cancelBattleTarget();return;}closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open&&!$('stairsDialog').open&&!$('chestGoblinDialog').open&&!$('crossroadDialog').open&&!$('expeditionDialog').open){const modal=['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel'].some(id=>!$(id).classList.contains('hide'));if(!modal&&isBattleTargeting()){cancelBattleTarget();return;}if(!modal&&skillsOpen&&state?.battle?.status==='active'){closeBattleSkills();return;}closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
 $('crossroadClose').addEventListener('click',closeCrossroad);$('crossroadDialog').addEventListener('cancel',e=>{e.preventDefault();closeCrossroad();});
 $('bossReplayOpen').addEventListener('click',()=>startArenaReplay());$('bossReplayResume').addEventListener('click',()=>startArenaReplay(true));
 $('lastExpedition').addEventListener('click',openExpeditionResult);$('expeditionClose').addEventListener('click',base);$('expeditionDialog').addEventListener('cancel',e=>{e.preventDefault();base();});
