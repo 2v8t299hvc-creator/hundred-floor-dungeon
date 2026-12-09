@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220">
+  <defs>
+    <linearGradient id="t">
+      <stop stop-color="#3f96bd" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#2586b6" stop-opacity=".57"/>
+      <stop offset=".78" stop-color="#54c4e1" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#c8f9fc" stop-opacity=".94"/>
+    </linearGradient>
+    <linearGradient id="foam">
+      <stop stop-color="#a1e7ed" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#a3f0f6" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#e6fbff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#t)" d="M18 214C265 203 318 164 468 156c116-6 181 10 321-75 34-20 67-44 98-72-5 27-35 61-64 80 40-13 69-23 107-43-30 41-68 67-141 91-80 26-172 37-274 39C377 179 302 214 18 214Z"/>
+  <path fill="none" stroke="url(#foam)" stroke-width="5" stroke-linecap="round" d="M22 211c223 0 292-59 476-53 188 6 284-63 377-136M224 210c127-6 200-42 361-42 149-1 246-61 311-98"/>
+  <path fill="none" stroke="url(#t)" stroke-width="9" stroke-linecap="round" d="M231 218c130 0 218-22 339-23 68-2 127-14 171-28M652 135c60-15 82-25 113-45"/>
+  <path fill="#d6faff" fill-opacity=".77" d="M843 32l22-20-7 18-15 7Zm56-22 18-8-7 12-12 5Zm11 25 21-14-4 14-21 12Zm22 1 15-10 5 2-8 10Z"/>
+</svg>

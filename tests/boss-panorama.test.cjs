@@ -100,3 +100,38 @@ test('70F Set shows the panoramic art, with a seal aura only when he is able to 
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/sealAnubis.webp'));
 });
+
+test('Tide Croc shows an actionable water warning while retaining guard counterplay and guide art',()=>{
+ const h=game(),{g}=h;g.startNew(true,51);g.startBattle('strong');g.drawBattle();
+ const stage=h.elements.get('combatants'),b=g.state.battle,e=b.enemies[0];
+ const all=n=>[n,...n.children.flatMap(all)];
+ const cue=()=>all(stage).find(n=>n.className==='enemy-tide-current');
+ const hasCrocText=t=>all(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(t));
+ const command=label=>h.elements.get('commands').children.find(n=>n.textContent===label);
+ assert.equal(e.species,'tideCroc'); assert.equal(e.boss,false);
+ assert.ok(stage.children[0].classList.contains('elite-panorama'));
+ assert.ok(!stage.children[0].classList.contains('boss-panorama'));
+ const art=all(stage).find(n=>n.className==='enemy-art');
+ assert.equal(art.src,'assets/visual/expanded/tideCroc-wide.webp');
+ const data=fs.readFileSync(art.src);assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
+ assert.ok(cue());assert.ok(hasCrocText('水流の予兆'));
+ for(const effect of ['freeze','stun','slow']){
+   e.effects[effect]={remaining:1};g.drawBattle();assert.equal(cue(),undefined);
+   delete e.effects[effect];
+ }
+ b.stop=1;g.drawBattle();assert.equal(cue(),undefined);b.stop=0;g.drawBattle();
+ command('ガード').listeners.click();
+ assert.equal(b.turn,2);assert.equal(e.landingTurn,2);assert.equal(cue(),undefined);
+ assert.ok(hasCrocText('与ダメージ35%増'));
+ for(let i=0;i<3;i++)command('ガード').listeners.click();
+ assert.equal(b.turn,5);assert.ok(cue());
+ command('スキル').listeners.click();
+ const fire=all(h.elements.get('skillMenu')).find(n=>n.className==='spell-row'&&all(n).some(x=>x.textContent.startsWith('1 ファイア')));
+ all(fire).find(x=>x.textContent==='使う').listeners.click();
+ const frame=all(stage).find(n=>n.className==='boss-art-frame');
+ assert.ok(frame.children.some(n=>n.className==='enemy-tide-current'));
+ frame.children.find(n=>n.className==='enemy-target').listeners.click();
+ assert.equal(b.turn,6);assert.equal(cue(),undefined);
+ h.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/tideCroc.webp'));
+});

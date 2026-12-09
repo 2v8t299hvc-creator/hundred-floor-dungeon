@@ -256,11 +256,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .refined-forge{display:grid;gap:7px;padding:9px;border:1px solid #d5be7c;border-radius:10px;background:#133d49;color:#fff1c7}.refined-forge h4,.refined-forge p{margin:0}.refined-forge .forge-stock{color:#b8efda;font-weight:700}.forge-recipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px;border-top:1px solid #779993}.forge-recipe strong,.forge-preview,.forge-block{width:100%;overflow-wrap:anywhere}.forge-block{color:#f2d6a1}.forge-recipe .action{min-height:44px;flex:1 1 110px}.attune-panel{margin:10px 0 5px;border:1px solid #90aca283;border-radius:8px;padding:8px}.attune-panel summary{cursor:pointer;color:#ffe2a2;min-height:33px;display:list-item}.attune-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.attune-grid .action{min-height:44px;font-size:.82rem}.attune-grid .action[disabled]{filter:none;opacity:.66}.attune-note{font-size:.76rem;color:#e0eddb}
 
 /* A panoramic solo boss fills the stage without taking over the nameplate or controls. */
-.enemy-stage[data-enemy-count="1"] .enemy-figure.boss-panorama{width:100%;max-width:800px}
-.boss-panorama .boss-art-frame{width:100%;position:relative}
-.boss-panorama .boss-art-frame .enemy-art{display:block;width:100%;height:auto!important;aspect-ratio:2;max-height:min(45dvh,380px);object-fit:contain;object-position:center}
-.boss-panorama .boss-art-frame .enemy-target{inset:0;min-height:44px}
-.boss-panorama .enemy-nameplate{margin-top:4px}
+.enemy-stage[data-enemy-count="1"] .enemy-figure:is(.boss-panorama,.elite-panorama){width:100%;max-width:800px}
+:is(.boss-panorama,.elite-panorama) .boss-art-frame{width:100%;position:relative}
+:is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{display:block;width:100%;height:auto!important;aspect-ratio:2;max-height:min(45dvh,380px);object-fit:contain;object-position:center}
+:is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-target{inset:0;min-height:44px}
+:is(.boss-panorama,.elite-panorama) .enemy-nameplate{margin-top:4px}
 .boss-panorama[data-guard="mirror"] .enemy-art{filter:drop-shadow(0 0 9px #74f3e9b8) drop-shadow(0 5px 8px #051b23b3)}
 .boss-panorama[data-guard="mirror"] .enemy-nameplate{border-color:#9dfaf2}
 .boss-panorama[data-guard="mirror"] .enemy-intent{color:#bbfff7;font-weight:700}
@@ -273,9 +273,16 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-cast="seal"] .enemy-intent{color:#ffdf9d;font-weight:700}
 @keyframes seal-breathe{to{transform:rotate(-14deg) scale(1.025);opacity:.67}}
 @media(prefers-reduced-motion:reduce){.boss-seal-aura::before{animation:none}}
+.elite-panorama .boss-art-frame{isolation:isolate}
+.enemy-tide-current{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.enemy-tide-current::before{content:"";position:absolute;inset:48% 4% 4%;background:url('assets/visual/expanded/tide-current.svg') center bottom/contain no-repeat;transform-origin:20% 86%;animation:tide-surge 1.2s ease-in-out infinite alternate}
+.elite-panorama[data-cast="tide"] .enemy-nameplate{border-color:#9be6ff}
+.elite-panorama[data-cast="tide"] .enemy-intent{color:#c3f4ff;font-weight:700}
+@keyframes tide-surge{from{transform:translate(-2%,2%) scale(.96);opacity:.7}to{transform:translate(2%,-2%) scale(1.02);opacity:1}}
+@media(prefers-reduced-motion:reduce){.enemy-tide-current::before{animation:none}}
 
 @media(max-height:460px) and (orientation:landscape){
-  .boss-panorama .boss-art-frame .enemy-art{max-height:none}
+  :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{max-height:none}
 }
 
 /* Keep exit controls outside the scrollport: deep lists never carry them off screen. */
@@ -2618,9 +2625,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
  drawQuickCasts(b,targeting);
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief',goblinScout:'family-scout',goblinMage:'family-mage'};
- const wideArt=e.boss&&b.enemies.length===1&&panoramicBosses.has(species)?'assets/visual/expanded/'+species+'-wide.webp':'';
+ const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
+ const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+species+'-wide.webp':'';
  const artHost=wideArt?text(card,'','div','boss-art-frame'):card;
- if(wideArt)card.classList.add('boss-panorama');
+ if(wideArt)card.classList.add(tidePanorama?'elite-panorama':'boss-panorama');
  const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
    const selection=selectedSpell;
@@ -2645,6 +2653,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      card.dataset.cast='seal';
      text(artHost,'','span','boss-seal-aura').setAttribute('aria-hidden','true');
      text(plate,'封印の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent?.code==='eliteBite'&&!stopped&&tidePanorama){
+     card.dataset.cast='tide';
+     text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
+     text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(intent&&intent.code!=='mirror'&&(!stopped||persistentIntentCodes.has(intent.code))){
      text(plate,(stopped?'状態：':'予兆：')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }
