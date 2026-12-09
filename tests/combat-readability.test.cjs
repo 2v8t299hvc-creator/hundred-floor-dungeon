@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict'),test=require('node:test');
+const {game}=require('./rpg-harness.cjs');
+const go=(h,id)=>h.elements.get(id);
+const read=n=>n&&typeof n==='object'?[n,...n.children.flatMap(read)]:[];
+const text=n=>read(n).map(x=>x.textContent).join(' ');
+const targets=h=>read(go(h,'combatants')).filter(n=>n.className==='enemy-target');
+function two(){
+ const h=game(),{g,math}=h;g.startNew(true,51);
+ let rolling=[.8,.2,.7];math.random=()=>rolling.shift()??.2;g.startBattle('battle');g.drawBattle();
+ assert.equal(g.state.battle.enemies.length,2);return h;
+}
+test('all ineligible enemies disable the shortcut and the normal spell list without spending a turn',()=>{
+ const h=two(),{g}=h,s=g.state,stock=s.scrolls.wind3;
+ s.battle.enemies.forEach(e=>e.effects.stunResist={remaining:2});
+ g.assignQuickSpell(0,'wind3');g.drawBattle();
+ const shortcut=go(h,'quickCasts').children[0];assert.equal(shortcut.disabled,true);assert.match(text(shortcut),/気絶耐性/);
+ shortcut.listeners.click();assert.equal(s.battle.turn,1);assert.equal(s.scrolls.wind3,stock);
+ go(h,'commands').children.find(c=>c.textContent==='スキル').listeners.click();
+ const menu=go(h,'skillMenu');read(menu).find(c=>c.textContent==='風 Lv.5').listeners.click();
+ const spell=read(menu).find(c=>c.textContent==='気絶耐性があります');assert.equal(spell.disabled,true);
+ assert.equal(targets(h).length,0);assert.equal(s.battle.turn,1);
+});
+test('mixed resistance keeps illustration selection, identifies the valid count, and cancel spends nothing',()=>{
+ const h=two(),{g}=h,s=g.state,stock=s.scrolls.wind3,mp=s.mp;
+ s.battle.enemies[0].effects.stunResist={remaining:2};g.assignQuickSpell(0,'wind3');g.drawBattle();
+ const pick=()=>go(h,'quickCasts').children[0];assert.match(text(pick()),/対象 1\/2体/);
+ pick().listeners.click();let cards=targets(h);assert.equal(cards.length,2);assert.equal(cards[0].disabled,true);assert.equal(cards[1].disabled,false);
+ go(h,'commands').children.find(n=>n.textContent==='対象選択をやめる').listeners.click();
+ assert.equal(s.battle.turn,1);assert.equal(s.scrolls.wind3,stock);assert.equal(s.mp,mp);
+ pick().listeners.click();cards=targets(h);cards[1].listeners.click();
+ assert.equal(s.battle.turn,2);assert.equal(s.scrolls.wind3,stock-1);
+});
+test('50F readable turn order matches engine ties, timeskip and actual blocked actions',()=>{
+ const h=game(),{g}=h;g.startNew(true,50);g.step(6);
+ const b=g.state.battle,enemy=b.enemies[0],cards=go(h,'combatants');
+ b.turn=4;enemy.speed=g.stats().speed;g.drawBattle();
+ assert.match(text(cards),/主人公が先に動く/);assert.match(text(cards),/予兆：/);
+ enemy.speed+=1;g.drawBattle();assert.match(text(cards),/敵が先に動く/);
+ enemy.effects.freeze={remaining:2};g.drawBattle();assert.match(text(cards),/凍結：このターン行動できない/);assert.doesNotMatch(text(cards),/予兆：/);
+ g.resolveTurn({type:'guard'});assert.match(b.log.join(' '),/は行動不能/);
+ b.stop=1;g.drawBattle();assert.match(text(cards),/時間停止：このターン行動できない/);
+});
+test('enemy defenses still appear when stunned, but a skipped-hit forecast does not look like a pending attack',()=>{
+ const h=game(),{g}=h;g.startNew(true,50);g.step(6);
+ const b=g.state.battle,e=b.enemies[0],cards=go(h,'combatants');
+ b.turn=2;e.effects.slow={remaining:2};e.slowCount=0;g.drawBattle();
+ assert.match(text(cards),/スロウ：このターン行動できない/);
+ assert.match(text(cards),/状態：月蝕の薄幕/);
+ g.resolveTurn({type:'guard'});assert.match(b.log.join(' '),/スロウで行動できない/);
+ g.drawBattle();assert.doesNotMatch(text(cards),/スロウ：このターン行動できない/);
+});
+test('the Goblin Family presents three tappable illustrations with the three-target layout',()=>{
+ const h=game(),{g}=h;g.startNew(true,10);g.state.cells[6].encounter=0;g.step(6);
+ const group=go(h,'combatants');assert.equal(group.dataset.enemyCount,'3');
+ go(h,'commands').children.find(n=>n.textContent.startsWith('攻撃（SP')).listeners.click();
+ assert.equal(targets(h).length,3);assert.ok(targets(h).every(n=>!n.disabled));assert.match(text(group),/先に動く/);
+});

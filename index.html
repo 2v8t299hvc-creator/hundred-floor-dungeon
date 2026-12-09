@@ -201,6 +201,11 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 }
 .enemy-target:enabled:hover,.enemy-target:focus-visible {background:#ffca5133}
 .enemy-target:disabled {border-color:#c1c6be}
+.enemy-timing{font-size:11px;line-height:1.35;margin:3px 0 0;color:#f1dda7;font-weight:700}
+.enemy-timing[data-blocked="true"]{color:#c3eddf}
+.enemy-stage[data-enemy-count="3"] .enemy-figure{flex:1 1 0;min-width:0;max-width:31%}
+.enemy-stage[data-enemy-count="3"] .enemy-art{max-width:100%;object-fit:contain}
+@media(max-width:460px){.enemy-stage[data-enemy-count="3"]{gap:5px}.enemy-stage[data-enemy-count="3"] .enemy-nameplate{box-sizing:border-box;padding:5px 4px}.enemy-stage[data-enemy-count="3"] .enemy-target{font-size:11px;padding:4px}}
 body.in-game .world-backdrop {
  background-color:var(--realm-ink,#234f58);
  background-image:var(--realm-art,url('assets/visual/ruins-flat.webp'));
@@ -1382,10 +1387,23 @@ function drawQuickSettings(){
    select.value=chosen[slot]||'';
  }
 }
-function quickReason(id){
- const list=spells[id].target==='enemy'?aliveEnemies():[];
- return canCast(id,list.length===1?state.battle.enemies.indexOf(list[0]):null);
+function enemySpellTargets(id,b=state?.battle){
+ if(b?.status!=='active'||spells[id]?.target!=='enemy')return [];
+ return b.enemies.flatMap((e,i)=>e.hp>0&&!e.escaped?[{index:i,reason:canCast(id,i)}]:[]);
 }
+function spellMenuReason(id){
+ const reason=canCast(id);
+ if(reason||spells[id]?.target!=='enemy')return reason;
+ const targets=enemySpellTargets(id);
+ if(targets.some(t=>!t.reason))return '';
+ const reasons=[...new Set(targets.map(t=>t.reason))];
+ return reasons.length===1?reasons[0]:'使える対象がいません';
+}
+function spellTargetCount(id){
+ const list=enemySpellTargets(id),ready=list.filter(t=>!t.reason).length;
+ return ready&&ready<list.length?'対象 '+ready+'/'+list.length+'体':'';
+}
+function quickReason(id){return spellMenuReason(id);}
 function useQuickSpell(id){
  if(!state?.battle||state.battle.status!=='active'||!quickSpells().includes(id)||!shortcutSpell(id)||quickReason(id))return false;
  const sp=spells[id];
@@ -1404,9 +1422,10 @@ function drawQuickCasts(b,targeting){
  root.classList.toggle('hide',!shown);
  if(shown)for(const id of ids){
    const reason=quickReason(id),sp=spells[id],ctrl=button(root,sp.name,()=>useQuickSpell(id),!!reason,true);
-   ctrl.setAttribute('aria-label','ショートカット：'+sp.name+(reason?'・'+reason:''));
+   const targets=reason?'':spellTargetCount(id);
+   ctrl.setAttribute('aria-label','ショートカット：'+sp.name+(reason?'・'+reason:targets?'・'+targets:''));
    const savedMP=weaveSavings(id);
-   text(ctrl,reason||'MP '+spellCost(id)+(savedMP?'（連鎖−'+savedMP+'）':'')+'・残り'+state.scrolls[id]+'枚','small');
+   text(ctrl,reason||'MP '+spellCost(id)+(savedMP?'（連鎖−'+savedMP+'）':'')+'・残り'+state.scrolls[id]+'枚'+(targets?'・'+targets:''),'small');
  }
 }
 function drawFieldGuide(){
@@ -2020,7 +2039,7 @@ function drawTree(){
  $('treeMessage').textContent=saveFailed?'保存できていません。画面を閉じないでください。':'';
 }
 
-function selectSpell(id){const reason=canCast(id);if(reason){say(reason);draw();return;}const sp=spells[id];if(sp.target==='enemy'){chooseAttack(id);return;}if(['ally','facility'].includes(sp.target)){selectedSpell=id;draw();return;}if(sp.target==='tile'){targetSpell=id;selectedSpell=null;exploreOpen=false;say(sp.name+'：対象の石版を選んでください。');draw();return;}cast(id);}
+function selectSpell(id){const reason=spellMenuReason(id);if(reason){say(reason);draw();return;}const sp=spells[id];if(sp.target==='enemy'){chooseAttack(id);return;}if(['ally','facility'].includes(sp.target)){selectedSpell=id;draw();return;}if(sp.target==='tile'){targetSpell=id;selectedSpell=null;exploreOpen=false;say(sp.name+'：対象の石版を選んでください。');draw();return;}cast(id);}
 function scrollArt(root,id){const sp=spells[id],shell=document.createElement('span');shell.className='scroll-art';shell.setAttribute('aria-hidden','true');for(const [src,cls] of [['assets/scrolls/master.webp','scroll-paper'],['assets/scrolls/emblems/'+id+'.webp','scroll-emblem'],['assets/scrolls/frames/'+id+'.svg','scroll-ornament']]){const image=document.createElement('img');image.className=cls;image.src=src;image.alt='';image.loading='lazy';image.width=256;image.height=256;image.draggable=false;shell.append(image);}root.classList.add('illustrated-scroll');root.dataset.element=sp.element;root.append(shell);return shell;}
 function drawSpellList(root){
  const filters=text(root,'','div','actions');
@@ -2036,10 +2055,11 @@ function drawSpellList(root){
    text(row,rank+' '+spell.name+'　×'+state.scrolls[id]+'　MP '+spellCost(id)+(savedMP&&!canCast(id)?'（連鎖−'+savedMP+'）':''),'strong');
    const sceneName={battle:'戦闘',explore:'探索',both:'戦闘・探索'}[spell.scene];
    text(row,sceneName+' ／ '+spell.description+(id==='time5'?'（現在：'+state.floor+'F → '+Math.max(1,state.floor-travelDepth())+'F）':''),'p','section-sub');
-   const reason=canCast(id);
+   const reason=spellMenuReason(id);
    if(selectedSpell!==id){
-     const choose=button(row,reason||'使う',()=>selectSpell(id),!!reason);
-     choose.setAttribute('aria-label',spell.name+(reason?'：'+reason:'を使う'));
+     const count=reason?'':spellTargetCount(id);
+     const choose=button(row,reason||(count?'使う（'+count+'）':'使う'),()=>selectSpell(id),!!reason);
+     choose.setAttribute('aria-label',spell.name+(reason?'：'+reason:'を使う'+(count?'・'+count:'')));
      continue;
    }
    const targets=text(row,'','div','notice spell-targets');
@@ -2195,7 +2215,15 @@ function battleCaptionText(b){
  const final=b.log.slice(-2);
  return [...new Set([...reactions,...final])].join('　');
 }
-function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();
+function enemyInactiveReason(e,b){
+ if(b.stop>0)return '時間停止';
+ if(e.effects.freeze)return '凍結';
+ if(e.effects.stun)return '気絶';
+ if(e.effects.slow&&(e.slowCount+1)%2===1)return 'スロウ';
+ return '';
+}
+const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing']);
+function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  drawQuickCasts(b,targeting);
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
@@ -2213,17 +2241,21 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:
    pick.setAttribute('aria-label',e.name+'を狙う'+(blocked?'：'+blocked:''));
  }
  const plate=text(card,'','div','enemy-nameplate');text(plate,e.name+(e.boss?'【ボス】':''),'strong');const meter=text(plate,'','div','meter enemy-meter');const fill=text(meter,'','span');fill.style.width=(100*e.hp/e.maxHp)+'%';text(plate,'HP '+e.hp+'/'+e.maxHp+(e.escaped?' 離脱済み':''),'small');text(plate,Object.entries(e.effects).map(([id,v])=>effectNames[id]+' '+v.remaining).join(' ／ '),'p','enemy-effects');
- if(b.status==='active'&&e.hp>0&&!e.escaped&&expandedEnemies[e.species]){
-   const intent=expandedIntent(e,b);
-   if(intent)text(plate,'予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+ if(b.status==='active'&&e.hp>0&&!e.escaped){
+   const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
+   const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>stats().speed?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
+   if(stopped)timing.dataset.blocked='true';
+   if(intent&&(!stopped||persistentIntentCodes.has(intent.code)))
+     text(plate,(stopped?'状態：':'予兆：')+intent.label+'。'+intent.tip,'p','enemy-intent');
+   if(stopped&&['eliteForge','eliteBite'].includes(intent?.code))text(plate,'状態：炎ダメージ軽減中','p','enemy-intent');
  }
  }if(b.golem)text(cards,'◆ ゴーレム HP '+b.golem.hp+'/'+b.golem.maxHp,'div','golem-badge');const living=b.status==='active'?aliveEnemies():[];
  const bossHint=living.some(e=>e.species==='slimeKing')?'無属性半減。属性武器や巻物が有効。':
    isGoblinFamily(b)&&living.length>0?'斥候は親分を守り、術師は仲間を回復する。':
    living.some(e=>e.species==='lamia'&&e.effects.exposed)?'魔光を放った直後だ。今が攻め時！':
-   b.turn%3===0&&living.some(e=>e.species==='lamia')?'ラーミアが魔光をためている！':'';
+   b.turn%3===0&&living.some(e=>e.species==='lamia'&&!enemyInactiveReason(e,b))?'ラーミアが魔光をためている！':'';
 
- $('battleCaption').textContent=(targeting?targetName+'：敵イラストをタップ':battleCaptionText(b))+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(targeting){
+ $('battleCaption').textContent=(targeting?targetName+'：狙える敵のイラストをタップ':battleCaptionText(b))+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(targeting){
  button(commands,'対象選択をやめる',()=>{selectedSpell=null;draw();},false,true);
 }else if(b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost);button(commands,'ガード',()=>resolveTurn({type:'guard'}));if(jobRank('performer')){
  const block=rallyBlock(b),label='応援の合図（SP'+rallyCost()+'）',ally=activeAlly();
