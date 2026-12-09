@@ -46,7 +46,7 @@ test('mantis shrimps telegraph a slow punch, weakened by a solid hit before it l
  assert.ok(hit.damage<weak.damage);assert.ok(guard.damage<weak.damage);
 });
 test('new regional encounters render their distinct art and stay out of elite and boss pools',()=>{
- for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[51,'reefMantis','water'],[71,'gearStag','earth']]){
+ for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[51,'reefMantis','water'],[71,'gearStag','earth'],[81,'windGlider','wind']]){
   const {g,elements,math}=game();g.startNew(true,floor);
   math.random=()=>.9;
   const type=g.expandedEnemyType(floor,'rare');assert.equal(type.species,species);
@@ -107,4 +107,31 @@ test('a lone gear stag does not spend a turn winding a defeated partner',()=>{
  g.drawBattle();assert.doesNotMatch(labels(elements.get('combatants').children),/ぜんまい作動中|ぜんまいの援護/);
  const hp=s.hp;g.resolveTurn({type:'guard'});
  assert.ok(s.hp<hp);assert.match(b.log.join(' '),/歯車クワガタ 1が攻撃を仕掛けた/);
+});
+
+test('glider telegraphs which buff it steals; guarding saves it and other buffs are not stripped',()=>{
+ const fight=action=>{
+  const {g,e,s,b,elements}=ready(81,2);
+  assert.equal(e.species,'windGlider');
+  s.buffs.power={remaining:3};s.buffs.iron={remaining:3};s.buffs.drain={remaining:3};
+  s.phoenix=1;e.hp=e.maxHp=500;
+  g.drawBattle();assert.match(labels(elements.get('combatants').children),/ひったくり横風.*今なら「鉄壁」/);
+  assert.ok(g.resolveTurn(action));assert.equal(b.turn,3);assert.equal(s.phoenix,1);
+  assert.ok(s.buffs.power&&s.buffs.drain);
+  return {iron:s.buffs.iron,log:b.log.join(' ')};
+ };
+ const guarded=fight({type:'guard'}),attacked=fight({type:'attack',target:0});
+ assert.ok(guarded.iron);assert.match(guarded.log,/「鉄壁」を守った/);
+ assert.equal(attacked.iron,undefined);assert.match(attacked.log,/横風が「鉄壁」を奪った/);
+});
+
+test('a frozen glider cannot strip a buff; non-stealable effects survive and are not forecast targets',()=>{
+ const h=ready(81,2),{g,s,b,e,elements}=h;
+ s.buffs.iron={remaining:3}; e.effects.freeze={remaining:2};
+ g.drawBattle();assert.doesNotMatch(labels(elements.get('combatants').children),/ひったくり横風/);
+ g.resolveTurn({type:'attack',target:0});assert.ok(s.buffs.iron);assert.doesNotMatch(b.log.join(' '),/奪った/);
+ const next=ready(81,2);
+ next.s.buffs.devil={remaining:3};next.s.phoenix=1; next.g.drawBattle();
+ assert.match(labels(next.elements.get('combatants').children),/今は対象の強化なし/);
+ next.g.resolveTurn({type:'attack',target:0});assert.ok(next.s.buffs.devil);assert.equal(next.s.phoenix,1);
 });

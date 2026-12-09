@@ -562,13 +562,14 @@ const expandedRows=[
 const expandedExtras={
  0:[['quartzPangolin','晶巻きパンゴリン','rollguard','鉱鱗の構え']],
  4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']],
- 6:[['gearStag','歯車クワガタ','gearDrive','ぜんまいの援護']]
+ 6:[['gearStag','歯車クワガタ','gearDrive','ぜんまいの援護']],
+ 7:[['windGlider','風盗りモモンガ','windSnatch','ひったくり横風']]
 };
 const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),...(expandedExtras[band]??[])].map(r=>r[0]),elite:rows[3][0],boss:rows[4][0]}));
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
-const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm']);
+const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm','windSnatch']);
 const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse']);
 const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard']);
 function expandedEnemyType(floor,kind){
@@ -1147,6 +1148,9 @@ const eliteEntry={
  kirinKnight:['eliteKirin','雲の走雷','雷で攻める。ガードすればSPを守れる。'],
  abyssCerberus:['eliteHowl','三つ首のうなり','その場で力をためる。今は攻撃か準備のチャンス。']
 };
+// Wind theft selects one eligible active enhancement; special protections are never stolen.
+const snatchableBuffs=['barrier','iron','power','drain'];
+function windSnatchBuff(s){return snatchableBuffs.find(id=>s?.buffs?.[id]);}
 // Intents are decided before player input and shared by battle UI and rules.
 // Using the round, not the enemy's initiative position, keeps counters predictable.
 function expandedIntent(e,b=state?.battle){
@@ -1154,6 +1158,12 @@ function expandedIntent(e,b=state?.battle){
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
  const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='windSnatch'){
+  if(turn%4!==signatureTurn)return null;
+  const buff=windSnatchBuff(state);
+  const now=buff?'今なら「'+effectNames[buff]+'」が狙われる。':'今は対象の強化なし。';
+  return cue('windSnatch','強化を1つ奪う横風。ガードで防げる。'+now);
+ }
  if(p==='gearDrive'){
   const partner=drivePartner(e,b);
   return partner?cue('gearDrive',partner.name+'の一撃を強化する。クワガタを止めるかガードしよう。'):null;
@@ -1304,6 +1314,15 @@ function expandedAction(e,guard){
    }
    return;
  }
+ if(code==='windSnatch'){
+  const buff=windSnatchBuff(state);
+  hit(true,.88);
+  if(buff&&!state.dead&&e.hp>0&&!state.buffs.devil){
+   if(guard)log('ガードで「'+effectNames[buff]+'」を守った。');
+   else{delete state.buffs[buff];log('横風が「'+effectNames[buff]+'」を奪った！');}
+  }
+  return;
+ }
  if(code==='hex'){hit(true,1.30);return;}
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:1);
@@ -1447,7 +1466,7 @@ const classicGuide={
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water'};
-const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind',gearStag:'earth'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind',gearStag:'earth',windGlider:'wind'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
  return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
