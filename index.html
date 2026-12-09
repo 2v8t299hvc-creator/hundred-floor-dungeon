@@ -218,7 +218,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
  background:#123b43;color:#fff0c4;border:1px solid #d5bc80;border-radius:8px;font:inherit}
 #debugFloorError:empty {display:none}
 .enemy-intent{margin:6px 0 0;color:#ffe5a6;font-size:.75rem;line-height:1.4;text-wrap:pretty}.enemy-intent:empty{display:none}
-</style></head><body><main>
+.field-guide-top{margin:0 0 10px;color:#e3efdf;line-height:1.6}.field-guide-realm{margin:8px 0;border:1px solid #77ada68c;border-radius:10px;overflow:hidden;background:#163b446b}.field-guide-realm summary{padding:10px;cursor:pointer;color:#ffe5a6}.field-guide-realm summary:focus-visible{outline-offset:-3px}.field-guide-grid{padding:6px 10px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:7px}.field-guide-card{display:grid;grid-template-columns:64px 1fr;align-items:start;gap:7px;padding:8px;border:1px solid #89a99b80;border-radius:8px;background:#0e303ac2;overflow-wrap:anywhere}.field-guide-card img{width:64px;height:64px;object-fit:contain}.field-guide-card h4{margin:0 0 3px;color:#fff0ba;font-size:.95rem}.field-guide-card p{margin:3px 0;color:#e2eddf;font-size:.81rem;line-height:1.4}.field-guide-card small{color:#f4d995}.guide-actions{margin:5px 0 14px}
+.rare-enemy .enemy-nameplate{border-color:#ffe0a8;box-shadow:0 0 13px #f8be5e6b}.rare-enemy .enemy-nameplate strong{color:#ffe6a1}
+.hero-damage.hero-reaction,.fx-barrier-reflect .damage-number{color:#ffe6a1;text-shadow:0 2px 5px #3d0f4b,0 0 8px #ba82e8;white-space:nowrap}
+
+.job-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}.job-choices .job-choice{padding:7px;min-height:44px;font-size:12px;color:#fff0c6;overflow-wrap:anywhere}.job-choice small{display:block;font-size:10px;line-height:1.45;font-weight:500;color:#e6f1db}.job-technique{border:1px solid #bdb880;background:#122f38a6;border-radius:8px;padding:8px;margin:7px 0}.job-technique strong{color:#ffe39d}.job-technique p{margin:3px 0}.job-battle-hint{color:#ffebaf;font-size:11px;text-align:center;margin:1px 0 6px;line-height:1.3}</style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
 <section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
@@ -226,14 +230,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
 <section id="exploration" class="exploration-stage" aria-label="遺跡の探索"><div class="board-top"><span>✦ 石版をひらいて進もう</span><span id="progress"></span></div><div class="board-frame"><div class="map" id="map" aria-label="5列6行の探索マップ"></div></div><div class="event-banner"><span class="event-star" aria-hidden="true">✧</span><p id="message" class="status" aria-live="polite"></p></div><div class="actions world-actions" id="actions"></div><div id="exploreSpells" class="overlay-panel hide" aria-label="探索の巻物"></div><div id="crafting" class="overlay-panel"></div></section>
-<section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="skillMenu" class="overlay-panel"></div><div id="battleActions" class="actions result-actions"></div></section>
+<section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><p id="jobBattleHint" class="job-battle-hint hide" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="skillMenu" class="overlay-panel"></div><div id="battleActions" class="actions result-actions"></div></section>
 <nav class="game-nav" aria-label="冒険メニュー"><button class="nav-item selected" id="mapNav"><span aria-hidden="true">▦</span>探索</button><button class="nav-item" id="toggleTree" aria-expanded="false"><span aria-hidden="true">✧</span>成長</button><button class="nav-item" id="bagNav"><span aria-hidden="true">▣</span>持ち物</button><button class="nav-item" id="allyNav"><span aria-hidden="true">♧</span>仲間</button><button class="nav-item" id="logNav"><span aria-hidden="true">≡</span>記録</button><button class="nav-item" id="pause"><span aria-hidden="true">⌂</span>中断</button></nav>
 <section id="tree" class="overlay-panel hide" aria-label="成長の道"><div class="overlay-heading"><div><p class="eyebrow">GROW YOUR OWN WAY</p><h2>成長の道</h2></div><button class="close-panel" data-close="tree" aria-label="成長を閉じる">×</button></div><p class="section-sub">3つの道を組み合わせて、自分だけの冒険者へ。</p><div class="tree-grid" id="treeNodes"></div><p id="treeMessage" role="status"></p></section>
 <section id="bagPanel" class="overlay-panel hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div class="attribute-list" id="attributes"></div><p id="resources"></p><div id="equipment"></div><h3>巻物</h3><div id="bagScrolls"></div><p id="saveStatus" class="section-sub" role="status"></p></section>
 <section id="allyPanel" class="overlay-panel hide" aria-label="仲間"><div class="overlay-heading"><h2>旅の仲間</h2><button class="close-panel" data-close="allyPanel" aria-label="仲間を閉じる">×</button></div><div id="allies"></div></section>
-<section id="logPanel" class="overlay-panel hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></section>
+<section id="logPanel" class="overlay-panel hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div class="guide-actions"><button class="action secondary" type="button" id="fieldGuideOpen">魔物図鑑</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></section>
+<section id="fieldGuidePanel" class="overlay-panel hide" aria-label="魔物図鑑"><div class="overlay-heading"><div><p class="eyebrow">FIELD GUIDE</p><h2>魔物図鑑</h2></div><button class="close-panel" data-close="fieldGuidePanel" aria-label="図鑑を閉じる">×</button></div><div id="fieldGuideContent"></div></section>
 </div>
-<section id="helpPanel" class="overlay-panel hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><h3>石版をひらこう</h3><p>開いた空白マスと探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">v0.10.0 · 消費MPや威力、深層の難易度は調整中です。</p></section>
+<section id="helpPanel" class="overlay-panel hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><h3>石版をひらこう</h3><p>開いた空白マスと探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は敵が1体ならボタン1回、複数なら敵のイラストをタップ。武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">v0.10.0 · 消費MPや威力、深層の難易度は調整中です。</p></section>
 <dialog id="debugFloorDialog" aria-labelledby="debugFloorTitle">
   <form id="debugFloorForm">
     <h2 id="debugFloorTitle">開始階を指定</h2>
@@ -436,6 +441,23 @@ mageShoes:{name:'魔術師の靴',slot:'feet',stat:'mp',base:6,set:'mage',extras
 mageGrimoire:{name:'魔術師の魔導書',slot:'other',stat:'magic',base:3,set:'mage',extras:{mp:7}}
 };
 for(const [id,d] of Object.entries(star2Gear))gearDefs[id]={...d,stars:2};
+// Elite trophies are fixed rewards, not rolls in merchant and treasure pools.
+const epicSpoils=[
+ ['晶角のバックル','other','defense',5,'lid',{hp:12}],
+ ['疾風羽の旅靴','feet','speed',4,'travelerBoots',{sp:4}],
+ ['苔樹のペンダント','neck','hp',22,'travelerCharm',{resist:4}],
+ ['星紋の羽帽子','head','mp',17,'mageHat',{magic:5}],
+ ['潮牙の短剣','weapon','attack',11,'travelerDagger',null,'water'],
+ ['墓守の籠手','hands','attack',9,'travelerGloves',{defense:6}],
+ ['炉心鉄の胸甲','body','defense',12,'travelerCoat',{hp:20,resist:5}],
+ ['雲騎の護符','neck','speed',9,'magePendant',{resist:7}],
+ ['深淵の三牙','weapon','attack',16,'sword',{resist:5},'dark']
+];
+const eliteGearKeys=Object.fromEntries(expandedRealms.map(({elite},i)=>{
+ const [name,slot,stat,base,art,extras,element]=epicSpoils[i],id='trophy_'+elite;
+ gearDefs[id]={name,slot,stat,base,art,extras,element,stars:3,exclusive:true};
+ return [elite,id];
+}));
 const gearSetNames={traveler:'旅人セット',mage:'魔術師セット'};
 const statNames={attack:'攻撃',defense:'防御',magic:'魔力',resist:'魔防',speed:'素早さ',hp:'最大HP',mp:'最大MP',sp:'最大SP'};
 function makeGear(id){const d=gearDefs[id],g={id,name:d.name,slot:d.slot,stat:d.stat,power:d.base+rand(d.stars===2?3:2),stars:d.stars||1};if(d.extras)g.extra=Object.fromEntries(Object.entries(d.extras).map(([k,v])=>[k,v+rand(v>=8?5:2)]));if(d.aim)g.aim=d.aim+rand(2);if(d.slot==='weapon'){g.spCost=(d.spMin||1)+rand(d.spRoll||3);g.accuracy=(d.hitMin||90)+rand(d.hitRoll||11);g.bonus=Math.random()<.2?{[Object.keys(statNames)[rand(Object.keys(statNames).length)]]:1+rand(3)}:null;g.element=Math.random()<.15?elements[rand(7)][0]:null;g.skill=Math.random()<.1?'smash':null;}return g;}
@@ -453,10 +475,10 @@ function gearBonus(g,slot){return g?{stat:g.stat||(slot==='weapon'?'attack':'def
 let gearSelection={slot:'weapon'},gearFilter='all';
 const gearDescriptions={sword:'旅立ちの日から頼りになる、素朴で扱いやすい剣。',circlet:'小さな石がきらり。魔法の練習をそっと助ける。',cloak:'裾はほつれているけれど、まだまだ旅の相棒。',charm:'ぬくもりのある木彫り。無事に帰れるおまじない。',gloves:'手になじむやわらかな皮。剣を握る手を守る。',boots:'歩きやすさがいちばん。次の階への一歩も軽く。',lid:'お鍋から冒険へ転職。小さくても立派な守り。'};
 Object.assign(gearDescriptions,{"travelerDagger": "軽く取り回しのよい短剣。少ないSPで正確に斬り込める。", "travelerHat": "羽根が風を受ける旅帽子。長旅の体力と軽やかな足取りを支える。", "travelerCoat": "青緑の裏地を備えた丈夫なコート。防御と生命力を補う。", "travelerCharm": "無事な旅路を願う木彫りのお守り。HPとSPを支える。", "travelerGloves": "手になじむ旅人の革手袋。武器を握る力と命中を補う。", "travelerBoots": "遠くまで歩ける丈夫なブーツ。SPと素早さを補う。", "travelerFlask": "旅の必需品の革水筒。装備中は最大HP・SPが上がる。", "mageStaff": "魔晶石を抱く木の杖。攻撃力より魔力とMPを重視した武器。", "mageHat": "魔力を整えるとんがり帽子。MPと魔力を補う。", "mageRobe": "金の縁取りがある紫のローブ。魔法への守りとMPを補う。", "magePendant": "澄んだ魔晶石のペンダント。魔法の源となる魔力を高める。", "mageGloves": "魔力を伝える柔らかな手袋。魔力とMPを補う。", "mageShoes": "軽い布仕立ての魔術師の靴。MPと魔法への守りを補う。", "mageGrimoire": "魔晶石の留め具を備えた魔導書。魔力とMPを補う。"});
-function gearArt(root,item,slot){const id=item?.id||Object.keys(gearDefs).find(k=>gearDefs[k].slot===slot);const image=document.createElement('img');image.src='assets/equipment/'+id+'.webp';image.alt='';image.width=96;image.height=96;image.draggable=false;root.append(image);return image;}
+function gearArt(root,item,slot){const id=item?.id||Object.keys(gearDefs).find(k=>gearDefs[k].slot===slot);const image=document.createElement('img');image.src='assets/equipment/'+(gearDefs[id]?.art||id)+'.webp';image.alt='';image.width=96;image.height=96;image.draggable=false;root.append(image);return image;}
 function gearExtras(root,item){if(item.extra)text(root,'追加補正：'+Object.entries(item.extra).map(([k,v])=>statNames[k]+'＋'+v).join(' ／ '),'p','gear-extra');if(item.aim)text(root,'命中率＋'+item.aim+'%','p','gear-extra');}
 function gearComparison(item){const before=stats(),after=stats({...state,gear:{...state.gear,[item.slot]:item}});const changes=Object.keys(statNames).filter(k=>before[k]!==after[k]).map(k=>statNames[k]+' '+(after[k]>before[k]?'+':'')+(after[k]-before[k]));const aim=weaponInfo({...state,gear:{...state.gear,[item.slot]:item}}).accuracy-weaponInfo().accuracy;if(aim)changes.push('命中率 '+(aim>0?'+':'')+aim+'%');return changes.length?changes.join(' ／ '):'能力値の変化なし';}
-function rollTreasureGear(){const chance=state.floor>=11 ? .6 : state.floor>=6 ? .35 : .2,stars=Math.random()<chance?2:1,pool=Object.keys(gearDefs).filter(id=>(gearDefs[id].stars||1)===stars);return makeGear(pool[rand(pool.length)]);}
+function rollTreasureGear(){const chance=state.floor>=11 ? .6 : state.floor>=6 ? .35 : .2,stars=Math.random()<chance?2:1,pool=Object.keys(gearDefs).filter(id=>!gearDefs[id].exclusive&&(gearDefs[id].stars||1)===stars);return makeGear(pool[rand(pool.length)]);}
 function chooseGear(choice){gearSelection=choice;gearFilter=choice.slot||state.equipmentBag[choice.index]?.slot||'all';drawEquipment();}
 function visibleGear(){return state.equipmentBag.map((item,index)=>({item,index})).filter(({item})=>gearFilter==='all'||item.slot===gearFilter).sort((a,b)=>b.item.power-a.item.power||a.index-b.index);}
 function lootGearIndex(){const item=state?.loot?.gear;if(!item)return -1;for(let i=state.equipmentBag.length-1;i>=0;i--)if(JSON.stringify(state.equipmentBag[i])===JSON.stringify(item))return i;return -1;}
@@ -469,7 +491,7 @@ function drawEquipment(){
  for(const [slot,label] of Object.entries(gearSlots)){const item=state.gear[slot],selected=(gearSelection.slot||state.equipmentBag[gearSelection.index]?.slot)===slot;const card=button(board,label+'：'+(item?item.name:'未装備'),()=>chooseGear({slot}),false,true);card.textContent='';card.className='gear-slot slot-'+slot+(item?' occupied':' empty')+(selected?' selected':'');card.setAttribute('aria-pressed',String(selected));gearArt(card,item,slot);text(card,label,'span','gear-slot-label');text(card,item?'★'.repeat(item.stars||1):'＋','span','gear-rank');}
  let item=gearSelection.slot?state.gear[gearSelection.slot]:state.equipmentBag[gearSelection.index];if(!gearSelection.slot&&!item){gearSelection={slot:'weapon'};item=state.gear.weapon;}
  const detail=text(root,'','section','gear-detail');detail.setAttribute('aria-live','polite');
- if(item){gearArt(detail,item,item.slot||gearSelection.slot);const copy=text(detail,'','div','gear-detail-copy');text(copy,item.name,'h4');text(copy,'★'.repeat(item.stars||1)+'  '+gearSlots[item.slot||gearSelection.slot]+(gearDefs[item.id]?.set?' · '+gearSetNames[gearDefs[item.id].set]:''),'span','gear-type');text(copy,gearDescriptions[item.id]||'これまでの冒険で手に入れた、大切な装備。','p');const bonus=gearBonus(item,item.slot||gearSelection.slot);text(copy,statNames[bonus.stat]+' ＋'+bonus.power,'strong','gear-value');gearExtras(copy,item);weaponDetails(copy,item);const actions=text(copy,'','div','gear-detail-actions');if(gearSelection.slot)button(actions,'外す',()=>removeGear(gearSelection.slot),locked||state.equipmentBag.length>=100,true);else{const old=gearBonus(state.gear[item.slot],item.slot),delta=item.power-(old?.stat===bonus.stat?old.power:0);text(copy,'装備すると '+gearComparison(item),'p','gear-comparison');button(actions,'装備する',()=>{const slot=item.slot;equipGear(gearSelection.index);chooseGear({slot});},locked);button(actions,'売却 1G',()=>{if(state.battle||state.dead||state.complete)return;state.equipmentBag.splice(gearSelection.index,1);state.gold++;gearSelection={slot:item.slot};save();draw();},locked,true);}}
+ if(item){gearArt(detail,item,item.slot||gearSelection.slot);const copy=text(detail,'','div','gear-detail-copy');text(copy,item.name,'h4');text(copy,'★'.repeat(item.stars||1)+'  '+gearSlots[item.slot||gearSelection.slot]+(gearDefs[item.id]?.set?' · '+gearSetNames[gearDefs[item.id].set]:''),'span','gear-type');text(copy,gearDescriptions[item.id]||'これまでの冒険で手に入れた、大切な装備。','p');const bonus=gearBonus(item,item.slot||gearSelection.slot);text(copy,statNames[bonus.stat]+' ＋'+bonus.power,'strong','gear-value');gearExtras(copy,item);weaponDetails(copy,item);const actions=text(copy,'','div','gear-detail-actions');if(gearSelection.slot)button(actions,'外す',()=>removeGear(gearSelection.slot),locked||state.equipmentBag.length>=100,true);else{const old=gearBonus(state.gear[item.slot],item.slot),delta=item.power-(old?.stat===bonus.stat?old.power:0);text(copy,'装備すると '+gearComparison(item),'p','gear-comparison');button(actions,'装備する',()=>{const slot=item.slot;equipGear(gearSelection.index);chooseGear({slot});},locked);button(actions,'売却 '+jobSalePrice()+'G',()=>{if(state.battle||state.dead||state.complete)return;state.equipmentBag.splice(gearSelection.index,1);state.gold+=jobSalePrice();gearSelection={slot:item.slot};save();draw();},locked,true);}}
  else{text(detail,gearSlots[gearSelection.slot]+'は未装備','h4');text(detail,'下のかばんから装備を選ぼう。','p');}
  const bagHeading=text(root,'','div','gear-heading');text(bagHeading,'かばん','h3');text(bagHeading,state.equipmentBag.length+' / 100','span');
  const filters=text(root,'','div','gear-filters');for(const [slot,label] of [['all','すべて'],...Object.entries(gearSlots)]){const b=button(filters,label,()=>{gearFilter=slot;drawEquipment();},false,gearFilter!==slot);b.setAttribute('aria-pressed',String(gearFilter===slot));}const visible=visibleGear();text(root,(gearFilter==='all'?'すべての装備':gearSlots[gearFilter]+'の装備')+' '+visible.length+'点 · 基礎性能が高い順','p','gear-filter-note');const bag=text(root,'','div','gear-inventory');for(const {item,index:i} of visible){const card=button(bag,item.name+' ★'+(item.stars||1)+' '+statNames[gearBonus(item,item.slot).stat]+'＋'+item.power,()=>chooseGear({index:i}),false,true);card.textContent='';card.className='gear-item'+(gearSelection.index===i?' selected':'');card.setAttribute('aria-pressed',String(gearSelection.index===i));gearArt(card,item,item.slot);text(card,'★'.repeat(item.stars||1),'span','gear-rank');text(card,'＋'+item.power,'span','gear-power');}
@@ -503,6 +525,76 @@ mage:[
  [['spiritKing','精霊王','caster','power',['fire','water','wind','earth'],[]],['archmage','大魔導王','caster','economy',['fire','water','wind','earth','light','dark','time'],[]],['observer','時の観測者','time','slow',['time'],[]],['netherKing','冥王','curse','power',['dark'],[]],['saint','大聖者','healer','heal',['light','water'],[]]]]
 };
 const jobs=Object.fromEntries(Object.entries(jobRows).flatMap(([tree,stages])=>stages.flatMap((rows,i)=>rows.map(([id,name,profile,passive,attrs,next])=>[id,{id,name,tree,stage:i+1,profile,passive,attrs,next}]))));
+
+const jobTechniques={
+ peddler:['目利き','装備を売って、買い物や補給の資金を稼ぐ。',r=>'装備1つの売値が'+(1+r*2)+'Gになる。'],
+ seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
+ samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
+ spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
+ magician:['元素連鎖','異なる元素をつなぎ、MPを節約する。',r=>'炎・水・風の攻撃巻物を違う属性で続けると、2枚目から消費MPが'+(15+r*5)+'%軽くなる。'],
+ prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
+ guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
+ tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
+ wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'各階で石版を見抜ける期間が'+r*2+'枚ぶん増える。'],
+ spiritKing:['精霊の残響','守ったり回復した後でも、連鎖へ戻れる。',r=>'単独でも元素連鎖が使え、攻撃巻物の間に1ターン挟める。軽減はさらに'+r*5+'%相当（最大45%）。'],
+};
+const jobOffensiveSpells=new Set(['fire1','fire4','water5','wind3','dark1','dark3','light5']);
+const jobWeaveElements=new Set(['fire','water','wind']);
+function jobRank(id,s=state){const j=jobs[id];return s?.jobs?.[j.tree]?.find(n=>n.id===id)?.rank||0;}
+function jobSalePrice(){return 1+jobRank('peddler')*2+jobRank('tradeKing')*2;}
+function jobProbe(i){
+ const r=jobRank('seeker'),cap=(r?r+1:0)+2*jobRank('wayfarer');
+ if(!cap||state.cells.filter(c=>c.scoutedByJob).length>=cap)return false;
+ state.cells[i].scoutedByJob=true;
+ const near=state.cells.map((c,j)=>({c,j})).filter(({c,j})=>!c.open&&!c.known&&Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)===1);
+ if(!near.length)return false;
+ near[0].c.known=true;return true;
+}
+function jobElementLabel(key){return elements.find(([e])=>e===key)?.[1]||key;}
+function jobLastCast(b=state?.battle){const t=b?.jobTactics;return t&&t.castTurn<b.turn?t:null;}
+function jobWeave(id,b=state?.battle){
+ if(b?.status!=='active'||!jobOffensiveSpells.has(id))return 0;
+ const rank=jobRank('magician'),higher=jobRank('spiritKing'),prev=jobLastCast(b),element=spells[id].element;
+ return (rank||higher)&&prev&&b.turn-prev.castTurn<=(higher?2:1)&&jobWeaveElements.has(prev.element)&&jobWeaveElements.has(element)&&prev.element!==element?Math.min(.45,(15+rank*5+higher*5)/100):0;
+}
+function jobAffinity(b=state?.battle){const rank=jobRank('spellblade'),prev=jobLastCast(b);return rank&&prev&&b.turn-prev.castTurn<=(rank>=3?2:1)&&prev.castTurn!==prev.usedCastTurn?prev.element:null;}
+function jobSamuraiReady(b=state?.battle){return b?.jobTactics?.guardTurn===b?.turn-1?jobRank('samurai'):0;}
+function jobShield(amount,name){
+ if(state.shield>=amount)return;
+ const add=amount-state.shield;state.shield=amount;log(name+'：盾＋'+add+'。');
+}
+function jobAfterSpell(id,b){
+ if(state.dead)return;
+ if(jobOffensiveSpells.has(id)&&(jobRank('magician')||jobRank('spellblade')||jobRank('spiritKing')))Object.assign(b.jobTactics??={},{castTurn:b.turn,element:spells[id].element});
+ const rank=jobRank('prayer');
+ if(rank&&['light1','light4','water4'].includes(id))jobShield(4+rank*4,'癒やしの護り');
+}
+function jobAfterGuard(b){
+ if(jobRank('samurai')){(b.jobTactics??={}).guardTurn=b.turn;log('返し刃を構えた。');}
+ const rank=jobRank('guardian');if(rank)jobShield(4+rank*4,'守護の構え');
+}
+function drawJobBattleHint(b){
+ const box=$('jobBattleHint'),hints=[];
+ if(b.status==='active'){
+  if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
+  const affinity=jobAffinity(b);if(affinity)hints.push('帯魔：次の武器攻撃に'+jobElementLabel(affinity)+'属性');
+  if([...jobOffensiveSpells].some(id=>jobWeave(id,b)))hints.push('元素連鎖：別属性の攻撃巻物が低MP');
+ }
+ box.textContent=hints.join(' ／ ');box.classList.toggle('hide',!hints.length);
+}
+function drawJobChoices(root,path){
+ if(jobDetailOpen)return;
+ const ids=path.length?jobs[path.at(-1).id].next:jobRows[selectedJobTree][1].map(x=>x[0]);
+ if(!ids.length)return;
+ const list=text(root,'','div','job-choices');
+ for(const id of ids){
+  const j=jobs[id],tech=jobTechniques[id],name=tech?.[0]||jobPassiveNames[j.passive];
+  const b=button(list,j.name+'：'+name,()=>{selectedJob=id;jobDetailOpen=true;drawTree();},false,true);
+  b.classList.add('job-choice');
+  if(tech)text(b,tech[1],'small');
+ }
+}
+
 function emptyJobs(){return {adventure:[],sword:[],mage:[]};}
 function jobBonus(s=state){const b={};for(const path of Object.values(s?.jobs||{}))for(const n of path){const j=jobs[n.id];if(!j)continue;for(const [k,v] of Object.entries(jobProfiles[j.profile]))b[k]=(b[k]||0)+v*n.rank*j.stage;const units=n.rank*j.stage;b[j.passive]=(b[j.passive]||0)+units;}return b;}
 function validJobs(s){if(!s.jobs)return true;if(!jobTrees[s.mainTree]||Object.keys(s.jobs).length!==3)return false;return Object.keys(jobTrees).every(tree=>{const path=s.jobs[tree];return Array.isArray(path)&&path.length<=5&&path.every((n,i)=>jobs[n.id]?.tree===tree&&jobs[n.id].stage===i+1&&integer(n.rank,1,3)&&(i===0||path[i-1].rank>=1&&jobs[path[i-1].id].next.includes(n.id)));});}
@@ -515,7 +607,7 @@ function jobIcon(parent,id){const shell=text(parent,'','span','job-icon');shell.
 function jobDescription(j,rank=1){const parts=Object.entries(jobProfiles[j.profile]).map(([k,v])=>(statNames[k]||{hp:'最大HP',mp:'最大MP',sp:'最大SP'}[k]||k)+'＋'+v*rank*j.stage);const u=rank*j.stage;const suffix={scout:'（1マスにつき'+u+'）',trade:'（'+Math.min(60,u*2)+'%）',loot:'（確率'+Math.min(75,u*3)+'%）',escape:'（＋'+Math.min(30,u*2)+'%）',bard:'（＋'+u*5+'%）',rest:'（＋'+u+'%）',critical:'（＋'+u+'%）',execute:'（HP'+Math.min(12,u)+'%以下／ボスは最大HPの'+Math.min(5,u)+'%追撃）',rage:'（最大＋'+u*3+'%）',vital:'（最大HPの'+u+'%）',rune:'（＋'+u*5+'%）',leech:'（'+Math.min(30,u)+'%）',guard:'（追加'+Math.min(25,u)+'%軽減）',power:'（＋'+u*3+'%）',economy:'（'+Math.min(40,u*2)+'%）',heal:'（＋'+u*4+'%）',slow:'（＋'+u*4+'%）'}[j.passive];parts.push(jobPassiveNames[j.passive]+suffix);if(j.attrs.length)parts.push(j.attrs.map(e=>elements.find(x=>x[0]===e)[1]).join('・')+'の使用Lv.'+Math.min(5,j.stage+(rank===3?1:0))+'まで解放');if(j.id==='apprentice')parts.push('ランクアップ時にファイアの巻物'+(rank===3?2:1)+'枚');return parts;}
 
 function stats(s=state){const a={hp:100+s.growth.hp*20,sp:30,mp:(s.practice?300:40)+s.growth.mp*10,attack:12+s.growth.attack*3,defense:8,magic:10+s.growth.magic*3,resist:8,speed:10};for(const [slot,g] of Object.entries(s.gear)){const b=gearBonus(g,slot);if(b)a[b.stat]+=b.power;for(const [k,v] of Object.entries(g?.extra||{}))a[k]+=v;}for(const [k,v] of Object.entries(weaponInfo(s).bonus||{}))a[k]+=v;const jb=jobBonus(s);for(const k of Object.keys(a))a[k]+=jb[k]||0;return a;}
-function fresh(practice=false){const s={version:3,practice,mainTree:'adventure',jobs:emptyJobs(),floor:1,cells:[],pos:0,generation:0,hp:100,sp:30,mp:practice?300:40,xp:practice?2000:0,gold:0,dust:practice?100:0,ore:practice?100:0,herbs:practice?100:0,levels:Object.fromEntries(elements.map(([e])=>[e,practice?5:['fire','light'].includes(e)?1:0])),scrolls:Object.fromEntries(Object.keys(spells).map(id=>[id,practice?8:id==='fire1'?4:id==='light1'?3:0])),boosts:{},variants:{},growth:{attack:0,hp:0,magic:0,mp:0},gear:Object.fromEntries(Object.keys(gearSlots).map(k=>[k,practice?null:k==='weapon'?makeGear('sword'):k==='other'?makeGear('lid'):null])),equipmentBag:practice?gearBag():[],loot:null,transition:null,potions:0,tonics:0,shield:0,phoenix:false,float:0,buffs:{},debuffs:{},allies:[],activeAlly:null,battle:null,dead:false,complete:false,log:[],msg:practice?'石版を開けて、巻物と経験値を集めよう。':'冒険者の剣となべのふたを装備して出発！ 宝箱で巻物や装備を探そう。'};const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;return s;}
+function fresh(practice=false){const s={version:3,practice,mainTree:'adventure',jobs:emptyJobs(),floor:1,cells:[],pos:0,generation:0,hp:100,sp:30,mp:practice?300:40,xp:practice?2000:0,gold:0,dust:practice?100:0,ore:practice?100:0,herbs:practice?100:0,levels:Object.fromEntries(elements.map(([e])=>[e,practice?5:['fire','light'].includes(e)?1:0])),scrolls:Object.fromEntries(Object.keys(spells).map(id=>[id,practice?8:id==='fire1'?4:id==='light1'?3:0])),boosts:{},variants:{},growth:{attack:0,hp:0,magic:0,mp:0},gear:Object.fromEntries(Object.keys(gearSlots).map(k=>[k,practice?null:k==='weapon'?makeGear('sword'):k==='other'?makeGear('lid'):null])),equipmentBag:practice?gearBag():[],loot:null,transition:null,potions:practice?0:1,tonics:0,shield:0,phoenix:false,float:0,buffs:{},debuffs:{},allies:[],activeAlly:null,battle:null,dead:false,complete:false,log:[],msg:practice?'石版を開けて、巻物と経験値を集めよう。':'冒険者の剣となべのふたを装備して出発！ 宝箱で巻物や装備を探そう。'};const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;return s;}
 function makeFloor(floor,s){
  if(floor%10===0){
    const start=22;
@@ -550,9 +642,35 @@ function upgradeCampaignSave(s){
 }
 function validEffect(e){return e&&integer(e.remaining,1,100)&&integer(e.max,1,100)&&e.remaining<=e.max;}
 function validEffects(es){return es&&typeof es==='object'&&!Array.isArray(es)&&Object.entries(es).every(([k,e])=>Object.hasOwn(effectNames,k)&&validEffect(e));}
-const floorEvents={landingRest:{title:'階段の踊り場で、ひと息。',body:'静かな風が、冒険の疲れをほどいていく。少し休んで、また先へ進もう。',apply(){return {hp:heal(Math.ceil(stats().hp*.2)),sp:recoverSP(.2)};}}};
+function landingPlan(floor){
+ return floor===11?{hp:.5,sp:.5,mp:.3}:{hp:.2,sp:.2,mp:floor<=10?.1:0};
+}
+const floorEvents={landingRest:{title:'階段の踊り場で、ひと息。',body:'静かな風が、冒険の疲れをほどいていく。少し休んで、また先へ進もう。',apply(fromFloor){
+ const a=stats(),plan=state.floor>fromFloor?landingPlan(state.floor):{hp:.2,sp:.2,mp:0},oldMP=state.mp;
+ const hp=heal(Math.ceil(a.hp*plan.hp)),sp=recoverSP(plan.sp);
+ state.mp=Math.min(a.mp,state.mp+Math.ceil(a.mp*plan.mp));
+ let supply=false;
+ if(state.floor>fromFloor&&!state.practice&&[4,7,11].includes(state.floor)&&!(state.supplied||[]).includes(state.floor)){
+   (state.supplied??=[]).push(state.floor);
+   state.potions++;
+   state.scrolls.light1++;
+   if(state.floor===11){state.tonics++;state.scrolls.fire1+=2;}
+   supply=true;
+ }
+ return {hp,sp,mp:state.mp-oldMP,supply};
+}}};
+function validJobTactics(t,turn){
+ if(t===undefined)return true;
+ if(!t||typeof t!=='object'||Array.isArray(t))return false;
+ if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
+ if(t.castTurn!==undefined&&(!integer(t.castTurn,1,turn)||!elements.some(([e])=>e===t.element)))return false;
+ if(t.usedCastTurn!==undefined&&(!integer(t.castTurn,1,turn)||!integer(t.usedCastTurn,1,t.castTurn)))return false;
+ return true;
+}
 function validSaved(s){
  try{if(!validJobs(s))return false;if(!s||s.version!==3||typeof s.practice!=='boolean'||!integer(s.floor,1,100)||!integer(s.generation,1)||!integer(s.pos,0,29)||!Array.isArray(s.cells)||s.cells.length!==30||!s.cells.every(c=>c&&Object.hasOwn(definitions,c.type)&&typeof c.open==='boolean'&&typeof c.used==='boolean'&&(!c.used||c.open)&&(!c.facility||Object.hasOwn(facilities,c.facility))&&(!c.preDamage||integer(c.preDamage))&&(!c.preStun||integer(c.preStun,1,1)))||!s.cells[s.pos].open)return false;
+ if(s.trophies!==undefined&&(!Array.isArray(s.trophies)||s.trophies.length>expandedRealms.length||new Set(s.trophies).size!==s.trophies.length||s.trophies.some(id=>!Object.hasOwn(eliteGearKeys,id))))return false;
+ if(s.supplied!==undefined&&(!Array.isArray(s.supplied)||s.supplied.length>3||new Set(s.supplied).size!==s.supplied.length||s.supplied.some(f=>![4,7,11].includes(f))))return false;
  const arena=s.cells[bossArenaAnchor];
  if(s.cells.some(c=>c.type==='bossArena')&&(
    s.floor%10!==0||!integer(arena.encounter,0,3)||
@@ -567,14 +685,14 @@ function validSaved(s){
  if(!s.boosts||!Object.entries(s.boosts).every(([id,n])=>spells[id]&&integer(n,0,3))||!s.variants||!Object.entries(s.variants).every(([id,v])=>id==='earth4'&&['attack','guard'].includes(v)))return false;
  if(!s.gear||!Object.keys(gearSlots).every(k=>s.gear[k]===null||validGear(s.gear[k],k))||!Array.isArray(s.equipmentBag)||s.equipmentBag.length>100||!s.equipmentBag.every(g=>validGear(g)&&Object.hasOwn(gearSlots,g.slot))||!validEffects(s.buffs)||!validEffects(s.debuffs)||!Array.isArray(s.allies)||s.allies.length>3||!s.allies.every(a=>integer(a.id,0,2)&&typeof a.name==='string'&&integer(a.maxHp,1,99999)&&integer(a.hp,0,a.maxHp)&&integer(a.cooldown,0,10))||new Set(s.allies.map(a=>a.id)).size!==s.allies.length||(s.activeAlly!==null&&!s.allies.some(a=>a.id===s.activeAlly)))return false;
  if(s.loot!=null){const l=s.loot;if(!l||typeof l!=='object'||typeof l.converted!=='boolean'||!integer(l.gold,5,6)||l.materials!==2||(!l.scroll&&!l.gear&&!l.converted)||(l.scroll&&(!spells[l.scroll.id]||!integer(l.scroll.count,1,5)))||(l.gear&&!validGear(l.gear)))return false;}
- if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)))return false;
+ if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
- const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
+ const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validJobTactics(b.jobTactics,b.turn))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
  return true;}catch{return false;}
 }
 function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.cells.length!==30||!integer(old.floor,1,100)||!integer(old.pos,0,29)||!old.tree)return null;const s=fresh();Object.assign(s,{floor:old.floor,cells:old.cells,pos:old.pos,generation:1,xp:Math.max(0,old.xp||0),gold:Math.max(0,old.gold||0),dead:!!old.dead,complete:!!old.complete,log:['v0.2から成長と探索を引き継いだ。進行中の敵は再戦可能。'],msg:'巻物・MPを使う魔法の冒険に更新された。'});s.growth.attack=old.tree.valor>=1?1:0;s.growth.hp=old.tree.valor>=2?1:0;s.growth.magic=old.tree.arcane>=2?1:0;s.growth.mp=old.tree.arcane>=3?1:0;const a=stats(s);s.hp=Math.min(a.hp,Math.max(0,old.hp));s.sp=Math.min(a.sp,Math.max(0,old.sp));if(old.tree.valor>=3)s.xp+=30;if(old.tree.arcane>=1)s.xp+=10;if(old.tree.grace)s.xp+=[0,10,30,60][old.tree.grace]||0;if(old.battle&&old.battle.status==='active')s.cells[s.pos].used=false;const upgraded=upgradeCampaignSave(s);return validSaved(upgraded)?upgraded:null;}
 try{highest=Math.max(0,Math.min(100,Number(localStorage.getItem(RECORD))||0));const raw=localStorage.getItem(KEY);if(raw){const s=upgradeGearSave(JSON.parse(raw));if(validSaved(s))state=s;else notice='保存データを読み込めませんでした。新しい冒険を始めてください。';}else{const rawOld=localStorage.getItem(OLD);if(rawOld){state=migrate(JSON.parse(rawOld));if(state)notice='前の冒険の成長・探索を引き継ぎました。変更した能力の経験値は返還済みです。';}}}catch{notice='保存データを読み込めませんでした。';}
-function save(){try{localStorage.setItem(state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice)highest=Math.max(highest,state.floor);localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}}
+function save(){try{localStorage.setItem(state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice)highest=Math.max(highest,state.floor);localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}saveFieldGuide();}
 function say(text){state.msg=text;state.log.unshift(text);state.log=state.log.slice(0,40);}
 function log(text){if(state.battle){state.battle.log.push(text);state.battle.log=state.battle.log.slice(-60);}else say(text);}
 function effect(obj,id,n){obj[id]={remaining:n,max:n};}
@@ -603,10 +721,10 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
  if(state.dead)return;
  if(e.effects?.exposed)amount*=1.35;
  if(e.effects?.slow)amount*=1+(jobBonus().slow||0)*.04;const actual=Math.min(e.hp,Math.max(0,Math.round(amount)));e.hp-=actual;if(state.battle)pendingImpacts.push({target:state.battle.enemies.indexOf(e),amount:actual,style:activeImpact});log(e.name+'に'+actual+'ダメージ。');if(drain&&actual&&jobBonus().leech)heal(actual*Math.min(.3,jobBonus().leech*.01));if(drain&&state.buffs.drain&&actual)log('吸血でHP'+heal(actual*.3)+'回復。');}
-function hurtHero(amount){let n=Math.max(0,Math.round(amount));if(state.buffs.devil){log('デビルモードでダメージを無効化。');return;}const absorbed=Math.min(state.shield,n);state.shield-=absorbed;n-=absorbed;state.hp=Math.max(0,state.hp-n);if(state.battle)pendingImpacts.push({target:'hero',amount:n,style:'received'});log('主人公に'+n+'ダメージ'+(absorbed?'（盾が'+absorbed+'吸収）':'')+'。');if(state.hp===0){if(state.phoenix){state.phoenix=false;state.hp=Math.ceil(stats().hp*.5);log('不死鳥の炎！ HP'+state.hp+'で蘇生した。');}else{state.dead=true;if(state.battle)state.battle.status='lost';say('冒険はここで終わった……。基地から新しい冒険を始めよう。');}}}
+function hurtHero(amount,style='received'){let n=Math.max(0,Math.round(amount));if(state.buffs.devil){log('デビルモードでダメージを無効化。');return;}const absorbed=Math.min(state.shield,n);state.shield-=absorbed;n-=absorbed;state.hp=Math.max(0,state.hp-n);if(state.battle)pendingImpacts.push({target:'hero',amount:n,style});log((style==='reflected'?'反射で主人公に':style==='riposte'?'反撃で主人公に':'主人公に')+n+'ダメージ'+(absorbed?'（盾が'+absorbed+'吸収）':'')+'。');if(state.hp===0){if(state.phoenix){state.phoenix=false;state.hp=Math.ceil(stats().hp*.5);log('不死鳥の炎！ HP'+state.hp+'で蘇生した。');}else{state.dead=true;if(state.battle)state.battle.status='lost';say('冒険はここで終わった……。基地から新しい冒険を始めよう。');}}}
 function damage(power,defense,mult=1){return Math.max(1,Math.round((power-defense*.5)*mult));}
 function spellPower(id){return (1+(state.boosts[id]||0)*.15)*(1+(jobBonus().power||0)*.03);}
-function spellCost(id){return Math.max(1,Math.ceil(spells[id].cost*(1-Math.min(.4,(jobBonus().economy||0)*.02))));}
+function spellCost(id){const base=spells[id].cost*(1-Math.min(.4,(jobBonus().economy||0)*.02));return Math.max(1,Math.ceil(base*(1-jobWeave(id))));}
 function travelDepth(s=state){return Math.min(30,Math.max(1,Math.floor(stats(s).magic/2)));}
 function canCast(id,target=null){const sp=spells[id];if(!state)return '今は使用できません';if(state.transition||state.loot)return 'イベントを閉じてください';if(!sp||state.dead||state.complete)return '今は使用できません';const battle=state.battle;if(battle&&battle.status!=='active')return '探索へ戻ってください';const scene=battle?'battle':'explore';if(sp.scene!=='both'&&sp.scene!==scene)return scene==='battle'?'探索専用':'戦闘専用';if(state.levels[sp.element]<sp.rank)return '属性Lv.'+sp.rank+'が必要';if(state.scrolls[id]<1)return '巻物がありません';if(state.mp<spellCost(id))return 'MPが足りません';if(id==='time5'&&state.floor===1)return '1層より前には戻れません';if(id==='dark4'&&!state.allies.some(a=>a.hp===0))return '死亡した仲間がいません';if(id==='earth4'&&battle.golem)return 'ゴーレムは召喚済みです';if(id==='fire5'&&state.phoenix)return '不死鳥の加護は付与済みです';if(id==='time3'&&!Object.keys(state.buffs).length)return '延長できるバフがありません';
  if(target!==null){if(sp.target==='enemy'){const e=battle?.enemies[target];if(!e||e.hp<=0||e.escaped)return '対象を選べません';if(id==='light5'&&e.hp>e.maxHp*.05)return 'HPが5%以下の敵に使えます';if(id==='water3'&&(e.effects.freezeResist||e.effects.freeze))return '凍結耐性があります';if(id==='wind3'&&e.effects.stunResist)return '気絶耐性があります';if(id==='wind4'&&e.boss)return 'ボスには使用できません';}if(['tile','facility'].includes(sp.target)){const c=state.cells[target];if(!c)return '対象がありません';if(sp.target==='facility'&&(!c.open||c.type!=='empty'||c.facility))return '開放済みの空白マスを選んでください';if(id==='water2'&&c.open)return '未開放の石版を選んでください';}if(sp.target==='ally'&&!state.allies.some(a=>a.id===target&&a.hp===0))return '死亡した仲間を選んでください';}return '';}
@@ -678,15 +796,38 @@ function bossGateLocked(){
  const arena=state.cells[bossArenaAnchor];
  return state.floor===100?!(arena?.type==='bossArena'&&arena.used):arena?.type==='bossArena'&&!arena.used;
 }
-function startBattle(kind,cell=state.cells[state.pos]){pendingImpacts=[];activeImpact='impact';const scale=state.floor-1,boss=state.floor%10===0&&kind==='strong',types={battle:{species:'slime',name:'洞窟スライム',hp:30,attack:12,defense:4,magic:9,resist:4,speed:6,reward:5},strong:{species:boss?'guardian':'undine',name:boss?'階層の守護者':'ウンディーネ',hp:boss?100:48,attack:boss?16:10,defense:8,magic:boss?12:19,resist:boss?7:10,speed:8,reward:10},rare:{name:'銀のウィスプ',hp:24,attack:12,defense:6,magic:13,resist:3,speed:13,reward:15}};types.chestGoblin={...goblinTypes[0],name:'宝箱を抱えたゴブリン'};const count=!boss&&state.floor>=3&&kind==='battle'?(rand(2)+1):1;const enemies=kind==='floorBoss'?floorBossParty(cell?.encounter):Array.from({length:count},(_,i)=>{
- const expanded=expandedEnemyType(state.floor,kind);
- if(expanded)return makeExpandedEnemy(expanded,state.floor,kind,i,count);const strongTypes=[types.strong,{species:'salamander',name:'サラマンダー',hp:52,attack:15,defense:7,magic:20,resist:8,speed:9,reward:10},{species:'dryad',name:'ドリアード',hp:58,attack:14,defense:10,magic:14,resist:10,speed:6,reward:10}];const t=kind==='strong'&&!boss?strongTypes[rand(3)]:kind==='battle'?normalEnemyType(types.battle):types[kind],maxHp=t.hp+scale*3;return {...t,name:t.name+(count>1?' '+(i+1):''),maxHp,hp:maxHp,attack:t.attack+scale,magic:t.magic+scale,defense:t.defense+Math.floor(scale/3),resist:t.resist+Math.floor(scale/3),boss,escaped:false,effects:{},slowCount:0};});state.battle={kind,enemies,turn:1,status:'active',stop:0,traps:[],golem:null,log:['敵が現れた！']};skillsOpen=false;selectedSpell=null;targetSpell=null;state.buffs={};state.debuffs={};if(cell?.preDamage)for(const e of enemies)hurtEnemy(e,Math.min(e.hp-1,cell.preDamage),false,'water');if(cell?.preStun)for(const e of enemies)effect(e.effects,'stun',1);if(cell){delete cell.preDamage;delete cell.preStun;}say('敵との戦闘が始まった。');}
-function finishBattle(){const b=state.battle;if(state.dead)return;if(aliveEnemies().length)return;const killed=b.enemies.filter(e=>e.hp<=0&&!e.escaped);if(killed.length){const xp=killed.reduce((sum,e)=>sum+e.reward,0);state.xp+=xp;state.gold+=xp;b.status='won';
+function startBattle(kind,cell=state.cells[state.pos]){pendingImpacts=[];activeImpact='impact';const scale=state.floor-1,boss=state.floor%10===0&&kind==='strong',types={battle:{species:'slime',name:'洞窟スライム',hp:30,attack:12,defense:4,magic:9,resist:4,speed:6,reward:5},strong:{species:boss?'guardian':'undine',name:boss?'階層の守護者':'ウンディーネ',hp:boss?100:48,attack:boss?16:10,defense:8,magic:boss?12:19,resist:boss?7:10,speed:8,reward:10},rare:{name:'銀のウィスプ',hp:24,attack:12,defense:6,magic:13,resist:3,speed:13,reward:15}};types.chestGoblin={...goblinTypes[0],name:'宝箱を抱えたゴブリン'};const count=!boss&&kind==='battle'&&state.floor>=4?(state.floor<=10?(Math.random()<.25?2:1):rand(2)+1):1;const pairPool=count===2?expandedRealms[realmIndex(state.floor)-1]?.normal.slice():null;
+ const enemies=kind==='floorBoss'?floorBossParty(cell?.encounter):Array.from({length:count},(_,i)=>{
+ const expanded=pairPool?expandedEnemies[pairPool.splice(rand(pairPool.length),1)[0]]:expandedEnemyType(state.floor,kind);
+ if(expanded)return makeExpandedEnemy(expanded,state.floor,kind,i,count);const strongTypes=[types.strong,{species:'salamander',name:'サラマンダー',hp:52,attack:15,defense:7,magic:20,resist:8,speed:9,reward:10},{species:'dryad',name:'ドリアード',hp:58,attack:14,defense:10,magic:14,resist:10,speed:6,reward:10}];const t=kind==='strong'&&!boss?strongTypes[rand(3)]:kind==='battle'?normalEnemyType(types.battle):types[kind],maxHp=t.hp+scale*3;return {...t,name:t.name+(count>1?' '+(i+1):''),maxHp,hp:maxHp,attack:t.attack+scale,magic:t.magic+scale,defense:t.defense+Math.floor(scale/3),resist:t.resist+Math.floor(scale/3),boss,escaped:false,effects:{},slowCount:0};});state.battle={kind,enemies,turn:1,status:'active',stop:0,traps:[],golem:null,log:['敵が現れた！']};rememberEncounter(enemies);skillsOpen=false;selectedSpell=null;targetSpell=null;state.buffs={};state.debuffs={};if(cell?.preDamage)for(const e of enemies)hurtEnemy(e,Math.min(e.hp-1,cell.preDamage),false,'water');if(cell?.preStun)for(const e of enemies)effect(e.effects,'stun',1);if(cell){delete cell.preDamage;delete cell.preStun;}say('敵との戦闘が始まった。');}
+function finishBattle(){const b=state.battle;if(state.dead||b?.status!=='active')return;if(aliveEnemies().length)return;const killed=b.enemies.filter(e=>e.hp<=0&&!e.escaped);if(killed.length){const xp=killed.reduce((sum,e)=>sum+e.reward,0);state.xp+=xp;state.gold+=xp;b.status='won';
  if(b.kind==='floorBoss'){
    for(const i of bossArenaCells)state.cells[i].used=true;
    log(state.floor===100?'原初竜ノヴァを倒した！ 最後の階段が開いた。':'ボスを倒した！ 階段が開いた。');
  }
- log('勝利！ 経験値'+xp+'・'+xp+'Gを獲得。');say('勝利！ 経験値'+xp+'を獲得。');if(rand(3)===0)gainScroll();state.ore++;}else{b.status='escaped';say('敵は離脱した。報酬はなし。');}state.buffs={};state.debuffs={};b.golem=null;b.traps=[];b.stop=0;}
+ log('勝利！ 経験値'+xp+'・'+xp+'Gを獲得。');say('勝利！ 経験値'+xp+'を獲得。');
+ const drops=killed.map(e=>awardMonsterDrop(e,b.kind)).filter(Boolean);
+ for(const e of killed)rememberMonsterDefeat(e,b.kind);
+ if(drops.length){for(const line of drops)log(line);say(drops.join(' ／ '));}
+ else if(rand(3)===0)gainScroll();
+ state.ore++;}else{b.status='escaped';say('敵は離脱した。報酬はなし。');}state.buffs={};state.debuffs={};b.golem=null;b.traps=[];b.stop=0;}
+// A defender shields a vulnerable partner only on named, telegraphed rounds.
+const duoCover={shellCrab:'mirrorKoi',quartzBadger:'crystalRat',obsidianTortoise:'voidLynx'};
+function coverPartner(e,b){
+ const partner=duoCover[e.species];
+ return partner&&b.kind==='battle'&&b.enemies.find(a=>a.species===partner&&a.hp>0&&!a.escaped);
+}
+const eliteEntry={
+ prismRam:['eliteArmor','晶角の構え','無属性の一撃を軽減する。属性付きの一撃が有効。'],
+ galeGriffin:['eliteDive','風を裂く急降下','初手から急降下する。ガードすれば次のターンが攻め時。'],
+ stagDruid:['eliteRoots','苔根の治癒','傷を癒やす。炎属性で根を焼けば止められる。'],
+ astralOwl:['eliteWard','星紋で巻物を読む','巻物の火力を抑える。武器か回復を使う手も。'],
+ tideCroc:['eliteBite','潜伏の大顎','濡れた体で炎を弱める。大顎をガードすれば次が攻め時。'],
+ cryptKnight:['counter','墓守の受け流し','武器に一度反撃する。巻物やガードが安全。'],
+ furnaceMinotaur:['eliteForge','燃える炉心','炎を弱める炉心。水で冷やすと大技の威力が下がる。'],
+ kirinKnight:['eliteKirin','雲の走雷','雷で攻める。ガードすればSPを守れる。'],
+ abyssCerberus:['eliteHowl','三つ首のうなり','その場で力をためる。今は攻撃か準備のチャンス。']
+};
 // Intents are decided before player input and shared by battle UI and rules.
 // Using the round, not the enemy's initiative position, keeps counters predictable.
 function expandedIntent(e,b=state?.battle){
@@ -723,6 +864,17 @@ function expandedIntent(e,b=state?.battle){
   if(turn%6===5)return cue('renew','再生をためている。最大HPの12%ぶんの一撃か、光属性の武器で阻止。','命の火種');
   if(turn%6===0)return cue('opening','命の火が消えかけている。与ダメージ35%増。','原初のほころび');
  }
+ if(e.role==='elite'){
+  if(turn%4===1&&eliteEntry[e.species]){
+   const [code,label,tip]=eliteEntry[e.species];
+   return cue(code,tip,label);
+  }
+  if(turn%4===2&&e.landingTurn===turn)return cue('landing','崩れた体勢。与ダメージ35%増。','崩れた体勢');
+  if(e.species==='abyssCerberus'&&turn%4===2)return cue('triple','三つ首が襲う。ガードが有効。');
+ }
+ const partner=coverPartner(e,b);
+ if(partner&&turn%4===1&&!e.effects.stun&&!e.effects.freeze&&!b.stop)return cue('duoCover',partner.name+'を守る。守り役を狙うか範囲魔法で攻めよう。','かばいの構え');
+ if(e.species==='coralOtter'&&turn%4===2&&b.kind==='battle'&&b.enemies.some(a=>a!==e&&a.hp>0&&!a.escaped))return cue('snare','仲間がいる間は足を狙う。ガードでSP減少を防ぐ。');
  if(e.role==='elite'&&turn%4===3){
   if(p==='mend')return cue('mend','傷を癒やす。削り切るか、行動不能にして止める。');
   if(p==='ward')return cue('ward','そのターンの属性ダメージを軽減する。');
@@ -737,30 +889,35 @@ function expandedIntent(e,b=state?.battle){
  }
  return null;
 }
+let enemyImpactArea=false;
 function expandedCounter(e,amount,element){
  if(!expandedEnemies[e.species]||!state.battle||amount<=0)return amount;
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  const weapon=activeImpact==='attack'||activeImpact==='smash';
  const spell=activeImpact.startsWith('spell-');
- if((code==='roots'&&(element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))){
+ if((code==='roots'&&(element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
    if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！');
    e.interruptTurn=b.turn;
  }
  const canCounter=!e.effects.stun&&!e.effects.freeze&&!b.stop&&e.counterTurn!==b.turn&&e.hp>Math.floor(amount);
  // Reflect/automatic hits never recursively trigger reactions.
  if(canCounter&&((code==='mirror'&&(weapon||spell))||(['bait','counter'].includes(code)&&weapon))){
-   e.counterTurn=b.turn;
+   e.counterTurn=b.turn;rememberMonsterMove(e,intent.label);
    const raw=Math.min(Math.ceil(e.attack*.38),Math.ceil(amount*.26));
    log(e.name+'の'+intent.label+'！');
-   expandedStrike(e,code==='mirror',false,1,raw);
+   expandedStrike(e,code==='mirror',false,1,raw,code==='mirror'?'reflected':'riposte');
    amount*=code==='mirror'?.72:1;
  }
  let mult=1;
- if(code==='carapace'&&!element)mult=.55;
+ const protector=b.enemies.find(a=>a!==e&&a.hp>0&&!a.escaped&&coverPartner(a,b)===e&&expandedIntent(a,b)?.code==='duoCover');
+ if(protector&&(weapon||spell)&&!enemyImpactArea){mult*=.65;log(protector.name+'が'+e.name+'をかばった！');}
+ if((code==='carapace'||code==='eliteArmor')&&!element)mult*=.55;
+ if(code==='eliteWard'&&spell)mult*=.55;
+ if(element==='fire'&&['eliteForge','eliteBite'].includes(code))mult*=.48;
  if(code==='brace')mult=.69;
  if((code==='ward'&&element)||(code==='moonShield'&&spell)||(code==='solarShield'&&weapon))mult=.6;
  if(code==='opening'||code==='eye'||(code==='landing'&&e.landingTurn===b.turn))mult=1.35;
- if(mult<1)log(e.name+'が'+intent.label+'でダメージを軽減！');
+ if(intent&&mult<1&&code!=='duoCover')log(e.name+'が'+intent.label+'でダメージを軽減！');
  amount*=mult;
  // Keep spectacular spells rewarding without skipping every mechanic of deeper bosses.
  // Only unusually large single hits are compressed; normal hits and opening bonuses remain useful.
@@ -774,16 +931,20 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
- if(intent)log(e.name+'：'+intent.label+'！');
+ if(intent){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
  const interrupted=e.interruptTurn===b.turn;
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
  const mend=(ratio,cap=9999)=>{const n=Math.min(cap,e.maxHp-e.hp,Math.ceil(e.maxHp*ratio));if(n>0){e.hp+=n;log(e.name+'のHPが'+n+'回復。');}};
  const drain=(key,n)=>{const taken=Math.min(n,state[key]);state[key]-=taken;if(taken>0)log(key.toUpperCase()+'が'+taken+'減少。');};
- if(code==='loft'||code==='tailwind')return;
+ if(['loft','tailwind','duoCover','eliteHowl'].includes(code))return;
+ if(code==='eliteRoots'){if(!interrupted)mend(.17);return;}
+ if(code==='eliteForge'){hit(true,interrupted?.55:1.48);return;}
+ if(code==='eliteDive'||code==='eliteBite'){hit(false,code==='eliteDive'?1.38:1.46);if(guard)e.landingTurn=b.turn+1;return;}
+ if(code==='eliteKirin'){hit(true,1.12);if(!state.dead&&!guard&&!state.buffs.devil)drain('sp',4);return;}
  if(code==='mend'||code==='recover'){mend(code==='mend'?.15:.13);return;}
  if(code==='roots'||code==='renew'){if(!interrupted)mend(code==='roots'?.13:.10);return;}
  if(code==='forge'){hit(true,interrupted?.58:1.66);return;}
@@ -829,21 +990,23 @@ function enemyAction(e,guard){const b=state.battle;if(e.effects.freeze||e.effect
  }
  expandedStrike(e,magicAttack,guard,serpentBurst?1.35:1);
 }
-function expandedStrike(e,magicAttack,guard,mult=1,override=null){
+function expandedStrike(e,magicAttack,guard,mult=1,override=null,style='received'){
  const b=state.battle,a=stats();
  let raw=override??(magicAttack?damage(e.magic,a.resist,mult):damage(e.attack,a.defense,mult));if(e.effects.powerEnemy)raw=Math.round(raw*1.5);if(guard)raw=Math.floor(raw*(.5-Math.min(.25,(jobBonus().guard||0)*.01)));if(state.buffs.iron)raw=Math.floor(raw*.5);let reflect=0;if(state.buffs.barrier){reflect=raw-Math.floor(raw*.5);raw-=reflect;}
- const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw);if(reflect)hurtEnemy(e,reflect,false,'fire');
+ const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw,style);if(reflect){const previous=activeImpact;activeImpact='barrier-reflect';log('火炎の障壁で反射！');hurtEnemy(e,reflect,false,'fire');activeImpact=previous;}
 }
 function allyAction(){const ally=activeAlly(),b=state.battle;if(!ally)return;if(ally.cooldown>0)ally.cooldown--;if(ally.id===0){if(b.turn%3===0&&aliveEnemies().length)hurtEnemy(aliveEnemies()[0],Math.round((5+Math.floor(state.floor/3))*(1+(jobBonus().bard||0)*.05)),false);}else if(ally.id===1&&state.hp<=stats().hp*.3&&ally.cooldown===0){log(ally.name+'の手当て！ HP'+heal(25)+'回復。');ally.cooldown=4;}else if(ally.id===2&&b.turn%3===0){state.shield+=8;log(ally.name+'が盾を8追加した。');}}
+function bossFleeLocked(b){return !!b&&(b.kind==='floorBoss'||b.enemies.some(e=>e.boss));}
 function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
+ if(action.type==='flee'&&bossFleeLocked(b))return false;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard';let paid=false;
- function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo();if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}if(w.element){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log(elements.find(([e])=>e===w.element)[1]+'属性の追撃！');}hurtEnemy(en,dealt,true,w.element);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(w.element&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=w.element;activeImpact='impact';}
- else if(action.type==='spell'){state.scrolls[action.id]--;state.mp-=spellCost(action.id);paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);spellEffect(action.id,action.target);activeImpact='impact';}
+ function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
+ else if(action.type==='spell'){state.scrolls[action.id]--;const weave=jobWeave(action.id);state.mp-=spellCost(action.id);if(weave)log('元素連鎖！ MP消費を軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(40)+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
  const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
- if(b.status==='active'&&!state.dead){if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction();if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
+ if(b.status==='active'&&!state.dead){if(guard)jobAfterGuard(b);if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction();if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
  skillsOpen=false;selectedSpell=null;save();draw();return paid||true;}
 
@@ -851,7 +1014,7 @@ function recoverSP(ratio){ratio+=(jobBonus().rest||0)*.01;const old=state.sp;sta
 
 function queueFloorEvent(fromFloor=state.floor){
  if(state.transition)return;
- const ids=Object.keys(floorEvents),id=ids.length===1?ids[0]:ids[rand(ids.length)],result=floorEvents[id].apply();
+ const ids=Object.keys(floorEvents),id=ids.length===1?ids[0]:ids[rand(ids.length)],result=floorEvents[id].apply(fromFloor);
  state.transition={id,floor:state.floor,newRealm:realmIndex(fromFloor)!==realmIndex(state.floor),...result};
 }
 function openStairs() {
@@ -860,7 +1023,8 @@ function openStairs() {
   const last = state.floor === 100;
   $('stairsDepth').textContent = last ? '地下100F' : '地下' + state.floor + 'F → 地下' + (state.floor + 1) + 'F';
   $('stairsTitle').textContent = last ? '冒険を終えますか？' : '次の階へ降りますか？';
-  $('stairsDetail').textContent = last ? 'この階段で100層踏破になります。' : '踊り場で最大HP・SPの20%が回復します。';
+  const next=state.floor+1,plan=landingPlan(next);
+  $('stairsDetail').textContent=last?'この階段で100層踏破になります。':'踊り場で最大HP・SPの'+Math.round(plan.hp*100)+'%'+(plan.mp?'と最大MPの'+Math.round(plan.mp*100)+'%':'')+'が回復します。'+(!state.practice&&[4,7,11].includes(next)&&!(state.supplied||[]).includes(next)?' 補給品も見つかりそうだ。':'');
   $('stairsConfirm').textContent = last ? '100層踏破' : '降りる';
   dialog.showModal();
 }
@@ -876,13 +1040,117 @@ function confirmStairs() {
   descend();
 }
 
-function descend(){if(!state||bossGateLocked()||state.battle||state.dead||state.complete||state.transition||state.loot||state.cells[state.pos]?.type!=='stairs'||!state.cells[state.pos].open)return;if(state.floor===100){state.complete=true;say('原初竜ノヴァを越え、100層踏破！');}else{const from=state.floor;state=makeFloor(from+1,state);queueFloorEvent(from);say('地下'+state.floor+'Fへ。踊り場でHP・SPを回復した。');}targetSpell=null;save();draw();}
+function descend(){if(!state||bossGateLocked()||state.battle||state.dead||state.complete||state.transition||state.loot||state.cells[state.pos]?.type!=='stairs'||!state.cells[state.pos].open)return;if(state.floor===100){state.complete=true;say('原初竜ノヴァを越え、100層踏破！');}else{const from=state.floor;state=makeFloor(from+1,state);queueFloorEvent(from);say('地下'+state.floor+'Fへ。踊り場で回復した。'+(state.transition?.supply?' 補給品を入手。':''));}targetSpell=null;save();draw();}
 function dismissFloorEvent(){if(!state?.transition)return;state.transition=null;$('floorEventDialog').close();save();draw();}
 function drawFloorEvent(){const d=$('floorEventDialog'),event=state.transition;if(!event){if(d.open)d.close();return;}const def=floorEvents[event.id];const realm=realms[realmIndex(event.floor)];
  $('floorEventRealm').classList.toggle('hide',!event.newRealm);
  $('floorEventStairs').classList.toggle('hide',!!event.newRealm);
- $('floorEventTitle').textContent=event.newRealm?realm.name:def.title;$('floorEventBody').textContent=def.body;$('floorEventDepth').textContent='地下'+event.floor+'Fへ';$('floorEventRecovery').textContent='HP ＋'+event.hp+'　SP ＋'+event.sp;$('floorEventSave').textContent=saveFailed?'保存できていません。画面を閉じずに確認してください。':'回復して、新しい階層に到着しました。';if(!d.open)d.showModal();}
+ $('floorEventTitle').textContent=event.newRealm?realm.name:def.title;$('floorEventBody').textContent=def.body;$('floorEventDepth').textContent='地下'+event.floor+'Fへ';$('floorEventRecovery').textContent='HP ＋'+event.hp+'　SP ＋'+event.sp+(event.mp?'　MP ＋'+event.mp:'')+(event.supply?' ／ 補給：ポーション・キュア'+(event.floor===11?'・活力薬・ファイア':''):'');$('floorEventSave').textContent=saveFailed?'保存できていません。画面を閉じずに確認してください。':'回復して、新しい階層に到着しました。';if(!d.open)d.showModal();}
 
+function awardMonsterDrop(e,kind){
+ const drop=eliteGearKeys[e.species];
+ if(drop&&kind==='strong'&&!(state.trophies||[]).includes(e.species)){
+   const d=gearDefs[drop];
+   if(state.equipmentBag.length>=100)return d.name+'を落としたが、装備かばんが満杯。空きを作れば次の討伐で獲得できる。';
+   const item={id:drop,name:d.name,slot:d.slot,stat:d.stat,power:d.base,stars:3};
+   if(d.extras)item.extra={...d.extras};
+   if(d.slot==='weapon')Object.assign(item,{spCost:2,accuracy:98,element:d.element,skill:'smash',bonus:null});
+   state.equipmentBag.push(item);
+   (state.trophies??=[]).push(e.species);
+   return e.name+'から ★3 '+d.name+' を入手！';
+ }
+ if(kind==='rare'){
+   const id=rareScroll(e.species,state);
+   const amount=spells[id].rank<=2?2:1;
+   state.scrolls[id]+=amount;
+   return e.name+'から '+spells[id].name+'の巻物×'+amount+' を入手！';
+ }
+ return '';
+}
+const classicGuide={
+ slime:['洞窟スライム','slime-flat'],pixie:['いたずらピクシー','pixie-flat'],
+ goblin:['いたずらゴブリン','goblin-flat'],goblinScout:['ゴブリン斥候','goblin-scout-flat'],goblinMage:['ゴブリン見習い術師','goblin-mage-flat'],
+ undine:['ウンディーネ','undine-flat','強敵'],salamander:['サラマンダー','salamander-flat','強敵'],
+ dryad:['ドリアード','dryad-flat','強敵'],wisp:['銀のウィスプ','wisp-flat','レア'],
+ slimeKing:['スライムキング','boss-slime-king','ボス'],lamia:['ラーミア','boss-lamia','ボス'],
+ goblinFamily:['ゴブリンファミリー','family-chief','ボス']
+};
+const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind'};
+function rareScroll(species,s){
+ const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
+ return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
+}
+function guideEntryId(e,kind=state?.battle?.kind){
+ if(kind==='floorBoss'&&state.floor===10&&e.species==='goblin')return 'goblinFamily';
+ if(!e.species&&kind==='rare')return 'wisp';
+ return Object.hasOwn(expandedEnemies,e.species)||Object.hasOwn(classicGuide,e.species)?e.species:null;
+}
+const guideBooks=[null,null],guideDirty=[false,false];
+function guideStorageKey(mode){return 'hundred-floor-guide-v1-'+(mode?'practice':'adventure');}
+function readFieldGuide(mode){
+ let raw;try{raw=JSON.parse(localStorage.getItem(guideStorageKey(mode))||'{}');}catch{raw={};}
+ const bounds=Array.isArray(raw)||!raw||typeof raw!=='object'?{}:raw,book=Object.create(null);
+ for(const [id,value] of Object.entries(bounds)){
+   if(!Object.hasOwn(classicGuide,id)&&!Object.hasOwn(expandedEnemies,id))continue;
+   if(!value||!integer(value.low,1,100)||!integer(value.high,value.low,100))continue;
+   book[id]={low:value.low,high:value.high,won:value.won===true,rare:value.rare===true,moves:Array.isArray(value.moves)?[...new Set(value.moves.filter(m=>typeof m==='string'&&m.length>0&&m.length<=32))].slice(0,12):[]};
+ }
+ return book;
+}
+function fieldGuideBook(mode=state?.practice?1:0){return guideBooks[mode]??=(readFieldGuide(mode));}
+function observeMonster(e,kind,label=null,won=false){
+ const id=guideEntryId(e,kind);if(!id||!state)return;
+ const mode=state.practice?1:0,book=fieldGuideBook(mode),f=state.floor;
+ const before=book[id]?JSON.stringify(book[id]):null;
+ const x=book[id]??(book[id]={low:f,high:f,won:false,rare:false,moves:[]});
+ x.low=Math.min(x.low,f);x.high=Math.max(x.high,f);x.won||=won;x.rare||=kind==='rare';
+ if(typeof label==='string'&&label.length>0&&label.length<=32&&!x.moves.includes(label)&&x.moves.length<12)x.moves.push(label);
+ if(before!==JSON.stringify(x))guideDirty[mode]=true;
+}
+function rememberEncounter(enemies){for(const e of enemies)observeMonster(e,state.battle?.kind);}
+function rememberMonsterMove(e,label){observeMonster(e,state.battle?.kind,label);}
+function rememberMonsterDefeat(e,kind){observeMonster(e,kind,null,true);}
+function saveFieldGuide(){
+ if(!state)return;
+ const mode=state.practice?1:0;
+ if(!guideDirty[mode])return;
+ try{
+   const latest=readFieldGuide(mode),book=fieldGuideBook(mode);
+   for(const [id,x] of Object.entries(latest)){
+     if(!book[id])book[id]=x;
+     else{const y=book[id];y.low=Math.min(y.low,x.low);y.high=Math.max(y.high,x.high);y.won||=x.won;y.rare||=x.rare;y.moves=[...new Set([...y.moves,...x.moves])].slice(0,12);}
+   }
+   localStorage.setItem(guideStorageKey(mode),JSON.stringify(book));
+   guideDirty[mode]=false;
+ }catch{/* An unavailable guide store must not prevent saving the adventure. */}
+}
+function drawFieldGuide(){
+ const root=$('fieldGuideContent');root.replaceChildren();
+ if(state?.battle)rememberEncounter(state.battle.enemies);
+ const book=fieldGuideBook(),seen=Object.keys(book).length,total=Object.keys(classicGuide).length+Object.keys(expandedEnemies).length;
+ text(root,'遭遇 '+seen+' / '+total+'種　｜　'+(state.practice?'魔法試験の記録':'通常冒険の記録・新しい冒険にも引き継ぎ'),'p','field-guide-top');
+ if(!seen){text(root,'魔物に出会うと、立ち絵や使った技がここに記録されます。','p','section-sub');return;}
+ for(let band=0;band<realms.length;band++){
+   const ids=band===0?Object.keys(classicGuide):Object.keys(expandedEnemies).filter(id=>expandedEnemies[id].band===band-1);
+   const visible=ids.filter(id=>book[id]);if(!visible.length)continue;
+   const area=text(root,'','details','field-guide-realm');area.open=band===realmIndex(state.floor)||visible.length===seen;
+   text(area,realms[band].name+'　'+visible.length+' / '+ids.length+'種','summary');
+   const grid=text(area,'','div','field-guide-grid');
+   for(const id of visible){
+     const d=expandedEnemies[id],classic=classicGuide[id],x=book[id],card=text(grid,'','article','field-guide-card'),name=d?.name||classic[0];
+     const portrait=document.createElement('img');portrait.src=d?.art||'assets/visual/'+classic[1]+'.webp';portrait.alt=name+'の立ち絵';portrait.loading='lazy';portrait.width=64;portrait.height=64;card.append(portrait);
+     const info=text(card,'','div');
+     text(info,name,'h4');
+     const role=d?({boss:'ボス',elite:'強敵',normal:'通常'}[d.role]):classic[2]||'通常';
+     text(info,(x.low===x.high?x.low:x.low+'〜'+x.high)+'Fで目撃・'+role+(x.won?'・討伐済み':''),'small');
+     if(x.moves.length)text(info,'見た技：'+x.moves.join('・'),'p');
+     if(x.rare&&id!=='wisp')text(info,'輝く個体を目撃','p');
+     if(x.rare)text(info,'レア報酬：'+jobElementLabel(rareSpeciesElement[id]||guideProfileElement[d?.profile]||'light')+'属性の巻物','p');
+     if(eliteGearKeys[id])text(info,'初討伐報酬：★3 '+gearDefs[eliteGearKeys[id]].name,'p');
+   }
+ }
+}
 function gainScroll(id=null,amount=1){if(!id){const rank=Math.min(5,1+Math.floor((state.floor-1)/10)+rand(2)),element=elements[rand(7)][0];id=element+rank;}state.scrolls[id]+=amount;say(spells[id].name+'の巻物を'+amount+'枚入手。');}
 function treasure(kind=rand(4)){
  if(state.loot)return;const loot={scroll:null,gear:null,converted:false,gold:5,materials:2};
@@ -1152,7 +1420,7 @@ function visit(c){const a=stats();if(c.facility){say(facilities[c.facility]+'が
  if(!['stairs','return','merchant'].includes(c.type))c.used=true;}
 // Cleared event tiles become passages; pos is only the selected facility/stair, never a player location.
 function adjacent(i){return state.cells.some((c,j)=>c.open&&(c.type==='empty'||c.used)&&Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)===1);}
-function step(i){if(!state||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];if(!c.open){if(!adjacent(i))return;c.open=true;if(jobBonus().scout)heal(jobBonus().scout);if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say(bossGateLocked()?'ボスを倒すと階段を使える。':'次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}save();draw();if(state.pos!==i)return;
+function step(i){if(!state||state.transition||state.loot||state.battle||state.dead||state.complete||!state.cells[i])return;craftingOpen=false;if(targetSpell){const id=targetSpell;cast(id,i);return;}const c=state.cells[i];let probed=false;if(!c.open){if(!adjacent(i))return;c.open=true;probed=jobProbe(i);if(jobBonus().scout)heal(jobBonus().scout);if(['battle','strong','rare'].includes(c.type)){if(state.float>0){state.float--;say('浮遊で強制戦闘を回避。残り'+state.float+'回。タップで挑戦できます。');}else if(Math.random()<.5){state.pos=i;visit(c);}else say('敵を発見！ タップすると戦闘に挑めます。');}else say(definitions[c.type].name+'を発見。'+(c.type==='empty'?'この周囲の石版を開けられます。':'タップで調べられます。'));}else{state.pos=i;visit(c);if(c.type==='stairs')say(bossGateLocked()?'ボスを倒すと階段を使える。':'次の階へ続く階段がある。');if(c.type==='return')say('帰還地点を選択。1回だけ全回復できます。');if(c.type==='merchant')say('行商人の店を見つけた。');}if(probed)state.msg+='　先読み：近くの石版を見抜いた。';save();draw();if(state.pos!==i)return;
  if(c.type==='merchant')openShop();
  if(c.type==='stairs'&&!bossGateLocked())openStairs();
 }
@@ -1194,12 +1462,13 @@ function drawTree(){
  const top=text(root,'','div','job-toolbar');text(top,'所持経験値 '+state.xp,'strong','job-xp');text(top,'得意：'+jobTrees[state.mainTree].name+'（経験値50%引き）','small');
  const tabs=text(root,'','div','job-tabs');for(const [id,t] of Object.entries(jobTrees)){const b=button(tabs,t.icon+' '+t.name+(state.mainTree===id?' ★':''),()=>{jobDetailOpen=false;selectedJobTree=id;selectedJob=state.jobs[id].at(-1)?.id||jobRows[id][0][0][0];drawTree();},false,id!==selectedJobTree);b.setAttribute('aria-pressed',String(id===selectedJobTree));}
  const path=state.jobs[selectedJobTree],chosen=new Set(path.map(n=>n.id));text(root,'職業をタップして効果を見る。各職★1で次の2択へ。★2・3は後からも強化できます。','p','job-hint');
+ drawJobChoices(root,path);
  const viewport=text(root,'','div','job-viewport');viewport.setAttribute('aria-label','職業ツリー。左右・上下にスクロールできます');const board=text(viewport,'','div','job-board');const stages=jobRows[selectedJobTree],height=Math.max(...stages.map(x=>x.length))*98+36;board.style.height=height+'px';
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 1090 '+height);svg.setAttribute('aria-hidden','true');svg.classList.add('job-lines');board.append(svg);const positions={};stages.forEach((rows,i)=>rows.forEach((row,k)=>{positions[row[0]]={x:15+i*216,y:32+k*98+(height-36-rows.length*98)/2};}));
  for(const rows of stages)for(const row of rows){const j=jobs[row[0]],p=positions[j.id];for(const id of j.next){const q=positions[id],line=document.createElementNS('http://www.w3.org/2000/svg','path');line.setAttribute('d',`M ${p.x+190} ${p.y+42} C ${p.x+204} ${p.y+42},${q.x-20} ${q.y+42},${q.x} ${q.y+42}`);line.setAttribute('class',chosen.has(j.id)&&chosen.has(id)?'learned':'');svg.append(line);}}
  stages.forEach((rows,i)=>{const label=text(board,'第'+(i+1)+'段階','span','job-stage');label.style.left=(15+i*216)+'px';for(const row of rows){const j=jobs[row[0]],p=positions[j.id],n=path.find(n=>n.id===j.id),available=jobAvailable(j.id);const b=button(board,j.name+'\n'+(n?'ランク'+n.rank+'/3':available?'習得可能':'未解放'),()=>{selectedJob=j.id;jobDetailOpen=true;drawTree();});const label=text(b,b.textContent,'span','job-node-label');b.textContent='';b.append(label);jobIcon(b,j.id);b.className='job-node'+(n?' learned':'')+(available?' available':'')+(selectedJob===j.id?' selected':'');b.style.left=p.x+'px';b.style.top=p.y+'px';b.setAttribute('aria-pressed',String(selectedJob===j.id));}});
  viewport.scrollLeft=Math.max(0,((jobs[selectedJob]?.stage||1)-1)*216-110);viewport.scrollTop=Math.max(0,(positions[selectedJob]?.y||0)-60);
- const j=jobs[selectedJob]?.tree===selectedJobTree?jobs[selectedJob]:jobs[stages[0][0][0]],n=path.find(n=>n.id===j.id),rank=n?.rank||0,cost=jobCost(j.id),detail=text(root,'','div','job-detail');const back=button(detail,'ツリーに戻る',()=>{jobDetailOpen=false;drawTree();},false,true);back.className='job-back';const title=text(detail,'','div','job-detail-title');jobIcon(title,j.id);text(title,j.name+'　ランク '+rank+'/3','h3');const copyBox=text(detail,'','div','job-detail-copy');text(copyBox,(rank===3?'習得済み': '次のランク '+(rank+1))+' の累計効果。前職の効果も継続。','small');const descriptions=jobDescription(j,Math.min(3,rank+1)),statCount=Object.keys(jobProfiles[j.profile]).length;text(copyBox,descriptions.slice(0,statCount).join(' ／ '),'p');for(const desc of descriptions.slice(statCount))text(copyBox,desc,'p');const available=jobAvailable(j.id);const reason=rank===3?'この職業は完成':!available?(path.length>=j.stage&&!n?'別のルートを選択済み':'前の職業を★1にして、このルートから進もう'):state.xp<cost?'経験値が'+(cost-state.xp)+'不足':'習得後の経験値 '+(state.xp-cost);text(detail,reason,'p','job-cost');if(available&&rank===0&&j.stage>1)text(copyBox,'この職業を選ぶと、同じ段階のもう一方は選べません。','small');button(detail,rank===3?'習得済み':'経験値 '+cost+' で'+(rank?'ランクアップ':'習得'),()=>buyJob(j.id),!available||state.xp<cost||!!state.battle||state.dead||state.complete);
+ const j=jobs[selectedJob]?.tree===selectedJobTree?jobs[selectedJob]:jobs[stages[0][0][0]],n=path.find(n=>n.id===j.id),rank=n?.rank||0,cost=jobCost(j.id),detail=text(root,'','div','job-detail');const back=button(detail,'ツリーに戻る',()=>{jobDetailOpen=false;drawTree();},false,true);back.className='job-back';const title=text(detail,'','div','job-detail-title');jobIcon(title,j.id);text(title,j.name+'　ランク '+rank+'/3','h3');const copyBox=text(detail,'','div','job-detail-copy');text(copyBox,(rank===3?'習得済み': '次のランク '+(rank+1))+' の累計効果。前職の効果も継続。','small');const tech=jobTechniques[j.id];if(tech){const badge=text(copyBox,'','div','job-technique');text(badge,'固有技：'+tech[0],'strong');text(badge,tech[1],'p');const current=rank?'現在：'+tech[2](rank):'';if(current)text(badge,current,'p');if(rank<3)text(badge,(rank?'次の強化：':'習得：')+tech[2](rank+1),'p');}const descriptions=jobDescription(j,Math.min(3,rank+1)),statCount=Object.keys(jobProfiles[j.profile]).length;text(copyBox,descriptions.slice(0,statCount).join(' ／ '),'p');for(const desc of descriptions.slice(statCount))text(copyBox,desc,'p');const available=jobAvailable(j.id);const reason=rank===3?'この職業は完成':!available?(path.length>=j.stage&&!n?'別のルートを選択済み':'前の職業を★1にして、このルートから進もう'):state.xp<cost?'経験値が'+(cost-state.xp)+'不足':'習得後の経験値 '+(state.xp-cost);text(detail,reason,'p','job-cost');if(available&&rank===0&&j.stage>1)text(copyBox,'この職業を選ぶと、同じ段階のもう一方は選べません。','small');button(detail,rank===3?'習得済み':'経験値 '+cost+' で'+(rank?'ランクアップ':'習得'),()=>buyJob(j.id),!available||state.xp<cost||!!state.battle||state.dead||state.complete);
  $('treeMessage').textContent=saveFailed?'保存できていません。画面を閉じないでください。':'';
 }
 
@@ -1258,6 +1527,10 @@ function drawMap(){const root=$('map');root.replaceChildren();$('message').textC
 }
 function drawCrafting(root,type){text(root,facilities[type],'h3');if(type==='forge'){for(const [slot,label] of [['weapon','武器'],['body','身体']]){text(root,label+'：'+(state.gear[slot]?state.gear[slot].name+' ＋'+state.gear[slot].power:'なし'),'p');button(root,label+'作成（鉱石3）',()=>craft(slot==='body'?'armor':slot),state.ore<3||state.equipmentBag.length>=100);button(root,label+'強化（鉱石2）',()=>craft(slot==='body'?'armorUp':slot+'Up'),state.ore<2||!state.gear[slot]);}}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
 function chooseAttack(type){
+ if(type==='attack'&&state.battle?.status==='active'){
+   const live=aliveEnemies();
+   if(live.length===1)return resolveTurn({type,target:state.battle.enemies.indexOf(live[0])});
+ }
  selectedSpell=type;
  draw();
  $('combatants').scrollIntoView?.({block:'nearest'});
@@ -1303,19 +1576,26 @@ function drawSpellVisual(){
 
 function drawImpacts(cards){
  const hits=pendingImpacts;pendingImpacts=[];const hud=$('heroEffects');hud.classList.remove('hero-hit');for(const old of [...(hud.querySelectorAll?.('.hero-damage')||[])])old.remove();
- hits.forEach((hit,i)=>{const delay=i*110;if(hit.target==='hero'){hud.classList.add('hero-hit');const n=text(hud,hit.amount?'−'+hit.amount:'BLOCK','span','hero-damage');n.setAttribute('aria-hidden','true');n.style.animationDelay=delay+'ms';return;}
+ hits.forEach((hit,i)=>{const delay=i*110;if(hit.target==='hero'){hud.classList.add('hero-hit');const label=hit.style==='reflected'?'反射 ':hit.style==='riposte'?'反撃 ':'';const n=text(hud,label+(hit.amount?'−'+hit.amount:'BLOCK'),'span','hero-damage'+(label?' hero-reaction':''));n.setAttribute('aria-hidden','true');n.style.animationDelay=delay+'ms';return;}
  const card=cards.children[hit.target];if(!card)return;card.classList.add('hit-target');const layer=text(card,'','div','attack-fx fx-'+hit.style);layer.setAttribute('aria-hidden','true');layer.style.animationDelay=delay+'ms';if(hit.element)layer.classList.add('fx-spell-'+hit.element);
  if(hit.style==='attack'||hit.style==='smash'){text(layer,'','span','attack-slash');if(hit.style==='smash')text(layer,'','span','attack-slash slash-cross');}
  text(layer,'','span','impact-ring');for(let n=0;n<6;n++){const spark=text(layer,'','span','impact-spark');spark.style.setProperty?.('--angle',n*60+'deg');}
- const value=text(layer,String(hit.amount),'span','damage-number');value.setAttribute('aria-hidden','true');
+ const value=text(layer,(hit.style==='barrier-reflect'?'反射 ':'')+hit.amount,'span','damage-number');value.setAttribute('aria-hidden','true');
  });
 }
 
+function battleCaptionText(b){
+ const lastTurn=b.log.findLastIndex(line=>line.startsWith('── ターン'));
+ const thisTurn=lastTurn>=0?b.log.slice(lastTurn+1):[];
+ const reactions=thisTurn.filter(line=>/^(反射|反撃)で/.test(line));
+ const final=b.log.slice(-2);
+ return [...new Set([...reactions,...final])].join('　');
+}
 function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief',goblinScout:'family-scout',goblinMage:'family-mage'};
- const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;card.append(image);
+ const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;card.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
    const selection=selectedSpell;
    const blocked=spells[selection]?canCast(selection,index):'';
@@ -1338,14 +1618,14 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:
    living.some(e=>e.species==='lamia'&&e.effects.exposed)?'魔光を放った直後だ。今が攻め時！':
    b.turn%3===0&&living.some(e=>e.species==='lamia')?'ラーミアが魔光をためている！':'';
 
- $('battleCaption').textContent=(targeting?targetName+'：敵イラストをタップ':b.log.slice(-2).join('　'))+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}const commands=$('commands');commands.replaceChildren();const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(targeting){
+ $('battleCaption').textContent=(targeting?targetName+'：敵イラストをタップ':battleCaptionText(b))+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(targeting){
  button(commands,'対象選択をやめる',()=>{selectedSpell=null;draw();},false,true);
-}else if(b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost);button(commands,'ガード',()=>resolveTurn({type:'guard'}));button(commands,'スキル',()=>{skillsOpen=!skillsOpen;selectedSpell=null;draw();});button(commands,'逃げる',()=>resolveTurn({type:'flee'}));if(skillsOpen){panelHeading(detail,'スキルと巻物',()=>{skillsOpen=false;selectedSpell=null;draw();});text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4);if(state.potions)button(detail,'ポーション（HP40回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);drawSpellList(detail);}}else {
+}else if(b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost);button(commands,'ガード',()=>resolveTurn({type:'guard'}));button(commands,'スキル',()=>{skillsOpen=!skillsOpen;selectedSpell=null;draw();});if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));if(skillsOpen){panelHeading(detail,'スキルと巻物',()=>{skillsOpen=false;selectedSpell=null;draw();});text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4);if(state.potions)button(detail,'ポーション（HP40回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);drawSpellList(detail);}}else {
   const label=state.dead?'基地へ戻る':b.kind==='chestGoblin'&&b.status==='won'?'宝箱を開ける':'探索へ戻る';
   button($('battleActions'),label,leaveBattle);
 }$('battleLog').replaceChildren();b.log.forEach(line=>text($('battleLog'),line));$('battleLog').scrollTop=$('battleLog').scrollHeight;drawImpacts(cards);}
 
-function closeOverlays(except=null){for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel'])if(id!==except)$(id).classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');}
+function closeOverlays(except=null){for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel'])if(id!==except)$(id).classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');}
 function toggleOverlay(id){const opening=$(id).classList.contains('hide');closeOverlays(id);$(id).classList.toggle('hide',!opening);if(id==='tree'){$('toggleTree').setAttribute('aria-expanded',String(opening));if(opening)drawTree();}}
 function panelHeading(root,title,close){const head=text(root,'','div','overlay-heading');text(head,title,'h2');const b=button(head,'×',close);b.className='close-panel';b.setAttribute('aria-label',title+'を閉じる');}
 function updateRealmTheme(){
@@ -1364,8 +1644,8 @@ function updateRealmTheme(){
 }
 
 function updateVisualHud(){const a=stats();$('hpLabel').textContent='HP '+state.hp+' / '+a.hp;$('mpLabel').textContent='MP '+state.mp+' / '+a.mp;$('spLabel').textContent='SP '+state.sp+' / '+a.sp;updateRealmTheme();$('statusChips').replaceChildren();if(state.shield)text($('statusChips'),'盾 '+state.shield,'span');if(state.phoenix)text($('statusChips'),'不死鳥の加護','span');if(state.float)text($('statusChips'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('statusChips'),effectNames[id]+' '+e.remaining,'span');const ally=activeAlly();$('supportBadge').textContent=ally?'♧ '+ally.name:'ひとり旅';drawEquipment();const bag=$('bagScrolls');bag.replaceChildren();for(const [id,n] of Object.entries(state.scrolls))if(n){const row=text(bag,spells[id].name+'　×'+n,'div','bag-scroll');scrollArt(row,id);}}
-$('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>toggleOverlay('bagPanel'));$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>toggleOverlay('logPanel'));$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
-for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel']){const root=$(id);const button=root.querySelector('[data-close]');if(button)button.addEventListener('click',()=>{root.classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');});}
+$('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>toggleOverlay('bagPanel'));$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>toggleOverlay('logPanel'));$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
+for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel']){const root=$(id);const button=root.querySelector('[data-close]');if(button)button.addEventListener('click',()=>{root.classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');});}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('shopDialog').open&&!$('stairsDialog').open&&!$('chestGoblinDialog').open){closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
 $('floorEventContinue').addEventListener('click',dismissFloorEvent);$('floorEventDialog').addEventListener('cancel',e=>{e.preventDefault();dismissFloorEvent();});
 $('chestGoblinBuy').addEventListener('click',()=>chooseChestGoblin('buy'));

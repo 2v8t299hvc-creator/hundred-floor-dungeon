@@ -40,7 +40,7 @@ test('stairs ask before descending, heal once, and persist the landing event',()
   assert.equal(g.state.floor,2);
   assert.equal(g.state.hp,70);
   assert.equal(g.state.sp,8);
-  assert.equal(g.state.mp,7);
+  assert.equal(g.state.mp,11);
   assert.equal(g.state.transition.id,'landingRest');
   assert.equal(g.state.transition.hp,20);
   const before=JSON.stringify(g.state);
@@ -127,7 +127,7 @@ test('merchant tiles open a six-item shop, with visible rolls and persistent sol
   assert.equal(g.buyShopOffer(2),true);
   assert.equal(JSON.stringify(g.state.equipmentBag.at(-1)),showpiece);
   assert.equal(g.buyShopOffer(4),true);
-  assert.equal(g.state.potions,1);
+  assert.equal(g.state.potions,2);
   assert.equal(g.buyShopOffer(5),true);
   assert.equal(g.state.tonics,1);
   assert.equal(g.state.gold,oldGold-[0,2,4,5].reduce((sum,j)=>sum+g.shopPrice(stock[j]),0));
