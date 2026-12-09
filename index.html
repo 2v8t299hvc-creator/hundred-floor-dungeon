@@ -104,6 +104,7 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .shop-art > img,.shop-art .scroll-art {width:calc(var(--item-icon-size) - 6px);height:calc(var(--item-icon-size) - 6px);object-fit:contain}
 .shop-art .scroll-art {position:relative;inset:auto;transform:none}
 #shopDialog .shop-description,#shopDialog .shop-note {font-size:11px;line-height:1.45;margin:0}
+.arena-prep{flex-basis:100%;padding:8px 10px;border:1px solid #c69d5970;border-radius:10px;background:#183531c7;color:var(--cream)}.arena-prep summary{cursor:pointer;padding:8px 0;font-weight:700}.arena-prep p{font-size:13px;margin:4px 0 7px;line-height:1.5}.arena-prep button{min-height:42px}
 .rally-action small{display:block;font-size:11px;line-height:1.25;margin-top:3px}
 .shop-note {color:#655332}
 .shop-order {margin:10px 0 5px;padding:10px 12px;border:1px solid #c69d59;border-radius:11px;background:#163832}
@@ -1325,6 +1326,7 @@ function saveFieldGuide(){
 }
 function validExpedition(s){
  if(s.crossroads!==undefined&&(!s.crossroads||typeof s.crossroads!=='object'||Array.isArray(s.crossroads)||Object.entries(s.crossroads).some(([f,i])=>!Object.hasOwn(crossroadData,f)||!integer(i,0,1))))return false;
+ if(s.arenaSupply!==undefined&&(!Array.isArray(s.arenaSupply)||s.arenaSupply.length>9||new Set(s.arenaSupply).size!==s.arenaSupply.length||s.arenaSupply.some(f=>!integer(f,20,100)||f%10!==0)))return false;
  if(s.defeatedBosses!==undefined&&(!s.defeatedBosses||typeof s.defeatedBosses!=='object'||Array.isArray(s.defeatedBosses)||Object.entries(s.defeatedBosses).some(([f,n])=>!integer(+f,10,100)||+f%10!==0||!(+f===10?bossNames.includes(n):n===bossLabel(+f,3)))))return false;
  const cells=s.cells.filter(c=>c.type==='crossroad');
  if(cells.length>1||(cells.length===1&&(!Object.hasOwn(crossroadData,s.floor)||!cells[0].known||cells[0].used!==Object.hasOwn(s.crossroads||{},s.floor))))return false;
@@ -1998,6 +2000,53 @@ function drawSpellList(root){
    targets.scrollIntoView?.({block:'nearest'});
  }
 }
+const bossPlans={
+ 20:['碧晶の甲殻には、無属性の武器より属性武器や巻物が通る。','大槌はガード。次の「甲殻のひび」で攻め返せる。'],
+ 30:['「高く舞い上がる」ターンは、攻撃や回復に使える。','続く急降下をガードすると、次の着地で攻めやすくなる。'],
+ 40:['大樹が再生を始めたら、炎属性の巻物か武器で止められる。','炎がなくても、そのターンに最大HPの12%ぶんを一撃で削れば止まる。'],
+ 50:['月蝕の薄幕には武器攻撃、日蝕の薄幕には攻撃巻物。交互に使えるよう両方持っていこう。','光をためたら魔法の大技。無理に攻めずガード。魔防の高い装備も役に立つ。'],
+ 60:['反射の予兆が出たターンは、攻撃の代わりに回復やガード。'],
+ 70:['封印の予兆に合わせてガードすると、弱体化とMP減少を防げる。'],
+ 80:['炉心が燃えたら水属性の巻物か武器で威力を落とせる。','大きな一撃（最大HPの12%以上）でも崩せる。無理ならガード。'],
+ 90:['追い風のターンに盾か回復。次の連撃はガードで受ける。','「嵐の目」のターンに大きな一撃を合わせよう。'],
+ 100:['鱗には属性攻撃。星火の咆哮はガードで耐える。','再生は光属性の武器か、最大HPの12%以上を削る一撃で止める。']
+};
+const arenaPotionPrice=20;
+function arenaDepot(){
+ const s=state;
+ if(!s||s.battle||s.dead||s.complete||s.transition||s.loot||targetSpell||!bossPlans[s.floor])return null;
+ const cell=s.cells[s.pos],arena=s.cells[bossArenaAnchor];
+ return cell?.open&&cell.type==='return'&&arena?.type==='bossArena'&&!arena.used?arena:null;
+}
+function arenaPotionBlock(){
+ if(state.arenaSupply?.includes(state.floor))return 'この階では補給済み';
+ if(state.potions>1)return '手持ち1個以下で購入可';
+ if(state.gold<arenaPotionPrice)return '金貨不足';
+ return '';
+}
+function buyArenaPotions(){
+ if(!arenaDepot()||arenaPotionBlock())return false;
+ state.gold-=arenaPotionPrice;state.potions+=2;
+ (state.arenaSupply??=[]).push(state.floor);
+ say('予備のポーション2個を'+arenaPotionPrice+'Gで補給した。');
+ save();draw();
+ return true;
+}
+function drawArenaDepot(actions){
+ const arena=arenaDepot();if(!arena)return;
+ const panel=text(actions,'','section','arena-prep');
+ const guide=text(panel,'','details');
+ text(guide,bossLabel(state.floor,arena.encounter)+'：戦いのヒント','summary');
+ for(const advice of bossPlans[state.floor])text(guide,advice,'p');
+ if(state.floor===50){
+   const ready=[...jobOffensiveSpells].filter(id=>id!=='light5'&&state.levels[spells[id].element]>=spells[id].rank&&state.scrolls[id]>0);
+   text(guide,ready.length?'準備できている攻撃巻物：'+ready.map(id=>spells[id].name+'×'+state.scrolls[id]).join('、'):'今の属性Lv.で使える攻撃巻物がない。持ち物や成長を確認しよう。','p');
+ }
+ const block=arenaPotionBlock(),label='予備ポーション×2（'+arenaPotionPrice+'G）';
+ const b=button(panel,label,buyArenaPotions,!!block,true);
+ b.setAttribute('aria-label',label+(block?'：'+block:''));
+ text(panel,'手持ち'+state.potions+'個'+(block?' ／ '+block:' ／ この階で1回まで'),'p');
+}
 function drawMap(){const root=$('map');root.replaceChildren();$('message').textContent=state.msg;$('progress').textContent='開放 '+state.cells.filter(c=>c.open).length+'/30';const arena=state.cells[bossArenaAnchor]?.type==='bossArena';
  root.classList.toggle('boss-board',arena);
  state.cells.forEach((c,i)=>{
@@ -2021,7 +2070,7 @@ function drawMap(){const root=$('map');root.replaceChildren();$('message').textC
      camp.setAttribute('aria-label',camp.textContent+(blocked?'：'+blocked:''));
    }
  }
- const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
+ const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);drawArenaDepot(actions);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
  const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot);}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{craftingOpen=!craftingOpen;draw();});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;draw();});drawCrafting(craftRoot,c.facility);}}
 }
 function drawCrafting(root,type){text(root,facilities[type],'h3');if(type==='forge'){for(const [slot,label] of [['weapon','武器'],['body','身体']]){text(root,label+'：'+(state.gear[slot]?state.gear[slot].name+' ＋'+state.gear[slot].power:'なし'),'p');button(root,label+'作成（鉱石3）',()=>craft(slot==='body'?'armor':slot),state.ore<3||state.equipmentBag.length>=100);button(root,label+'強化（鉱石2）',()=>craft(slot==='body'?'armorUp':slot+'Up'),state.ore<2||!state.gear[slot]);}drawAttunement(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
