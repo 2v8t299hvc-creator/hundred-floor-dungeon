@@ -383,7 +383,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
     ['voidLynx','obsidianTortoise','shadowJackal','abyssCerberus','originDragon']
   ];
   assert.equal(g.expandedRealms.length,9);
-  assert.equal(Object.keys(g.expandedEnemies).length,45);
+  assert.equal(Object.keys(g.expandedEnemies).length,47);
   for(const ids of expected)for(const id of ids){
     const enemy=g.expandedEnemies[id];
     assert.ok(enemy,id);
@@ -411,7 +411,8 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
       g.startBattle(kind);
       assert.ok(s.battle.enemies.length>=1&&s.battle.enemies.length<=3);
       for(const e of s.battle.enemies){
-        const allowed=kind==='strong'?[roster[3]]:roster.slice(0,3);
+        const extra={11:'quartzPangolin',51:'reefMantis'}[1+10*Math.floor((floor-1)/10)];
+        const allowed=kind==='strong'?[roster[3]]:[...roster.slice(0,3),...(extra?[extra]:[])];
         assert.ok(allowed.includes(e.species),floor+' '+kind+' '+e.species);
         assert.equal(e.boss,false);
         assert.ok(Number.isFinite(e.maxHp)&&e.maxHp>0);
@@ -426,7 +427,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
   const checked=new Set();
   for(let floor=11;floor<=100;floor++){
     for(const kind of floor%10===0?['floorBoss']:['battle','strong','rare']){
-      for(const roll of [0,.4,.82]){
+      for(const roll of [0,.4,.68,.90]){
         math.random=()=>roll;
         const s=setup(floor);
         if(kind==='floorBoss')g.step(6);else g.startBattle(kind);
@@ -434,13 +435,19 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
         for(const [i,e] of s.battle.enemies.entries()){
           const art=g.expandedEnemies[e.species]?.art;
           assert.ok(art,e.species);
-          assert.ok(elements.get('combatants').children[i].children.some(n=>n.src===art),e.species);
+          const card=elements.get('combatants').children[i];
+          const frame=card.children.find(n=>n.className==='boss-art-frame');
+          if(e.species==='eclipseUnicorn'&&e.boss&&s.battle.enemies.length===1){
+            assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/eclipseUnicorn-wide.webp'),e.species);
+          }else{
+            assert.ok(card.children.some(n=>n.src===art),e.species);
+          }
           checked.add(e.species);
         }
       }
     }
   }
-  assert.equal(checked.size,45);
+  assert.equal(checked.size,47);
   if(process.env.RPG_ART_PENDING!=='1'){
     for(const id of checked){
       const source=g.expandedEnemies[id].art;

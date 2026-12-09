@@ -43,7 +43,7 @@ test('elite trophies are unique to a run, equip, survive reload, and are never s
 });
 test('rare enemies drop a matching scroll and full inventory does not permanently forfeit elite gear',()=>{
  const {g,math}=game();g.startNew(true,51);
- math.random=()=>.99;g.startBattle('rare');const e=g.state.battle.enemies[0], id=g.rareScroll(e.species,g.state),old=g.state.scrolls[id];
+ math.random=()=>.60;g.startBattle('rare');const e=g.state.battle.enemies[0], id=g.rareScroll(e.species,g.state),old=g.state.scrolls[id];
  assert.equal(e.species,'mirrorKoi');assert.match(id,/^water/);win(g);assert.ok(g.state.scrolls[id]>old);assert.ok(g.fieldGuideBook().mirrorKoi.rare);
  g.leaveBattle();g.state.equipmentBag=Array.from({length:100},()=>g.makeGear('sword'));g.startBattle('strong');win(g);
  assert.equal(g.state.trophies,undefined);g.leaveBattle();g.state.equipmentBag.pop();g.startBattle('strong');win(g);assert.ok(g.state.trophies.includes('tideCroc'));

@@ -29,9 +29,9 @@ test('all nine elite species cue on turn one and crystal armor affects real dama
 test('shell crab screens Koi but not area magic; otter drains stamina unless guarded',()=>{
  const {g,math}=game();
  const pair=(dice)=>{math.random=()=>.2;g.state=g.makeFloor(51,g.fresh(true));arm(g);math.random=()=>dice.shift()??.2;g.startBattle('battle');};
- pair([.8,.4,.8]);assert.equal(g.state.battle.enemies.map(e=>e.species).join(','),'shellCrab,mirrorKoi');
+ pair([.8,.4,.55]);assert.equal(g.state.battle.enemies.map(e=>e.species).join(','),'shellCrab,mirrorKoi');
  g.resolveTurn({type:'attack',target:1});assert.ok(g.state.battle.log.some(line=>line.includes('をかばった')));
- pair([.8,.4,.8]);g.cast('water5');assert.ok(!g.state.battle.log.some(line=>line.includes('をかばった')));
+ pair([.8,.4,.55]);g.cast('water5');assert.ok(!g.state.battle.log.some(line=>line.includes('をかばった')));
  const otter=guard=>{pair([.8,0,.4]);g.state.battle.turn=2;g.state.battle.enemies.forEach(e=>e.attack=e.magic=1);g.resolveTurn(guard?{type:'guard'}:{type:'attack',target:1});return g.state.battle.log.some(l=>l.includes('SPが5減少'));};
  assert.equal(otter(false),true);assert.equal(otter(true),false);
 });

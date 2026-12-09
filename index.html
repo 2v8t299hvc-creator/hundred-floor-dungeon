@@ -251,6 +251,110 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .quick-casts{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.quick-casts .action{font-size:.76rem;min-height:44px;padding:5px 8px;flex:1 1 0;max-width:220px;line-height:1.2;white-space:normal}.quick-casts .action small{display:block;font-size:.64rem;margin-top:3px}.quick-casts .action[disabled]{filter:none;opacity:.7}.quick-assign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 12px}.quick-assign label{font-size:.78rem}.quick-assign select{font:inherit;width:100%;min-height:44px;padding:6px 3px;border-radius:8px;border:1px solid #89b29e;background:#133e42;color:#fff3cd}.item-depth{color:#ffe4a1}.camp-action:not([disabled]){border-color:#e4cf92;color:#fff0c5}
 
 .attune-panel{margin:10px 0 5px;border:1px solid #90aca283;border-radius:8px;padding:8px}.attune-panel summary{cursor:pointer;color:#ffe2a2;min-height:33px;display:list-item}.attune-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.attune-grid .action{min-height:44px;font-size:.82rem}.attune-grid .action[disabled]{filter:none;opacity:.66}.attune-note{font-size:.76rem;color:#e0eddb}
+
+/* A panoramic solo boss fills the stage without taking over the nameplate or controls. */
+.enemy-stage[data-enemy-count="1"] .enemy-figure.boss-panorama{width:100%;max-width:800px}
+.boss-panorama .boss-art-frame{width:100%;position:relative}
+.boss-panorama .boss-art-frame .enemy-art{display:block;width:100%;height:auto!important;aspect-ratio:2;max-height:min(45dvh,380px);object-fit:contain;object-position:center}
+.boss-panorama .boss-art-frame .enemy-target{inset:0;min-height:44px}
+.boss-panorama .enemy-nameplate{margin-top:4px}
+@media(max-height:460px) and (orientation:landscape){
+  .boss-panorama .boss-art-frame .enemy-art{max-height:min(48dvh,170px)}
+}
+
+/* Short screens must scroll in document order rather than letting commands,
+   art and the adventure menu compete for a fixed-height grid cell. */
+@media(max-width:600px), (max-width:1024px) and (max-height:520px) {
+  main {
+    --safe-x:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
+    --safe-y-top:max(8px,env(safe-area-inset-top));
+    --safe-y-bottom:max(8px,env(safe-area-inset-bottom));
+    overflow:clip;
+    padding:env(safe-area-inset-top) var(--safe-x) var(--safe-y-bottom)!important;
+  }
+  .game-header {min-height:54px;height:auto;padding-block:6px;flex-wrap:wrap;column-gap:8px;row-gap:4px}
+  .game-header #helpButton,.close-panel {min-width:44px;min-height:44px}
+  .game-header .wordmark {min-width:0}
+  .floor-ribbon {white-space:nowrap}
+  body.in-game #game, body.in-game:not(.in-battle) #game {
+    display:flex;height:auto;min-height:0;
+    align-items:center;gap:0;grid-template:none;
+  }
+  body.in-game .hero-hud,body.in-game:not(.in-battle) .hero-hud {
+    position:relative;inset:auto;width:min(560px,100%);
+    display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;
+  }
+  body.in-game .hero-body {flex:1;min-width:0;width:auto}
+  .hud-gauges {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .gauge label {white-space:normal;overflow-wrap:anywhere}
+  .realm-heading,body.in-game:not(.in-battle) .realm-heading {
+    width:min(560px,100%);flex-direction:row;padding:6px 0;
+  }
+  .realm-line {flex:1 1 32px;max-width:50px;min-width:6px}
+  body.in-game:not(.in-battle) .exploration-stage,
+  body.in-game .battle-stage {
+    width:min(730px,100%);height:auto;min-height:0;flex:none;align-self:auto;
+  }
+  body.in-game:not(.in-battle) .exploration-stage {max-width:540px}
+  .enemy-stage {flex:none;min-height:0;align-items:flex-end;gap:8px;padding-top:4px}
+  .enemy-figure,.enemy-stage[data-enemy-count="3"] .enemy-figure {min-width:0}
+  .enemy-nameplate strong {white-space:normal;overflow-wrap:anywhere}
+  .enemy-target {min-height:44px}
+  .battle-caption {flex:none;overflow-wrap:anywhere}
+  .command-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .command-grid .action {min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  .command-grid .action:only-child {grid-column:1/-1}
+  .quick-casts {width:100%;flex-wrap:wrap}
+  .quick-casts .action {min-width:min(104px,100%);margin:0}
+  body.in-game .game-nav,body.in-game:not(.in-battle) .game-nav {
+    width:min(530px,100%);height:auto;min-height:50px;margin-top:10px;align-self:center;
+  }
+  .nav-item {min-width:0;min-height:44px;padding-inline:2px}
+  .world-actions,body.in-game:not(.in-battle) .world-actions {
+    position:static;width:100%;flex-flow:row wrap;
+  }
+  body.in-game:not(.in-battle) .world-actions .action {width:auto}
+  .world-actions .action,.overlay-panel .action,dialog .action,.shop-buy,.shop-order button {min-height:44px}
+  .event-banner,body.in-game:not(.in-battle) .event-banner {
+    position:static;width:100%;max-height:none;overflow-wrap:anywhere;
+  }
+  .overlay-panel,#tree.overlay-panel {
+    top:var(--safe-y-top);bottom:var(--safe-y-bottom);width:min(620px,calc(100% - 2 * var(--safe-x)));
+    padding:12px;overflow:auto;scroll-padding-block:12px;animation:none;
+  }
+  #tree.overlay-panel {width:min(920px,calc(100% - 2 * var(--safe-x)));overflow:hidden}
+  .overlay-panel>.actions {position:static}
+  .job-detail,.job-detail-mode .job-detail {overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px}
+  .job-detail-mode .job-choices {display:none}
+  .job-back {flex:none;min-height:44px}
+  #shopStatus {position:static}
+  dialog {
+    max-width:calc(100% - 2 * var(--safe-x))!important;
+    max-height:calc(100dvh - var(--safe-y-top) - var(--safe-y-bottom))!important;
+    overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px;
+  }
+  dialog:modal {inset:var(--safe-y-top) var(--safe-x) var(--safe-y-bottom)}
+}
+@media(max-width:440px) {
+  .command-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .command-grid .action {min-height:52px}
+}
+@media(min-width:601px) and (max-width:1024px) and (max-height:520px) {
+  body.in-game #game,body.in-game:not(.in-battle) #game {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,auto);
+    grid-template-rows:auto auto auto;gap:8px 12px;max-width:880px;margin-inline:auto;
+    align-items:center;justify-items:center;
+  }
+  body.in-game .hero-hud,body.in-game:not(.in-battle) .hero-hud {grid-column:1;grid-row:1}
+  body.in-game .hero-hud .support-badge {
+    flex:0 1 auto;width:auto;max-width:min(32%,130px);
+    padding:4px 0 4px 6px;border-width:0 0 0 1px;overflow-wrap:anywhere;
+  }
+  .realm-heading,body.in-game:not(.in-battle) .realm-heading {grid-column:2;grid-row:1}
+  body.in-game .battle-stage,body.in-game:not(.in-battle) .exploration-stage {grid-column:1/-1;grid-row:2}
+  body.in-game .game-nav,body.in-game:not(.in-battle) .game-nav {grid-column:1/-1;grid-row:3}
+  body.in-game:not(.in-battle) .board-frame {max-width:420px}
+}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -438,13 +542,18 @@ const expandedRows=[
   ['originDragon','原初竜ノヴァ','origin','原初の星火']
  ]
 ];
-const expandedRealms=expandedRows.map(rows=>({normal:rows.slice(0,3).map(r=>r[0]),elite:rows[3][0],boss:rows[4][0]}));
-const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>rows.map(([species,name,profile,move],i)=>[species,{
- species,name,profile,move,band,role:i<3?'normal':i===3?'elite':'boss',male:true,art:'assets/visual/expanded/'+species+'.webp'
+// Additional encounters only extend normal pools; the authored elite and boss slots stay unchanged.
+const expandedExtras={
+ 0:[['quartzPangolin','晶巻きパンゴリン','rollguard','鉱鱗の構え']],
+ 4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']]
+};
+const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),...(expandedExtras[band]??[])].map(r=>r[0]),elite:rows[3][0],boss:rows[4][0]}));
+const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
+ species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
 const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm']);
 const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse']);
-const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge']);
+const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard']);
 function expandedEnemyType(floor,kind){
  const realm=expandedRealms[realmIndex(floor)-1];
  if(!realm)return null;
@@ -1021,6 +1130,16 @@ function expandedIntent(e,b=state?.battle){
  if(!expandedEnemies[e.species]||!b)return null;
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
+ const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='rollguard'){
+  if(turn%4===signatureTurn)return cue('rollguard','武器ダメージを軽減する。今は巻物・回復・ガードが有効。');
+  if(turn%4===(signatureTurn+1)%4)return cue('unroll','殻がほどけた。いまは与ダメージ30%増。','鱗のすき間');
+  return null;
+ }
+ if(p==='punchcoil'){
+  if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
+  return null;
+ }
  if(p==='bulwark'){
   if(turn%3===1)return cue('carapace','無属性を軽減。巻物・属性武器は通る。','碧晶の甲殻');
   if(turn%3===2)return cue('hammer','重い一撃。ガードで受ける。');
@@ -1082,7 +1201,7 @@ function expandedCounter(e,amount,element){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  const weapon=activeImpact==='attack'||activeImpact==='smash';
  const spell=activeImpact.startsWith('spell-');
- if((code==='roots'&&(element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
+ if((code==='punchcoil'&&(weapon||spell)&&amount>=e.maxHp*.08)||(code==='roots'&&(element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
    if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！');
    e.interruptTurn=b.turn;
  }
@@ -1102,6 +1221,8 @@ function expandedCounter(e,amount,element){
  if(code==='eliteWard'&&spell)mult*=.55;
  if(element==='fire'&&['eliteForge','eliteBite'].includes(code))mult*=.48;
  if(code==='brace')mult=.69;
+ if(code==='rollguard'&&weapon)mult*=.55;
+ if(code==='unroll')mult*=1.30;
  if((code==='ward'&&element)||(code==='moonShield'&&spell)||(code==='solarShield'&&weapon))mult=.6;
  if(code==='opening'||code==='eye'||(code==='landing'&&e.landingTurn===b.turn))mult=1.35;
  if(intent&&mult<1&&code!=='duoCover')log(e.name+'が'+intent.label+'でダメージを軽減！');
@@ -1118,7 +1239,7 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1127,7 +1248,9 @@ function expandedAction(e,guard){
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
  const mend=(ratio,cap=9999)=>{const n=Math.min(cap,e.maxHp-e.hp,Math.ceil(e.maxHp*ratio));if(n>0){e.hp+=n;log(e.name+'のHPが'+n+'回復。');}};
  const drain=(key,n)=>{const taken=Math.min(n,state[key]);state[key]-=taken;if(taken>0)log(key.toUpperCase()+'が'+taken+'減少。');};
- if(['loft','tailwind','duoCover','eliteHowl'].includes(code))return;
+ if(['loft','tailwind','duoCover','eliteHowl','rollguard'].includes(code))return;
+ if(code==='unroll'){hit(false,.78);return;}
+ if(code==='punchcoil'){hit(false,interrupted?.60:1.32);return;}
  if(code==='eliteRoots'){if(!interrupted)mend(.17);return;}
  if(code==='eliteForge'){hit(true,interrupted?.55:1.48);return;}
  if(code==='eliteDive'||code==='eliteBite'){hit(false,code==='eliteDive'?1.38:1.46);if(guard)e.landingTurn=b.turn+1;return;}
@@ -1293,7 +1416,7 @@ const classicGuide={
  slimeKing:['スライムキング','boss-slime-king','ボス'],lamia:['ラーミア','boss-lamia','ボス'],
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
-const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light'};
+const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water'};
 const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
@@ -2282,17 +2405,20 @@ function enemyInactiveReason(e,b){
  if(e.effects.slow&&(e.slowCount+1)%2===1)return 'スロウ';
  return '';
 }
-const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing']);
+const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  drawQuickCasts(b,targeting);
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief',goblinScout:'family-scout',goblinMage:'family-mage'};
- const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;card.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
+ const wideArt=e.boss&&b.enemies.length===1?{eclipseUnicorn:'assets/visual/expanded/eclipseUnicorn-wide.webp'}[species]:'';
+ const artHost=wideArt?text(card,'','div','boss-art-frame'):card;
+ if(wideArt)card.classList.add('boss-panorama');
+ const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
    const selection=selectedSpell;
    const blocked=spells[selection]?canCast(selection,index):'';
-   const pick=button(card,blocked||'狙う',()=>{
+   const pick=button(artHost,blocked||'狙う',()=>{
      if(selectedSpell!==selection)return;
      if(spells[selection])cast(selection,index);
      else resolveTurn({type:selection,target:index});
