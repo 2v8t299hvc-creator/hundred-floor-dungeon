@@ -46,7 +46,7 @@ test('mantis shrimps telegraph a slow punch, weakened by a solid hit before it l
  assert.ok(hit.damage<weak.damage);assert.ok(guard.damage<weak.damage);
 });
 test('new regional encounters render their distinct art and stay out of elite and boss pools',()=>{
- for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[21,'echoMole','earth'],[51,'reefMantis','water'],[71,'gearStag','earth'],[81,'windGlider','wind']]){
+ for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[21,'echoMole','earth'],[41,'lanternMoth','light'],[51,'reefMantis','water'],[71,'gearStag','earth'],[81,'windGlider','wind']]){
   const {g,elements,math}=game();g.startNew(true,floor);
   math.random=()=>.9;
   const type=g.expandedEnemyType(floor,'rare');assert.equal(type.species,species);
@@ -168,4 +168,48 @@ test('mole rhythm survives a reload, without requiring the new field in older ba
  const d=game({[key]:JSON.stringify(saved)});assert.match(d.g.expandedIntent(d.g.state.battle.enemies[0]).tip,/同じ「武器」/);
  delete saved.battle.lastEcho;assert.ok(g.validSaved(saved));saved.battle.lastEcho='invalid';assert.ok(!g.validSaved(saved));
  assert.equal(b.turn,2);
+});
+
+function mothBattle(){
+ const h=game(),{g,math}=h;
+ g.startNew(true,41);g.state.activeAlly=null;
+ const dice=[.1,.99];math.random=()=>dice.shift()??.2;
+ g.startBattle('battle');const b=g.state.battle,e=b.enemies[0];
+ assert.equal(e.species,'lanternMoth');
+ e.magic=g.stats().resist+20;e.hp=e.maxHp=200;
+ return {...h,b,e};
+}
+test('lantern veil takes the first direct hit but cannot flash if the veil was broken',()=>{
+ const a=mothBattle(),b=mothBattle(),c=mothBattle();
+ const {g,e}=a;
+ assert.equal(g.expandedIntent(e).code,'lampVeil');
+ assert.ok(g.resolveTurn({type:'attack',target:0}));assert.equal(e.veilBrokenTurn,1);
+ assert.match(a.b.log.join(' '),/灯の幕が破れた/);assert.equal(g.expandedIntent(e).code,'lampFizzle');
+ assert.ok(g.validSaved(g.state));
+ const restored=game(Object.fromEntries(a.data));restored.elements.get('practice').listeners.click();
+ const re=restored.g.state.battle.enemies[0];
+ assert.equal(restored.g.expandedIntent(re).code,'lampFizzle');
+ re.veilBrokenTurn=2;assert.equal(restored.g.validSaved(restored.g.state),false);
+ assert.ok(b.g.resolveTurn({type:'guard'}));
+ assert.equal(b.g.expandedIntent(b.e).code,'lampFlash');
+ const hp=g.state.hp, hpB=b.g.state.hp;g.resolveTurn({type:'attack',target:0});b.g.resolveTurn({type:'guard'});
+ const hits=a.b.log.filter(line=>line.startsWith(e.name+'に')).map(line=>Number(line.match(/(\d+)ダメージ/)[1]));
+ assert.equal(hits.length,2);assert.ok(hits[0]<hits[1]);assert.ok(hp-g.state.hp<hpB-b.g.state.hp);
+ assert.ok(c.g.resolveTurn({type:'spell',id:'fire1',target:0}));assert.equal(c.e.veilBrokenTurn,1);
+});
+test('in a pair, the moth telegraphs on turn two; healing and companion hits do not break the veil',()=>{
+ const {g,math}=game();g.startNew(true,41);
+ const dice=[.99,.01,.99];math.random=()=>dice.shift()??.2;
+ g.startBattle('battle');const b=g.state.battle,[bat,moth]=b.enemies;
+ assert.equal(bat.species,'lunarBat');assert.equal(moth.species,'lanternMoth');assert.equal(moth.slot,1);
+ assert.equal(g.expandedIntent(moth),null);
+ g.resolveTurn({type:'guard'});
+ assert.equal(g.expandedIntent(moth).code,'lampVeil');
+ // End-of-turn automatic damage lands on the moth, but only the hero's direct strike breaks its veil.
+ bat.hp=0;
+ b.golem={hp:50,maxHp:50,attack:24,mode:'balanced'};
+ const before=moth.hp;
+ g.state.hp-=10;g.cast('light1');
+ assert.ok(moth.hp<before);assert.match(b.log.join(' '),/ゴーレムの攻撃/);
+ assert.equal(moth.veilBrokenTurn,undefined);assert.equal(g.expandedIntent(moth).code,'lampFlash');
 });
