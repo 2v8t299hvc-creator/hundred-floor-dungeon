@@ -237,9 +237,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
  height:clamp(115px,25dvh,200px);margin:0 0 14px;border:1px solid var(--realm-rim,#ecd697);border-radius:13px;
  background:linear-gradient(0deg,#0d202644,transparent),var(--realm-art) center 42%/cover;
 }
-#debugFloor,#debugPreset {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
+#debugFloor,#debugPreset,#monsterTrialSelect {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
  background:#123b43;color:#fff0c4;border:1px solid #d5bc80;border-radius:8px;font:inherit}
 #debugFloorError:empty {display:none}
+#monsterTrialDialog {width:min(430px,calc(100% - 24px))}
+#monsterTrialDialog .actions button,#monsterTrialOpen {min-height:44px}
+#monsterTrialDialog .actions button {flex:1 1 105px}
 .enemy-intent{margin:6px 0 0;color:#ffe5a6;font-size:.75rem;line-height:1.4;text-wrap:pretty}.enemy-intent:empty{display:none}
 .field-guide-top{margin:0 0 10px;color:#e3efdf;line-height:1.6}.field-guide-realm{margin:8px 0;border:1px solid #77ada68c;border-radius:10px;overflow:hidden;background:#163b446b}.field-guide-realm summary{padding:10px;cursor:pointer;color:#ffe5a6}.field-guide-realm summary:focus-visible{outline-offset:-3px}.field-guide-grid{padding:6px 10px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:7px}.field-guide-card{display:grid;grid-template-columns:64px 1fr;align-items:start;gap:7px;padding:8px;border:1px solid #89a99b80;border-radius:8px;background:#0e303ac2;overflow-wrap:anywhere}.field-guide-card img{width:64px;height:64px;object-fit:contain}.field-guide-card h4{margin:0 0 3px;color:#fff0ba;font-size:.95rem}.field-guide-card p{margin:3px 0;color:#e2eddf;font-size:.81rem;line-height:1.4}.field-guide-card small{color:#f4d995}.guide-actions{margin:5px 0 14px}
 .rare-enemy .enemy-nameplate{border-color:#ffe0a8;box-shadow:0 0 13px #f8be5e6b}.rare-enemy .enemy-nameplate strong{color:#ffe6a1}
@@ -272,6 +275,14 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 #shopDialog[open] {display:flex;flex-direction:column;overflow:hidden}
 #shopDialog .shop-content {min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px}
 #shopDialog #shopStatus {position:static;flex:none;min-height:0}
+
+/* Desktop battle can also outgrow the viewport when an intent wraps.
+   Reserve actual space for art and nameplates before placing the commands. */
+@media (min-width:601px) and (min-height:521px) {
+  body.in-game.in-battle #game {height:auto;min-height:calc(100dvh - 86px)}
+  body.in-game.in-battle .battle-stage {flex:none}
+  body.in-game.in-battle .enemy-stage {flex:none;min-height:0;padding-block:6px}
+}
 
 /* Short screens must scroll in document order rather than letting commands,
    art and the adventure menu compete for a fixed-height grid cell. */
@@ -374,7 +385,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
-<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button><button class="action secondary hide" id="bossReplayResume">ボス再現の続きへ</button><button class="action secondary hide" id="bossReplayOpen">負けたボスを試験で再現</button><button class="action secondary hide" id="lastExpedition">前回の踏破記録</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
+<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button><button class="action subtle" id="monsterTrialOpen">魔物と試し戦闘</button><button class="action secondary hide" id="bossReplayResume">ボス再現の続きへ</button><button class="action secondary hide" id="bossReplayOpen">負けたボスを試験で再現</button><button class="action secondary hide" id="lastExpedition">前回の踏破記録</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
 <div id="game" class="hide">
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
@@ -423,6 +434,19 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
       <button type="submit" class="action">この階から開始</button>
     </div>
   </form>
+</dialog>
+<dialog id="monsterTrialDialog" aria-labelledby="monsterTrialTitle" aria-describedby="monsterTrialInfo">
+ <form id="monsterTrialForm">
+  <h2 id="monsterTrialTitle">魔物と試し戦闘</h2>
+  <p id="monsterTrialInfo">新しく登場した魔物とすぐに戦えます。冒険・魔法試験・図鑑に結果は残りません。</p>
+  <label for="monsterTrialSelect">試したい魔物</label>
+  <select id="monsterTrialSelect" aria-describedby="monsterTrialHint"></select>
+  <p id="monsterTrialHint" class="section-sub" aria-live="polite"></p>
+  <div class="actions">
+   <button type="button" class="action secondary" id="monsterTrialCancel">戻る</button>
+   <button type="submit" class="action" id="monsterTrialStart">戦闘へ</button>
+  </div>
+ </form>
 </dialog>
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
 <dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><p class="eyebrow">A LITTLE LUCK ON YOUR JOURNEY</p><h2 id="lootTitle">宝箱を開けた！</h2><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="金色の光がこぼれる開いた宝箱" width="180" height="180"></div></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button></dialog>
@@ -645,6 +669,7 @@ const crossroadData={
 };
 const definitions={crossroad:{icon:'✧',name:'寄り道',weight:0},bossArena:{icon:'♛',name:'ボス戦闘',weight:0},empty:{icon:'·',name:'空白',weight:45,min:9,max:17},hp:{icon:'❤️',name:'HP回復',weight:10,min:1,max:5},sp:{icon:'💠',name:'MP・SP回復',weight:10,min:1,max:5},battle:{icon:'⚔️',name:'通常戦闘',weight:11,min:1,max:6},strong:{icon:'👹',name:'強敵戦闘',weight:3,min:0,max:2},rare:{icon:'💎',name:'レア戦闘',weight:1,min:0,max:1},chest:{icon:'🎁',name:'宝箱',weight:8,min:1,max:4},merchant:{icon:'🛒',name:'商人',weight:3,min:0,max:2},mystery:{icon:'❔',name:'？マス',weight:9,min:1,max:4},stairs:{icon:'⬇️',name:'階段'},return:{icon:'🏠',name:'帰還'}};
 const facilities={forge:'鍛冶台',brew:'醸造台',arcane:'練魔台'},effectNames={iron:'鉄壁',barrier:'火炎の障壁',power:'攻撃強化',drain:'吸血',devil:'悪魔化',slow:'スロウ',freeze:'凍結',stun:'気絶',freezeResist:'凍結耐性',stunResist:'気絶耐性',poison:'毒',weak:'弱体',powerEnemy:'敵攻撃強化',exposed:'魔光の隙'};
+let monsterTrial=null;
 let state=null,highest=0,notice='',saveFailed=false,skillsOpen=false,exploreOpen=false,craftingOpen=false,selectedSpell=null,selectedFacility=null,targetSpell=null,spellFilter='fire',lastVisualTurn=null,pendingImpacts=[],activeImpact='impact';
 const integer=(n,a=0,b=1e9)=>Number.isInteger(n)&&n>=a&&n<=b;
 
@@ -999,7 +1024,7 @@ function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.c
 try{highest=Math.max(0,Math.min(100,Number(localStorage.getItem(RECORD))||0));const raw=localStorage.getItem(KEY);if(raw){const s=upgradeGearSave(JSON.parse(raw));if(validSaved(s))state=s;else notice='保存データを読み込めませんでした。新しい冒険を始めてください。';}else{const rawOld=localStorage.getItem(OLD);if(rawOld){state=migrate(JSON.parse(rawOld));if(state)notice='前の冒険の成長・探索を引き継ぎました。変更した能力の経験値は返還済みです。';}}}catch{notice='保存データを読み込めませんでした。';}
 let expeditionCleared=false;
 try{expeditionCleared=localStorage.getItem(CLEARED)==='1'||!!(state&&!state.practice&&state.complete&&state.floor===100);}catch{}
-function save(){try{localStorage.setItem(state.practicePreset==='replay'?REPLAY_KEY:state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice){highest=Math.max(highest,state.floor);if(state.complete&&state.floor===100)expeditionCleared=true;if(expeditionCleared)localStorage.setItem(CLEARED,'1');}if(state.practicePreset!=='replay')localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}saveFieldGuide();}
+function save(){if(monsterTrial)return;try{localStorage.setItem(state.practicePreset==='replay'?REPLAY_KEY:state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice){highest=Math.max(highest,state.floor);if(state.complete&&state.floor===100)expeditionCleared=true;if(expeditionCleared)localStorage.setItem(CLEARED,'1');}if(state.practicePreset!=='replay')localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}saveFieldGuide();}
 function say(text){state.msg=text;state.log.unshift(text);state.log=state.log.slice(0,40);}
 function log(text){if(state.battle){state.battle.log.push(text);state.battle.log=state.battle.log.slice(-60);}else say(text);}
 function effect(obj,id,n){obj[id]={remaining:n,max:n};}
@@ -1105,12 +1130,12 @@ function bossGateLocked(){
  const arena=state.cells[bossArenaAnchor];
  return state.floor===100?!(arena?.type==='bossArena'&&arena.used):arena?.type==='bossArena'&&!arena.used;
 }
-function startBattle(kind,cell=state.cells[state.pos]){
+function startBattle(kind,cell=state.cells[state.pos],trialTypes=null){
  const lastBoss=kind==='floorBoss'&&!state.practice&&state.cells[bossArenaAnchor]===cell&&state.pos===bossArenaAnchor
    ?{at:Date.now(),before:copy({...state,battle:null,log:[],msg:''})}:null;
- pendingImpacts=[];activeImpact='impact';const scale=state.floor-1,boss=state.floor%10===0&&kind==='strong',types={battle:{species:'slime',name:'洞窟スライム',hp:30,attack:12,defense:4,magic:9,resist:4,speed:6,reward:5},strong:{species:boss?'guardian':'undine',name:boss?'階層の守護者':'ウンディーネ',hp:boss?100:48,attack:boss?16:10,defense:8,magic:boss?12:19,resist:boss?7:10,speed:8,reward:10},rare:{name:'銀のウィスプ',hp:24,attack:12,defense:6,magic:13,resist:3,speed:13,reward:15}};types.chestGoblin={...goblinTypes[0],name:'宝箱を抱えたゴブリン'};const count=!boss&&kind==='battle'&&state.floor>=4?(state.floor<=10?(Math.random()<.25?2:1):rand(2)+1):1;const pairPool=count===2?expandedRealms[realmIndex(state.floor)-1]?.normal.slice():null;
+ pendingImpacts=[];activeImpact='impact';const scale=state.floor-1,boss=state.floor%10===0&&kind==='strong',types={battle:{species:'slime',name:'洞窟スライム',hp:30,attack:12,defense:4,magic:9,resist:4,speed:6,reward:5},strong:{species:boss?'guardian':'undine',name:boss?'階層の守護者':'ウンディーネ',hp:boss?100:48,attack:boss?16:10,defense:8,magic:boss?12:19,resist:boss?7:10,speed:8,reward:10},rare:{name:'銀のウィスプ',hp:24,attack:12,defense:6,magic:13,resist:3,speed:13,reward:15}};types.chestGoblin={...goblinTypes[0],name:'宝箱を抱えたゴブリン'};const count=trialTypes?.length??(!boss&&kind==='battle'&&state.floor>=4?(state.floor<=10?(Math.random()<.25?2:1):rand(2)+1):1);const pairPool=count===2?expandedRealms[realmIndex(state.floor)-1]?.normal.slice():null;
  const enemies=kind==='floorBoss'?floorBossParty(cell?.encounter):Array.from({length:count},(_,i)=>{
- const expanded=pairPool?expandedEnemies[pairPool.splice(rand(pairPool.length),1)[0]]:expandedEnemyType(state.floor,kind);
+ const expanded=trialTypes?.[i]??(pairPool?expandedEnemies[pairPool.splice(rand(pairPool.length),1)[0]]:expandedEnemyType(state.floor,kind));
  if(expanded)return makeExpandedEnemy(expanded,state.floor,kind,i,count);const strongTypes=[types.strong,{species:'salamander',name:'サラマンダー',hp:52,attack:15,defense:7,magic:20,resist:8,speed:9,reward:10},{species:'dryad',name:'ドリアード',hp:58,attack:14,defense:10,magic:14,resist:10,speed:6,reward:10}];const t=kind==='strong'&&!boss?strongTypes[rand(3)]:kind==='battle'?normalEnemyType(types.battle):types[kind],maxHp=t.hp+scale*3;return {...t,name:t.name+(count>1?' '+(i+1):''),maxHp,hp:maxHp,attack:t.attack+scale,magic:t.magic+scale,defense:t.defense+Math.floor(scale/3),resist:t.resist+Math.floor(scale/3),boss,escaped:false,effects:{},slowCount:0};});state.battle={kind,enemies,turn:1,status:'active',stop:0,traps:[],golem:null,log:['敵が現れた！'],...(lastBoss?{lastBoss}:{})};rememberEncounter(enemies);skillsOpen=false;selectedSpell=null;targetSpell=null;state.buffs={};state.debuffs={};if(cell?.preDamage)for(const e of enemies)hurtEnemy(e,Math.min(e.hp-1,cell.preDamage),false,'water');if(cell?.preStun)for(const e of enemies)effect(e.effects,'stun',1);if(cell){delete cell.preDamage;delete cell.preStun;}say('敵との戦闘が始まった。');}
 function finishBattle(){const b=state.battle;if(state.dead||b?.status!=='active')return;if(aliveEnemies().length)return;const killed=b.enemies.filter(e=>e.hp<=0&&!e.escaped);if(killed.length){const xp=killed.reduce((sum,e)=>sum+e.reward,0);state.xp+=xp;state.gold+=xp;b.status='won';
  if(b.kind==='floorBoss'){
@@ -1491,6 +1516,7 @@ function readFieldGuide(mode){
 }
 function fieldGuideBook(mode=currentGuideMode()){return guideBooks[mode]??=(readFieldGuide(mode));}
 function observeMonster(e,kind,label=null,won=false){
+ if(monsterTrial)return;
  const id=guideEntryId(e,kind);if(!id||!state)return;
  const mode=currentGuideMode(),book=fieldGuideBook(mode),f=state.floor;
  const before=book[id]?JSON.stringify(book[id]):null;
@@ -1962,7 +1988,7 @@ function chooseChestGoblin(choice) {
 function leaveBattle() {
   const battle=state.battle;
   if (!battle || battle.status==='active') return;
-  if (state.dead||state.practicePreset==='replay') return base();
+  if (monsterTrial||state.dead||state.practicePreset==='replay') return base();
   state.battle=null;
   state.buffs={};
   state.debuffs={};
@@ -2198,13 +2224,47 @@ function startCopiedTrial(floor,src=normalTrialSource()){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
+const monsterTrialSpecies=Object.values(expandedExtras).flat().map(([id])=>id);
+const monsterTrialHints={
+ quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
+ reefMantis:'重拳の予兆が出たら、先に大きな一撃を当ててみよう。',
+ gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
+ windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。'
+};
+function updateMonsterTrialHint(){
+ $('monsterTrialHint').textContent=monsterTrialHints[$('monsterTrialSelect').value]||'魔物の予兆を読んで戦ってみよう。';
+}
+function openMonsterTrial(){
+ if(!$('game').classList.contains('hide'))return;
+ const select=$('monsterTrialSelect');
+ const previous=select.value;select.replaceChildren();
+ for(const id of monsterTrialSpecies){
+   const e=expandedEnemies[id],option=text(select,e.name+'（'+((e.band+1)*10+1)+'F）','option');
+   option.value=id;
+ }
+ select.value=monsterTrialSpecies.includes(previous)?previous:monsterTrialSpecies[0]||'';
+ updateMonsterTrialHint();$('monsterTrialDialog').showModal();
+}
+function startMonsterTrial(id){
+ if(monsterTrial||!$('game').classList.contains('hide')||!monsterTrialSpecies.includes(id))return false;
+ const enemy=expandedEnemies[id],floor=(enemy.band+1)*10+1;
+ monsterTrial={previous:state,notice};
+ resetStartView();
+ state=makeFloor(floor,fresh(true));equipDepthTrial(state,floor);
+ if(id==='windGlider')state.quickSpells=['earth1','light1'];
+ const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:[enemy];
+ startBattle('battle',undefined,types);
+ state.battle.log=['試し戦闘：冒険・魔法試験・図鑑には保存されません。'];
+ $('monsterTrialDialog').close();
+ draw();return true;
+}
 function startNew(practice=false,trialFloor=31,preset='balanced'){resetStartView();state=makeFloor(practice?trialFloor:1,fresh(practice));if(practice){equipDepthTrial(state,trialFloor);applyTrialPreset(state,trialFloor,preset);recruit();recruit();recruit();state.msg='魔法試験：地下'+trialFloor+'Fから開始。全35魔法・各8枚・全属性Lv.5。'+(trialFloor>10?'深さに合わせた試験装備・成長済み。':'')+(state.practicePreset?' '+practicePresets[state.practicePreset].label+'。'+practicePresets[state.practicePreset].tip:'');}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
 // DOM rendering: text nodes only for game data, no HTML interpolation.
 function text(parent,value,tag='div',cls=''){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;parent.append(n);return n;}
 function button(parent,label,fn,disabled=false,secondary=false){const b=text(parent,label,'button','action'+(secondary?' secondary':''));b.type='button';b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',fn);return b;}
-function base(){if($('crossroadDialog').open)$('crossroadDialog').close();if($('expeditionDialog').open)$('expeditionDialog').close();if($('chestGoblinDialog').open)$('chestGoblinDialog').close();if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead&&!state.complete?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F'+(expeditionCleared?' ／ 地下100層踏破済み':'');$('lastExpedition').classList.toggle('hide',!(state?.complete&&state.floor===100));$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';drawBaseReplay();}
-function draw(){if(!state)return base();document.body.classList.add('in-game');document.body.classList.toggle('in-battle',!!state.battle);updateVisualHud();$('base').classList.add('hide');$('game').classList.remove('hide');const a=stats();$('floorBadge').textContent=(state.practice?'試験 ':'')+'地下'+state.floor+'F';$('vitals').textContent='HP '+state.hp+'/'+a.hp+'　MP '+state.mp+'/'+a.mp+'　SP '+state.sp+'/'+a.sp;$('hpBar').style.width=100*state.hp/a.hp+'%';$('spBar').style.width=100*state.mp/a.mp+'%';$('attributes').replaceChildren();for(const [k,label] of [['attack','攻撃'],['defense','防御'],['magic','魔力'],['resist','魔防'],['speed','素早さ']])text($('attributes'),label+' '+a[k],'span');text($('attributes'),'盾 '+state.shield,'span');if(state.phoenix)text($('attributes'),'不死鳥の加護','span');if(state.float)text($('attributes'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('attributes'),effectNames[id]+' '+e.remaining,'span');$('xpBadge').textContent='経験値 '+state.xp;$('resources').replaceChildren();appendShopMoney($('resources'),state.gold);$('resources').append(' ／ 魔素 '+state.dust+' ／ 鉱石 '+state.ore+' ／ 薬草 '+state.herbs+' ／ ポーション '+state.potions+' ／ 活力薬 '+(state.tonics||0));
- $('exploration').classList.toggle('hide',!!state.battle);$('battle').classList.toggle('hide',!state.battle);$('toggleTree').disabled=!!state.battle||state.dead||state.complete;if(state.battle){$('tree').classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');drawBattle();}drawTree();drawAllies();drawMap();$('saveStatus').textContent=saveFailed?'保存に失敗しました。画面を閉じないでください。':'行動ごとに自動保存。巻物・状態異常・戦闘途中も再開できます。';$('log').replaceChildren();state.log.forEach(line=>text($('log'),'・'+line));drawLoot();drawFloorEvent();drawChestGoblin();drawSpellVisual();}
+function base(){if(monsterTrial){state=monsterTrial.previous;notice=monsterTrial.notice;monsterTrial=null;}if($('monsterTrialDialog').open)$('monsterTrialDialog').close();if($('crossroadDialog').open)$('crossroadDialog').close();if($('expeditionDialog').open)$('expeditionDialog').close();if($('chestGoblinDialog').open)$('chestGoblinDialog').close();if($('stairsDialog').open)$('stairsDialog').close();if($('shopDialog').open)$('shopDialog').close();if($('floorEventDialog').open)$('floorEventDialog').close();if($('lootDialog').open)$('lootDialog').close();closeOverlays();document.body.classList.remove('in-game');document.body.classList.remove('in-battle'); $('base').classList.remove('hide');$('game').classList.add('hide');$('floorBadge').textContent='基地';$('depart').textContent=state?.practice?'通常の冒険へ':state&&!state.dead&&!state.complete?'冒険の続きへ':'冒険を始める';$('resumeNote').textContent=notice||(state&&!state.dead&&!state.complete?'地下'+state.floor+'Fで中断中'+(state.practice?'（魔法試験）':''):'炎Ⅰ・光Ⅰから出発。巻物とMPで魔法を使おう。');$('record').textContent='最高到達階：'+highest+'F'+(expeditionCleared?' ／ 地下100層踏破済み':'');$('lastExpedition').classList.toggle('hide',!(state?.complete&&state.floor===100));$('restart').classList.toggle('hide',!state||state.dead||state.complete);$('storageWarning').classList.toggle('hide',!saveFailed);$('storageWarning').textContent='保存できません。画面を閉じると進行が失われる場合があります。';drawBaseReplay();}
+function draw(){if(!state)return base();document.body.classList.add('in-game');document.body.classList.toggle('in-battle',!!state.battle);updateVisualHud();$('base').classList.add('hide');$('game').classList.remove('hide');const a=stats();$('floorBadge').textContent=(monsterTrial?'試し戦闘 ':state.practice?'試験 ':'')+'地下'+state.floor+'F';$('vitals').textContent='HP '+state.hp+'/'+a.hp+'　MP '+state.mp+'/'+a.mp+'　SP '+state.sp+'/'+a.sp;$('hpBar').style.width=100*state.hp/a.hp+'%';$('spBar').style.width=100*state.mp/a.mp+'%';$('attributes').replaceChildren();for(const [k,label] of [['attack','攻撃'],['defense','防御'],['magic','魔力'],['resist','魔防'],['speed','素早さ']])text($('attributes'),label+' '+a[k],'span');text($('attributes'),'盾 '+state.shield,'span');if(state.phoenix)text($('attributes'),'不死鳥の加護','span');if(state.float)text($('attributes'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('attributes'),effectNames[id]+' '+e.remaining,'span');$('xpBadge').textContent='経験値 '+state.xp;$('resources').replaceChildren();appendShopMoney($('resources'),state.gold);$('resources').append(' ／ 魔素 '+state.dust+' ／ 鉱石 '+state.ore+' ／ 薬草 '+state.herbs+' ／ ポーション '+state.potions+' ／ 活力薬 '+(state.tonics||0));
+ $('exploration').classList.toggle('hide',!!state.battle);$('battle').classList.toggle('hide',!state.battle);$('toggleTree').disabled=!!state.battle||state.dead||state.complete;if(state.battle){$('tree').classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');drawBattle();}drawTree();drawAllies();drawMap();$('saveStatus').textContent=monsterTrial?'試し戦闘は保存されません。':saveFailed?'保存に失敗しました。画面を閉じないでください。':'行動ごとに自動保存。巻物・状態異常・戦闘途中も再開できます。';$('log').replaceChildren();state.log.forEach(line=>text($('log'),'・'+line));drawLoot();drawFloorEvent();drawChestGoblin();drawSpellVisual();}
 function drawAllies(){const root=$('allies');root.replaceChildren();text(root,'同行サポート','h2');if(!state.allies.length){text(root,'？マスで仲間に出会えることがあります。','p','section-sub');return;}for(const ally of state.allies){const row=text(root,ally.name+'　HP '+ally.hp+'/'+ally.maxHp+(state.activeAlly===ally.id?'【同行中】':''),'div','support-row');button(row,'同行する',()=>{if(state.battle||ally.hp===0)return;state.activeAlly=ally.id;save();draw();},!!state.battle||ally.hp===0||state.activeAlly===ally.id,true);}}
 function drawTree(){
  const root=$('treeNodes');root.replaceChildren();root.classList.toggle('job-detail-mode',jobDetailOpen);state.jobs??=emptyJobs();state.mainTree??='adventure';
@@ -2457,7 +2517,7 @@ function enemyInactiveReason(e,b){
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive']);
 const panoramicBosses=new Set(['eclipseUnicorn','mirrorNaga']);
-function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'}[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
+function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  drawQuickCasts(b,targeting);
  const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
@@ -2505,7 +2565,7 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent={active:
  const note=block||'半減＋'+allySupportNames[ally.id]+'／残り'+(rallyLimit()-(b.jobTactics?.rallies||0))+'回';
  cmd.classList.add('rally-action');cmd.setAttribute('aria-label',label+'：'+note);text(cmd,note,'small');
  }button(commands,'スキル',()=>{skillsOpen=!skillsOpen;selectedSpell=null;draw();});if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));if(skillsOpen){panelHeading(detail,'スキルと巻物',()=>{skillsOpen=false;selectedSpell=null;draw();});text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4);if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);drawSpellList(detail);}}else {
-  const label=state.dead||state.practicePreset==='replay'?'基地へ戻る':b.kind==='chestGoblin'&&b.status==='won'?'宝箱を開ける':'探索へ戻る';
+  const label=monsterTrial||state.dead||state.practicePreset==='replay'?'基地へ戻る':b.kind==='chestGoblin'&&b.status==='won'?'宝箱を開ける':'探索へ戻る';
   const result=$('battleActions');
   if(state.dead&&!state.practice&&failedArenaInfo(state)){
    button(result,'このボスを試験で再現',()=>startArenaReplay(),saveFailed,true);
@@ -2553,6 +2613,12 @@ $('stairsDialog').addEventListener('cancel',e=>{e.preventDefault();closeStairs()
 $('shopClose').addEventListener('click',closeShop);
 $('shopDialog').addEventListener('cancel',e=>{e.preventDefault();closeShop();});
 $('lootContinue').addEventListener('click',dismissLoot);$('lootDialog').addEventListener('cancel',e=>{e.preventDefault();dismissLoot();});
+$('monsterTrialOpen').addEventListener('click',openMonsterTrial);
+$('monsterTrialSelect').addEventListener('change',updateMonsterTrialHint);
+$('monsterTrialCancel').addEventListener('click',()=>$('monsterTrialDialog').close());
+$('monsterTrialForm').addEventListener('submit',event=>{
+ event.preventDefault();startMonsterTrial($('monsterTrialSelect').value);
+});
 $('debugFloorOpen').addEventListener('click',()=>{
  $('debugFloorError').textContent='';
  const src=normalTrialSource();

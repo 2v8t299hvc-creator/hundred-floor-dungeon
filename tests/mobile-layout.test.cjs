@@ -46,3 +46,8 @@ test('the shop close and purchase feedback remain outside the scrolling stock', 
   assert.match(css, /#shopDialog \.shop-close\s*\{width:44px;height:44px/);
   assert.match(html, /dialog\.showModal\(\);\s*dialog\.scrollTop = 0;\s*\$\('shopStock'\)\.scrollTop = 0;/);
 });
+
+test('taller battle layout keeps longer enemy intents in flow rather than over the commands', () => {
+  assert.match(html, /body\.in-game\.in-battle #game \{height:auto;min-height:/);
+  assert.match(html, /body\.in-game\.in-battle \.enemy-stage \{flex:none;min-height:0/);
+});
