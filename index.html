@@ -585,6 +585,7 @@ const expandedRows=[
 // Additional encounters only extend normal pools; the authored elite and boss slots stay unchanged.
 const expandedExtras={
  0:[['quartzPangolin','晶巻きパンゴリン','rollguard','鉱鱗の構え']],
+ 1:[['echoMole','音叉モグラ','echoBeat','こだま打ち']],
  4:[['reefMantis','拳波シャコ','punchcoil','波砕きの一拳']],
  6:[['gearStag','歯車クワガタ','gearDrive','ぜんまいの援護']],
  7:[['windGlider','風盗りモモンガ','windSnatch','ひったくり横風']]
@@ -1017,7 +1018,7 @@ function validSaved(s){
  if(s.loot!=null){const l=s.loot;if(!l||typeof l!=='object'||typeof l.converted!=='boolean'||!integer(l.gold,5,6)||l.materials!==2||(!l.scroll&&!l.gear&&!l.converted)||(l.scroll&&(!spells[l.scroll.id]||!integer(l.scroll.count,1,5)))||(l.gear&&!validGear(l.gear)))return false;}
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
- const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validJobTactics(b.jobTactics,b.turn))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
+ const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validJobTactics(b.jobTactics,b.turn))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
  return true;}catch{return false;}
 }
 function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.cells.length!==30||!integer(old.floor,1,100)||!integer(old.pos,0,29)||!old.tree)return null;const s=fresh();Object.assign(s,{floor:old.floor,cells:old.cells,pos:old.pos,generation:1,xp:Math.max(0,old.xp||0),gold:Math.max(0,old.gold||0),dead:!!old.dead,complete:!!old.complete,log:['v0.2から成長と探索を引き継いだ。進行中の敵は再戦可能。'],msg:'巻物・MPを使う魔法の冒険に更新された。'});s.growth.attack=old.tree.valor>=1?1:0;s.growth.hp=old.tree.valor>=2?1:0;s.growth.magic=old.tree.arcane>=2?1:0;s.growth.mp=old.tree.arcane>=3?1:0;const a=stats(s);s.hp=Math.min(a.hp,Math.max(0,old.hp));s.sp=Math.min(a.sp,Math.max(0,old.sp));if(old.tree.valor>=3)s.xp+=30;if(old.tree.arcane>=1)s.xp+=10;if(old.tree.grace)s.xp+=[0,10,30,60][old.tree.grace]||0;if(old.battle&&old.battle.status==='active')s.cells[s.pos].used=false;const upgraded=upgradeCampaignSave(s);return validSaved(upgraded)?upgraded:null;}
@@ -1183,6 +1184,11 @@ function expandedIntent(e,b=state?.battle){
  const turn=b.turn,p=e.profile,move=e.move;
  const cue=(code,tip,label=move)=>({code,tip,label});
  const signatureTurn=(e.slot||0)===0?2:0;
+ if(p==='echoBeat'){
+  if(turn%4!==((e.slot||0)===0?2:3))return null;
+  const repeat={weapon:'武器',scroll:'巻物'}[b.lastEcho];
+  return cue('echoBeat',repeat?'さっきと同じ「'+repeat+'」を選ぶと大きな反響。別の行動かガードが安全。':'直前に武器・巻物を使っていないため、反響は小さい。');
+ }
  if(p==='windSnatch'){
   if(turn%4!==signatureTurn)return null;
   const buff=windSnatchBuff(state);
@@ -1304,7 +1310,7 @@ function enemyInitiative(e,b){
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
  return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil'].includes(code)?0:e.speed;
 }
-function expandedAction(e,guard){
+function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  if(intent){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
  const interrupted=e.interruptTurn===b.turn;
@@ -1339,6 +1345,12 @@ function expandedAction(e,guard){
    }
    return;
  }
+ if(code==='echoBeat'){
+  const repeat=chosenEcho!==null&&chosenEcho===b.lastEcho;
+  if(repeat)log(e.name+'が同じ調子を拾った。反響が強まる！');
+  hit(true,repeat?1.26:.72);
+  return;
+ }
  if(code==='windSnatch'){
   const buff=windSnatchBuff(state);
   hit(true,.88);
@@ -1350,10 +1362,10 @@ function expandedAction(e,guard){
  }
  if(code==='hex'){hit(true,1.30);return;}
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
- hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:1);
+ hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
-function enemyAction(e,guard){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
- if(expandedEnemies[e.species]){expandedAction(e,guard);return;}
+function enemyAction(e,guard,chosenEcho=null){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
+ if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho);return;}
  if(isGoblinFamily(b)&&e.species==='goblinMage'&&b.turn%2===0){
    const patients=aliveEnemies().filter(ally=>ally!==e&&ally.hp<ally.maxHp);
    const patient=patients.sort((x,y)=>(y.maxHp-y.hp)-(x.maxHp-x.hp))[0];
@@ -1396,16 +1408,18 @@ function bossFleeLocked(b){return !!b&&(b.kind==='floorBoss'||b.enemies.some(e=>
 function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
  if(action.type==='flee'&&bossFleeLocked(b))return false;
  if(action.type==='rally'&&rallyBlock(b))return false;
+ const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false;
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
  else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);state.mp-=spellCost(action.id);if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
- const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
+ const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard')jobAfterGuard(b);if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
+ if(chosenEcho&&b.enemies.some(e=>e.species==='echoMole'))b.lastEcho=chosenEcho;else delete b.lastEcho;
  skillsOpen=false;selectedSpell=null;save();draw();return paid||true;}
 
 function potionPower(){return Math.max(40,Math.ceil(stats().hp*.22));}
@@ -1491,7 +1505,7 @@ const classicGuide={
  goblinFamily:['ゴブリンファミリー','family-chief','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water'};
-const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind',gearStag:'earth',windGlider:'wind'};
+const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',crystalRat:'light',coralOtter:'water',candleCat:'fire',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
 function rareScroll(species,s){
  const e=rareSpeciesElement[species]||guideProfileElement[expandedEnemies[species]?.profile]||'light';
  return e+Math.max(1,Math.min(s.levels[e],1+Math.floor((s.floor-1)/15),5));
@@ -2227,6 +2241,7 @@ function startCopiedTrial(floor,src=normalTrialSource()){
 const monsterTrialSpecies=Object.values(expandedExtras).flat().map(([id])=>id);
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
+ echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
  reefMantis:'重拳の予兆が出たら、先に大きな一撃を当ててみよう。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。'
@@ -2250,7 +2265,8 @@ function startMonsterTrial(id){
  const enemy=expandedEnemies[id],floor=(enemy.band+1)*10+1;
  monsterTrial={previous:state,notice};
  resetStartView();
- state=makeFloor(floor,fresh(true));equipDepthTrial(state,floor);
+ state=makeFloor(floor,fresh(true));
+ if(id!=='echoMole')equipDepthTrial(state,floor); // A lighter loadout lets the mole show its second-turn action.
  if(id==='windGlider')state.quickSpells=['earth1','light1'];
  const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:[enemy];
  startBattle('battle',undefined,types);

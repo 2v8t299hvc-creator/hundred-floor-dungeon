@@ -46,7 +46,7 @@ test('mantis shrimps telegraph a slow punch, weakened by a solid hit before it l
  assert.ok(hit.damage<weak.damage);assert.ok(guard.damage<weak.damage);
 });
 test('new regional encounters render their distinct art and stay out of elite and boss pools',()=>{
- for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[51,'reefMantis','water'],[71,'gearStag','earth'],[81,'windGlider','wind']]){
+ for(const [floor,species,drop] of [[11,'quartzPangolin','earth'],[21,'echoMole','earth'],[51,'reefMantis','water'],[71,'gearStag','earth'],[81,'windGlider','wind']]){
   const {g,elements,math}=game();g.startNew(true,floor);
   math.random=()=>.9;
   const type=g.expandedEnemyType(floor,'rare');assert.equal(type.species,species);
@@ -134,4 +134,38 @@ test('a frozen glider cannot strip a buff; non-stealable effects survive and are
  next.s.buffs.devil={remaining:3};next.s.phoenix=1; next.g.drawBattle();
  assert.match(labels(next.elements.get('combatants').children),/今は対象の強化なし/);
  next.g.resolveTurn({type:'attack',target:0});assert.ok(next.s.buffs.devil);assert.equal(next.s.phoenix,1);
+});
+
+test('the male mole telegraphs your last choice and only amplifies a repeated weapon or scroll',()=>{
+ const action={weapon:{type:'attack',target:0},scroll:{type:'spell',id:'fire1',target:0},guard:{type:'guard'}};
+ function run(first,second,stop=false){
+  const {g,s,b,e,elements}=ready(21,1);
+  assert.equal(e.species,'echoMole');assert.equal(e.male,true);
+  e.speed=999; // The read is of selected commands, not of advantage on initiative.
+  assert.ok(g.resolveTurn(action[first]));
+  assert.equal(b.turn,2);
+  assert.equal(b.lastEcho,first==='guard'?undefined:first);
+  assert.match(labels(elements.get('combatants').children),/こだま打ち/);
+  if(first!=='guard')assert.match(labels(elements.get('combatants').children),first==='weapon'?/同じ「武器」/:/同じ「巻物」/);
+  const hp=s.hp;if(stop)b.stop=1;
+  assert.ok(g.resolveTurn(action[second]));
+  return {damage:hp-s.hp,log:b.log.join(' '),b,s};
+ }
+ const repeat=run('weapon','weapon'),switchIt=run('weapon','scroll'),guard=run('weapon','guard');
+ assert.match(repeat.log,/反響が強まる/);assert.doesNotMatch(switchIt.log,/反響が強まる/);
+ assert.ok(repeat.damage>switchIt.damage&&switchIt.damage>guard.damage);assert.equal(guard.b.lastEcho,undefined);
+ assert.match(run('scroll','scroll').log,/反響が強まる/);
+ assert.doesNotMatch(run('guard','weapon').log,/反響が強まる/);
+ assert.equal(run('weapon','weapon',true).damage,0);
+});
+test('mole rhythm survives a reload, without requiring the new field in older battle saves',()=>{
+ const key='hundred-floor-dungeon-v03';
+ const h=game(),{g,math}=h;g.startNew(false);g.state=g.makeFloor(21,g.state);
+ const dice=[.2,.9];math.random=()=>dice.shift()??.2;
+ g.startBattle('battle');const b=g.state.battle;assert.equal(b.enemies[0].species,'echoMole');
+ assert.ok(g.resolveTurn({type:'attack',target:0}));
+ const saved=JSON.parse(h.data.get(key));assert.equal(saved.battle.lastEcho,'weapon');assert.ok(g.validSaved(saved));
+ const d=game({[key]:JSON.stringify(saved)});assert.match(d.g.expandedIntent(d.g.state.battle.enemies[0]).tip,/同じ「武器」/);
+ delete saved.battle.lastEcho;assert.ok(g.validSaved(saved));saved.battle.lastEcho='invalid';assert.ok(!g.validSaved(saved));
+ assert.equal(b.turn,2);
 });
