@@ -281,6 +281,29 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes tide-surge{from{transform:translate(-2%,2%) scale(.96);opacity:.7}to{transform:translate(2%,-2%) scale(1.02);opacity:1}}
 @media(prefers-reduced-motion:reduce){.enemy-tide-current::before{animation:none}}
 
+.boss-panorama[data-cast="furnace"] .boss-art-frame{isolation:isolate}
+.boss-panorama[data-cast="furnace"] .enemy-art{filter:drop-shadow(0 0 10px #ff7b3aa8) drop-shadow(0 5px 8px #331617ad)}
+.boss-panorama[data-cast="furnace"] .enemy-nameplate{border-color:#ffaf67}
+.boss-panorama[data-cast="furnace"] .enemy-intent{color:#ffe0a5;font-weight:700}
+.boss-furnace-embers{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:12px;pointer-events:none}
+.boss-furnace-embers::before,.boss-furnace-embers::after{content:"";position:absolute;inset:9% 6% 5%;pointer-events:none}
+.boss-furnace-embers::before{background:
+ radial-gradient(circle 3px at 16% 65%,#fff2ad 28%,#ffae55 46%,transparent 83%),
+ radial-gradient(circle 4px at 24% 43%,#fff2ad 25%,#ff8648 42%,transparent 83%),
+ radial-gradient(circle 3px at 48% 71%,#fff2ad 31%,#ff9c4a 54%,transparent 90%),
+ radial-gradient(circle 4px at 69% 62%,#fff2ad 25%,#ff8d48 48%,transparent 88%),
+ radial-gradient(circle 3px at 81% 39%,#fff2ad 19%,#ff8648 40%,transparent 87%);
+ animation:furnace-lift 2.1s ease-in-out infinite alternate}
+.boss-furnace-embers::after{background:
+ radial-gradient(circle 2px at 11% 56%,#ffd683 40%,transparent 92%),
+ radial-gradient(circle 3px at 32% 60%,#ffb56a 33%,transparent 80%),
+ radial-gradient(circle 2px at 61% 50%,#ffe699 40%,transparent 90%),
+ radial-gradient(circle 3px at 78% 59%,#ffb56a 34%,transparent 80%),
+ radial-gradient(circle 2px at 88% 55%,#ffe699 33%,transparent 90%);
+ animation:furnace-lift 2.8s ease-in-out infinite alternate-reverse}
+@keyframes furnace-lift{from{transform:translateY(3%);opacity:.65}to{transform:translateY(-7%);opacity:1}}
+@media(prefers-reduced-motion:reduce){.boss-furnace-embers::before,.boss-furnace-embers::after{animation:none}}
+
 @media(max-height:460px) and (orientation:landscape){
   :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{max-height:none}
 }
@@ -2692,7 +2715,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis']);
+const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  drawQuickCasts(b,targeting);
@@ -2726,6 +2749,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      card.dataset.cast='seal';
      text(artHost,'','span','boss-seal-aura').setAttribute('aria-hidden','true');
      text(plate,'封印の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent?.code==='forge'&&!stopped&&wideArt&&species==='goldenDrake'){
+     card.dataset.cast='furnace';
+     text(artHost,'','span','boss-furnace-embers').setAttribute('aria-hidden','true');
+     text(plate,'炉心が赤熱：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(intent?.code==='eliteBite'&&!stopped&&tidePanorama){
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');

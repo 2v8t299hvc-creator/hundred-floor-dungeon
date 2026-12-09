@@ -135,3 +135,33 @@ test('Tide Croc shows an actionable water warning while retaining guard counterp
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/tideCroc.webp'));
 });
+
+test('80F Aureo shows flying embers only before an actionable furnace breath, with water counterplay intact',()=>{
+ const make=()=>{
+  const h=game(),{g}=h;g.startNew(true,80);g.step(6);
+  return {...h,b:g.state.battle,e:g.state.battle.enemies[0]};
+ };
+ const a=make(),b=make(),{g,e}=a;
+ const all=n=>[n,...n.children.flatMap(all)];
+ const stage=a.elements.get('combatants');
+ const embers=()=>all(stage).find(n=>n.className==='boss-furnace-embers');
+ const art=all(stage).find(n=>n.className==='enemy-art');
+ assert.equal(e.species,'goldenDrake');assert.equal(art.src,'assets/visual/expanded/goldenDrake-wide.webp');
+ const bytes=fs.readFileSync(art.src);assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<180000);
+ for(const h of [a,b]){
+  h.g.state.activeAlly=null;
+  h.g.state.shield=0;
+  h.g.resolveTurn({type:'guard'});h.g.resolveTurn({type:'guard'});
+  assert.equal(h.b.turn,3);
+ }
+ assert.ok(embers());assert.ok(all(stage).some(n=>n.textContent.startsWith('炉心が赤熱：')));
+ e.effects.freeze={remaining:1};g.drawBattle();assert.equal(embers(),undefined);delete e.effects.freeze;
+ a.b.stop=1;g.drawBattle();assert.equal(embers(),undefined);a.b.stop=0;g.drawBattle();assert.ok(embers());
+ const hp=a.g.state.hp,otherHp=b.g.state.hp;
+ a.g.resolveTurn({type:'spell',id:'water5'});b.g.resolveTurn({type:'spell',id:'wind5'});
+ assert.match(a.b.log.join(' '),/炉心ブレスを崩した/);assert.doesNotMatch(b.b.log.join(' '),/炉心ブレスを崩した/);
+ assert.ok(hp-a.g.state.hp<otherHp-b.g.state.hp);
+ assert.equal(a.b.turn,4);assert.equal(embers(),undefined);
+ a.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(all(a.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/goldenDrake.webp'));
+});
