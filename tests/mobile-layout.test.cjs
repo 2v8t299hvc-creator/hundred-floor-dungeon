@@ -27,3 +27,22 @@ test('mobile targets have room to tap and battle panels scroll', () => {
   assert.match(css, /\.overlay-panel>\.actions \{position:static\}/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 });
+
+test('inventory and other long panels keep their headings outside the scrollport', () => {
+  for (const id of ['bagPanel','allyPanel','logPanel','fieldGuidePanel','helpPanel']) {
+    const panel=html.match(new RegExp('<section id="'+id+'"[^>]*>(.*?)</section>','s'));
+    assert.ok(panel, id);
+    assert.match(panel[0], /class="overlay-panel panel-with-scroll hide"/);
+    assert.match(panel[1], /data-close="[^"]+"[^>]*>[^<]*<\/button><\/div><div class="panel-scroll">/);
+  }
+  assert.match(html, /\.panel-with-scroll>\.panel-scroll\s*\{[^}]*min-height:0;overflow:auto/);
+});
+
+test('the shop close and purchase feedback remain outside the scrolling stock', () => {
+  const shop=html.match(/<dialog id="shopDialog"[\s\S]*?<\/dialog>/)[0];
+  assert.match(shop, /id="shopClose"[^>]*>[^<]*<\/button>\s*<\/header>\s*<div class="shop-content" id="shopStock"><\/div>\s*<p id="shopStatus"/);
+  assert.match(html, /#shopDialog\[open\]\s*\{display:flex;flex-direction:column;overflow:hidden\}/);
+  assert.match(html, /#shopDialog \.shop-content\s*\{[^}]*overflow:auto/);
+  assert.match(css, /#shopDialog \.shop-close\s*\{width:44px;height:44px/);
+  assert.match(html, /dialog\.showModal\(\);\s*dialog\.scrollTop = 0;\s*\$\('shopStock'\)\.scrollTop = 0;/);
+});

@@ -262,6 +262,14 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   .boss-panorama .boss-art-frame .enemy-art{max-height:min(48dvh,170px)}
 }
 
+/* Keep exit controls outside the scrollport: deep lists never carry them off screen. */
+.overlay-panel.panel-with-scroll:not(.hide) {display:flex;flex-direction:column;overflow:hidden}
+.panel-with-scroll>.overlay-heading {flex:none;padding-bottom:6px;margin-bottom:6px}
+.panel-with-scroll>.panel-scroll {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px}
+#shopDialog[open] {display:flex;flex-direction:column;overflow:hidden}
+#shopDialog .shop-content {min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px}
+#shopDialog #shopStatus {position:static;flex:none;min-height:0}
+
 /* Short screens must scroll in document order rather than letting commands,
    art and the adventure menu compete for a fixed-height grid cell. */
 @media(max-width:600px), (max-width:1024px) and (max-height:520px) {
@@ -324,10 +332,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   }
   #tree.overlay-panel {width:min(920px,calc(100% - 2 * var(--safe-x)));overflow:hidden}
   .overlay-panel>.actions {position:static}
+  .panel-scroll select {font-size:16px;min-height:44px}
+  #shopDialog .shop-header {flex:none;align-items:center;min-height:0;padding:6px 58px 6px 10px}
+  #shopDialog .shop-host {flex:none;width:46px;height:48px}
+  #shopDialog .shop-header h2 {margin:0 0 3px;font-size:20px}
+  #shopDialog .shop-close {width:44px;height:44px;top:50%;transform:translateY(-50%)}
+
   .job-detail,.job-detail-mode .job-detail {overflow:auto;overscroll-behavior:contain;scroll-padding-block:10px}
   .job-detail-mode .job-choices {display:none}
   .job-back {flex:none;min-height:44px}
-  #shopStatus {position:static}
   dialog {
     max-width:calc(100% - 2 * var(--safe-x))!important;
     max-height:calc(100dvh - var(--safe-y-top) - var(--safe-y-bottom))!important;
@@ -366,12 +379,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 <section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><p id="jobBattleHint" class="job-battle-hint hide" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="quickCasts" class="quick-casts hide" aria-label="巻物ショートカット"></div><div id="skillMenu" class="overlay-panel"></div><div id="battleActions" class="actions result-actions"></div></section>
 <nav class="game-nav" aria-label="冒険メニュー"><button class="nav-item selected" id="mapNav"><span aria-hidden="true">▦</span>探索</button><button class="nav-item" id="toggleTree" aria-expanded="false"><span aria-hidden="true">✧</span>成長</button><button class="nav-item" id="bagNav"><span aria-hidden="true">▣</span>持ち物</button><button class="nav-item" id="allyNav"><span aria-hidden="true">♧</span>仲間</button><button class="nav-item" id="logNav"><span aria-hidden="true">≡</span>記録</button><button class="nav-item" id="pause"><span aria-hidden="true">⌂</span>中断</button></nav>
 <section id="tree" class="overlay-panel hide" aria-label="成長の道"><div class="overlay-heading"><div><p class="eyebrow">GROW YOUR OWN WAY</p><h2>成長の道</h2></div><button class="close-panel" data-close="tree" aria-label="成長を閉じる">×</button></div><p class="section-sub">3つの道を組み合わせて、自分だけの冒険者へ。</p><div class="tree-grid" id="treeNodes"></div><p id="treeMessage" role="status"></p></section>
-<section id="bagPanel" class="overlay-panel hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div class="attribute-list" id="attributes"></div><p id="resources"></p><details id="quickSettings"><summary>巻物ショートカット</summary><p class="section-sub">よく使う戦闘用の巻物を2枚まで登録。戦闘画面からすぐ使えます。</p><div class="quick-assign"><label for="quickAssign0">巻物1<select id="quickAssign0"></select></label><label for="quickAssign1">巻物2<select id="quickAssign1"></select></label></div></details><div id="equipment"></div><h3>巻物</h3><div id="bagScrolls"></div><p id="saveStatus" class="section-sub" role="status"></p></section>
-<section id="allyPanel" class="overlay-panel hide" aria-label="仲間"><div class="overlay-heading"><h2>旅の仲間</h2><button class="close-panel" data-close="allyPanel" aria-label="仲間を閉じる">×</button></div><div id="allies"></div></section>
-<section id="logPanel" class="overlay-panel hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div class="guide-actions"><button class="action secondary" type="button" id="fieldGuideOpen">魔物図鑑</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>旅の足あと</h3><div id="expeditionLedger"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></section>
-<section id="fieldGuidePanel" class="overlay-panel hide" aria-label="魔物図鑑"><div class="overlay-heading"><div><p class="eyebrow">FIELD GUIDE</p><h2>魔物図鑑</h2></div><button class="close-panel" data-close="fieldGuidePanel" aria-label="図鑑を閉じる">×</button></div><div id="fieldGuideContent"></div></section>
+<section id="bagPanel" class="overlay-panel panel-with-scroll hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div class="panel-scroll"><div class="attribute-list" id="attributes"></div><p id="resources"></p><details id="quickSettings"><summary>巻物ショートカット</summary><p class="section-sub">よく使う戦闘用の巻物を2枚まで登録。戦闘画面からすぐ使えます。</p><div class="quick-assign"><label for="quickAssign0">巻物1<select id="quickAssign0"></select></label><label for="quickAssign1">巻物2<select id="quickAssign1"></select></label></div></details><div id="equipment"></div><h3>巻物</h3><div id="bagScrolls"></div><p id="saveStatus" class="section-sub" role="status"></p></div></section>
+<section id="allyPanel" class="overlay-panel panel-with-scroll hide" aria-label="仲間"><div class="overlay-heading"><h2>旅の仲間</h2><button class="close-panel" data-close="allyPanel" aria-label="仲間を閉じる">×</button></div><div class="panel-scroll"><div id="allies"></div></div></section>
+<section id="logPanel" class="overlay-panel panel-with-scroll hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div class="panel-scroll"><div class="guide-actions"><button class="action secondary" type="button" id="fieldGuideOpen">魔物図鑑</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>旅の足あと</h3><div id="expeditionLedger"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></div></section>
+<section id="fieldGuidePanel" class="overlay-panel panel-with-scroll hide" aria-label="魔物図鑑"><div class="overlay-heading"><div><p class="eyebrow">FIELD GUIDE</p><h2>魔物図鑑</h2></div><button class="close-panel" data-close="fieldGuidePanel" aria-label="図鑑を閉じる">×</button></div><div class="panel-scroll"><div id="fieldGuideContent"></div></div></section>
 </div>
-<section id="helpPanel" class="overlay-panel hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><h3>石版をひらこう</h3><p>開いた空白・立ち寄った商人・寄り道・探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>遠征の途中で備えよう</h3><p>探索中の野営は薬草2枚、各エリア1回。最大HPとSPの40%、最大MPの25%を補給します。21Fから、宝箱や行商人の装備に、深く潜るほど高い「遺跡等級」が付きます。よく使う戦闘用の巻物は「持ち物」のショートカットへ登録できます。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は敵が1体ならボタン1回、複数なら敵のイラストをタップ。武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">v0.10.0 · 消費MPや威力、深層の難易度は調整中です。</p></section>
+<section id="helpPanel" class="overlay-panel panel-with-scroll hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><div class="panel-scroll"><h3>石版をひらこう</h3><p>開いた空白・立ち寄った商人・寄り道・探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>遠征の途中で備えよう</h3><p>探索中の野営は薬草2枚、各エリア1回。最大HPとSPの40%、最大MPの25%を補給します。21Fから、宝箱や行商人の装備に、深く潜るほど高い「遺跡等級」が付きます。よく使う戦闘用の巻物は「持ち物」のショートカットへ登録できます。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は敵が1体ならボタン1回、複数なら敵のイラストをタップ。武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">試作版 · 消費MPや威力、深層の難易度は調整中です。</p></div></section>
 <dialog id="crossroadDialog" aria-labelledby="crossroadTitle" aria-describedby="crossroadStory">
  <p class="eyebrow" id="crossroadDepth"></p>
  <img id="crossroadArt" class="crossroad-art" alt="" width="430" height="110">
@@ -1840,8 +1853,9 @@ function openShop() {
   drawShop('いらっしゃい。旅の支度はどうだい？');
   const dialog = $('shopDialog');
   if (!dialog.open) {
-    dialog.scrollTop = 0;
     dialog.showModal();
+    dialog.scrollTop = 0;
+    $('shopStock').scrollTop = 0;
   }
 }
 
