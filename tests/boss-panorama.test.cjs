@@ -73,3 +73,30 @@ test('10F Slime King fills the solo battle frame without replacing the original 
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(read(h.elements.get('fieldGuideContent')).find(n=>n.src==='assets/visual/boss-slime-king.webp'));
 });
+
+test('70F Set shows the panoramic art, with a seal aura only when he is able to cast',()=>{
+ const h=game(),{g}=h;g.startNew(true,70);g.step(6);
+ const stage=h.elements.get('combatants'),b=g.state.battle,e=b.enemies[0];
+ const all=n=>[n,...n.children.flatMap(all)];
+ const guard=()=>h.elements.get('commands').children.find(x=>x.textContent==='ガード').listeners.click();
+ const aura=()=>all(stage).find(n=>n.className==='boss-seal-aura');
+ const active=()=>stage.children[0].dataset.cast==='seal'&&aura()&&all(stage).some(n=>n.textContent.startsWith('封印の予兆：'));
+ assert.equal(e.species,'sealAnubis');
+ const art=all(stage).find(n=>n.className==='enemy-art');
+ assert.equal(art.src,'assets/visual/expanded/sealAnubis-wide.webp');
+ const data=fs.readFileSync(art.src);assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
+ assert.equal(aura(),undefined);guard();assert.equal(aura(),undefined);guard();assert.equal(b.turn,3);assert.ok(active());
+ e.effects.stun={remaining:1};g.drawBattle();assert.equal(aura(),undefined);
+ delete e.effects.stun;b.stop=1;g.drawBattle();assert.equal(aura(),undefined);
+ b.stop=0;g.drawBattle();assert.ok(active());
+ h.elements.get('commands').children.find(x=>x.textContent==='スキル').listeners.click();
+ const fire=all(h.elements.get('skillMenu')).find(x=>x.className==='spell-row'&&all(x).some(y=>y.textContent.startsWith('1 ファイア')));
+ all(fire).find(x=>x.textContent==='使う').listeners.click();
+ const frame=all(stage).find(n=>n.className==='boss-art-frame');
+ assert.ok(active());assert.ok(frame.children.some(n=>n.className==='enemy-target'));
+ const mp=g.state.mp;
+ h.elements.get('commands').children.find(n=>n.textContent==='対象選択をやめる').listeners.click();guard();
+ assert.equal(g.state.mp,mp);assert.equal(g.state.debuffs.weak,undefined);assert.equal(b.turn,4);assert.equal(aura(),undefined);
+ h.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/sealAnubis.webp'));
+});

@@ -264,6 +264,16 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-guard="mirror"] .enemy-art{filter:drop-shadow(0 0 9px #74f3e9b8) drop-shadow(0 5px 8px #051b23b3)}
 .boss-panorama[data-guard="mirror"] .enemy-nameplate{border-color:#9dfaf2}
 .boss-panorama[data-guard="mirror"] .enemy-intent{color:#bbfff7;font-weight:700}
+.boss-panorama[data-cast="seal"] .boss-art-frame{isolation:isolate}
+.boss-seal-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-seal-aura::before,.boss-seal-aura::after{content:"";position:absolute;pointer-events:none;border-radius:50%}
+.boss-seal-aura::before{inset:0 11% 44% 53%;border:2px dashed #ffd17a9c;box-shadow:0 0 12px #f5b45f88,inset 0 0 14px #f5b45f62;transform:rotate(-14deg) scale(.96);animation:seal-breathe 2.1s ease-in-out infinite alternate}
+.boss-seal-aura::after{inset:5% 14% 49% 56%;border:1px solid #ffe7a690;transform:rotate(-14deg);box-shadow:0 0 10px #ffe6a866}
+.boss-panorama[data-cast="seal"] .enemy-nameplate{border-color:#ffcf85}
+.boss-panorama[data-cast="seal"] .enemy-intent{color:#ffdf9d;font-weight:700}
+@keyframes seal-breathe{to{transform:rotate(-14deg) scale(1.025);opacity:.67}}
+@media(prefers-reduced-motion:reduce){.boss-seal-aura::before{animation:none}}
+
 @media(max-height:460px) and (orientation:landscape){
   .boss-panorama .boss-art-frame .enemy-art{max-height:none}
 }
@@ -2595,7 +2605,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive']);
-const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga']);
+const panoramicBosses=new Set(['slimeKing','eclipseUnicorn','mirrorNaga','sealAnubis']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=b.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
  drawQuickCasts(b,targeting);
@@ -2624,6 +2634,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
    if(intent?.code==='mirror'&&counterReady(e,b)){
      card.dataset.guard='mirror';
      text(plate,'反射の構え：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(intent?.code==='seal'&&!stopped&&wideArt&&species==='sealAnubis'){
+     card.dataset.cast='seal';
+     text(artHost,'','span','boss-seal-aura').setAttribute('aria-hidden','true');
+     text(plate,'封印の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(intent&&intent.code!=='mirror'&&(!stopped||persistentIntentCodes.has(intent.code))){
      text(plate,(stopped?'状態：':'予兆：')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }
