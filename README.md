@@ -1,7 +1,14 @@
-# 100層ダンジョン v1.1
+# 100層ダンジョン v1.2
 
 単一HTMLのソロ探索RPG。主人公を操作し、同行サポートと召喚ゴーレムが自動行動します。GitHub Pagesで `index.html` を配信。
 
+
+## v1.2 — 長い遠征の補給と戦闘ショートカット
+
+- 野営は薬草2枚、各エリア1回（ボス階は既存の帰還地点）。最大HP・SPの40%と最大MPの25%を回復。通常冒険では新しいエリアへ初めて降りたとき、ポーション・活力薬・習得済みの属性で使える巻物も補給します。ポーションの回復量は最低40、成長後は最大HPの22%。野営・補給は再開やタイムトラベルで二重に受け取れません。
+- 21F以降、20層ごとに遺跡等級が上がり、宝箱・行商人・強敵の装備の主能力が伸びます。従来の★とは別で、すでに持っている装備の値は変わりません。深層の行商人には、今の属性Lv.で使える巻物が最低1つ並びます。
+- 「持ち物 → 巻物ショートカット」で、好きな戦闘用巻物を2種類登録。既定はファイアとキュア。単体が1体だけならすぐ発動し、複数ならイラストから対象を選びます。MP・巻物・属性Lv.の条件は従来通り。通常冒険と試験の設定は別。
+- 立ち寄った商人マスの先にも石版を開けられるようにして、商人で道が途切れる問題を修正。未戦闘の敵は引き続き通れません。
 
 ## v1.1 — 深層の寄り道と旅の足あと
 
@@ -118,8 +125,10 @@
 
 ```sh
 node tests/game.test.cjs
-node --test tests/combat-iteration.test.cjs tests/field-progression.test.cjs tests/job-identity.test.cjs tests/expedition.test.cjs
+node --test tests/combat-iteration.test.cjs tests/field-progression.test.cjs tests/job-identity.test.cjs tests/expedition.test.cjs tests/journey-tuning.test.cjs
 ```
+
+同じ条件で別バージョンと探索を比較： `node scripts/playtest-expedition.cjs bf033c7d 24`。通常の1F開始と、41・71・91Fからの通し試験を分けて集計します。
 
 35魔法の実発動、一度のタップで開放・移動・イベント発生、魔法の遠隔開放、MP・巻物の条件、状態異常と耐性、時間停止・遅延発動、蘇生、設備、タイムトラベルの再生成と引継ぎ、全100階生成、セーブ互換、試験保存分離、不正データと保存失敗を検証。
 
