@@ -47,7 +47,7 @@ test('70F preserves existing Set and offers Izzal in trials without altering the
  assert.equal(old.g.state.battle.enemies[0].species,'sealAnubis');
  elements.get('debugFloorOpen').listeners.click();
  elements.get('debugFloor').value='70';elements.get('debugFloor').listeners.input();
- const choice=elements.get('debugBoss');assert.deepEqual(Array.from(choice.children,o=>o.textContent),['封印神官セト',name]);
+ const choice=elements.get('debugBoss');assert.deepEqual(Array.from(choice.children,o=>o.textContent),['封印神官セト',name,'鐘楼の石工ドルム']);
  choice.value='4';elements.get('debugFloorForm').listeners.submit({preventDefault(){}});g.step(6);
  assert.equal(g.state.battle.enemies[0].species,species);assert.equal(data.get(campaign),before);assert.ok(g.validSaved(g.state));
  g.resolveTurn(guard);const restore=game(Object.fromEntries(data));restore.elements.get('practice').listeners.click();

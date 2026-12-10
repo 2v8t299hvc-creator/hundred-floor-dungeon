@@ -215,6 +215,7 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .target-toolbar .action{flex:0 0 auto;min-height:44px;min-width:72px;padding:5px 9px}
 #commands:empty{display:none}
 #skillMenu{scroll-padding-top:58px}
+#skillMenu [data-battle-rest]{min-height:44px}
 .battle-skill-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;position:sticky;top:0;z-index:4;margin:0 0 8px;padding:0 0 5px;background:#205763;border-bottom:1px solid #adc5a354}
 .battle-skill-toolbar h2{font-size:.88rem;margin:0;color:#fff3ca}
 .battle-skill-toolbar .skill-toolbar-actions{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
@@ -427,6 +428,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-belfry-dust{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-belfry-dust::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 32% 15% at 74% 79%,transparent 48%,#ffe5a286 60%,transparent 75%),radial-gradient(ellipse 26% 33% at 82% 62%,#ffc66b51,transparent 77%);animation:belfry-dust 1.36s ease-in-out infinite alternate}
+.boss-panorama[data-belfry-phase] .enemy-nameplate{border-color:#e4bf81}
+@keyframes belfry-dust{from{opacity:.38;transform:translateX(2%)}to{opacity:.91;transform:translateX(-2%)}}
+@media(prefers-reduced-motion:reduce){.boss-belfry-dust::before{animation:none}}
 .boss-ibis-script{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-ibis-script::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 20% 30% at 29% 62%,#ffc79395,transparent 79%),radial-gradient(ellipse 27% 34% at 29% 60%,transparent 50%,#ffa17f80 63%,transparent 73%);animation:ibis-script 1.53s ease-in-out infinite alternate}
 .boss-panorama[data-ibis-phase] .enemy-nameplate{border-color:#f0a795}
@@ -924,7 +930,9 @@ const alternateArenaBosses={
      5:{species:'octopusCartographer',name:'潮図卿ネリオ',profile:'octopusChart',move:'真珠引き',
        plan:['真珠が光ると、次のターンに同行中の仲間が触腕に狙われる。','ガードか「応援の合図」を選べば、主人公がかばって軽く受ける。ひとり旅では主人公を狙う。']}},
  70:{4:{species:'ibisArchivist',name:'朱典官イザル',profile:'ibisCodex',move:'禁章の読誦',
-   plan:['赤い禁書を開いたターンに、主人公が第3級以上の巻物を使うと、後から来る魔法攻撃が強くなる。回復や補助の巻物も含む。','第1〜2級の巻物や武器なら威力は上がらない。大技の巻物は禁書が閉じているときに。凍結や時間停止で読誦を止めることもできる。']}}
+   plan:['赤い禁書を開いたターンに、主人公が第3級以上の巻物を使うと、後から来る魔法攻撃が強くなる。回復や補助の巻物も含む。','第1〜2級の巻物や武器なら威力は上がらない。大技の巻物は禁書が閉じているときに。凍結や時間停止で読誦を止めることもできる。']},
+     5:{species:'belfryGargoyle',name:'鐘楼の石工ドルム',profile:'belfrySweep',move:'大鐘の横薙ぎ',
+       plan:['鐘を肩まで引いたターン、足元はがら空き。スキルの「休憩」で身を低くすれば横薙ぎをかわしながらSPを取り戻せる。','SP満タンでは休憩できない。そのときはガードで半減するか、先に動いて凍結や時間停止で止めよう。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1666,6 +1674,9 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='belfrySweep'&&turn%5===3)return cue('belfrySweep',state.sp<stats().sp
+   ?'スキル → 休憩で、低くかがんで回避しながらSP回復。ガードなら半減。'
+   :'SP満タンで休憩できない。ガードで半減するか、先に凍結などで止めよう。');
  if(p==='ibisCodex'&&turn%4===2)return cue('ibisRead','このターンに第3級以上の巻物（回復・補助も）を使うと、後から来る魔法が強まる。第1〜2級や武器なら強まらない。');
  if(p==='octopusChart'){
    if(turn%5===2)return cue('octopusTrace','次の狙いは'+(activeAlly()?.name||'主人公')+'。今は攻撃せず、真珠で位置を探る。','真珠が光る');
@@ -1845,9 +1856,9 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep'].includes(code)?0:e.speed;
 }
-function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank){
+function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank,rested){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  if(code==='damSpent')return;
  if(code==='chimeLead'||code==='chimeStrike'||code==='chimeMuted'){
@@ -1879,6 +1890,11 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank){
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
    }
+   return;
+ }
+ if(code==='belfrySweep'){
+   if(rested)log('身を低くして、大鐘の横薙ぎをかわした！');
+   else hit(false,1.51);
    return;
  }
  if(code==='ibisRead'){
@@ -2019,8 +2035,8 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank){
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
-function enemyAction(e,guard,chosenEcho=null,atlasShelter=false,paidRank=0){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
- if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho,atlasShelter,paidRank);return;}
+function enemyAction(e,guard,chosenEcho=null,atlasShelter=false,paidRank=0,rested=false){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
+ if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho,atlasShelter,paidRank,rested);return;}
  if(isGoblinFamily(b)&&e.species==='goblinMage'&&b.turn%2===0){
    const patients=aliveEnemies().filter(ally=>ally!==e&&ally.hp<ally.maxHp);
    const patient=patients.sort((x,y)=>(y.maxHp-y.hp)-(x.maxHp-x.hp))[0];
@@ -2069,14 +2085,14 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  if(action.type==='atlasShelter'&&!atlasShelterReady(b))return false;
  if(action.type==='rally'&&rallyBlock(b))return false;
  const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
- pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false;
+ pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false,rested=false;
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
  else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);state.mp-=spellCost(action.id);if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
- else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
- const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter',paid?spells[action.id].rank:0);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
+ else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){rested=true;log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
+ const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter',paid?spells[action.id].rank:0,rested);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard'){jobAfterGuard(b);emberGuard(b);}if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
@@ -3393,8 +3409,10 @@ function drawBattleSkillSheet(detail){
    next?.scrollIntoView({block:'center',inline:'nearest'});
  }).dataset.skillGuard='true';
  button(buttons,'コマンドに戻る',closeBattleSkills,false,true).dataset.skillClose='true';
- text(detail,'休憩は防御の軽減なしで1ターン使います。','p','section-sub');
- button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),state.sp>=stats().sp);
+ const b=state.battle,maxSP=stats().sp,canRest=state.sp<maxSP;
+ const sweeping=b.enemies.some(e=>e.hp>0&&!e.escaped&&e.species==='belfryGargoyle'&&!enemyInactiveReason(e,b)&&expandedIntent(e,b)?.code==='belfrySweep');
+ text(detail,sweeping?(canRest?'今なら休憩で大鐘の横薙ぎを回避できます。':'SP満タンで休憩できません。横薙ぎはガードで半減できます。'):'休憩は防御の軽減なしで1ターン使います。','p','section-sub');
+ button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
  if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
  if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
  drawSpellList(detail);
@@ -3549,6 +3567,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='belfryGargoyle'&&intent?.code==='belfrySweep'&&!stopped){
+     card.dataset.belfryPhase='sweep';
+     text(artHost,'','span','boss-belfry-dust').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='ibisArchivist'&&intent?.code==='ibisRead'&&!stopped){
      card.dataset.ibisPhase='open';
      text(artHost,'','span','boss-ibis-script').setAttribute('aria-hidden','true');
