@@ -429,6 +429,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
 .boss-panorama[data-boss-species="kilnPanda"] .boss-art-frame .enemy-art{aspect-ratio:16/9}
+.boss-kite-wind{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-kite-wind::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 38% 24% at 29% 70%,transparent 51%,#ceeefe88 63%,transparent 73%),radial-gradient(ellipse 38% 32% at 59% 52%,transparent 54%,#eafaff81 63%,transparent 72%);animation:kite-wind 1.3s ease-in-out infinite alternate}
+.boss-panorama[data-kite-phase] .enemy-nameplate{border-color:#bfe5ef}
+@keyframes kite-wind{from{opacity:.35;transform:translate(-3%,3%)}to{opacity:.89;transform:translate(2%,-2%)}}
+@media(prefers-reduced-motion:reduce){.boss-kite-wind::before{animation:none}}
 .boss-panda-glass{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-panda-glass::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 15% 27% at 84% 24%,#ffb37084,transparent 79%),radial-gradient(ellipse 19% 32% at 84% 23%,transparent 51%,#ffdb9677 65%,transparent 76%);animation:panda-glass 1.2s ease-in-out infinite alternate}
 .boss-panorama[data-panda-phase] .enemy-nameplate{border-color:#eab66f}
@@ -948,7 +953,9 @@ const alternateArenaBosses={
  80:{4:{species:'forgeRhino',name:'鋲打ち親方バルク',profile:'rhinoRivets',move:'鋲の打ち直し',
    plan:['鋲が残っている間、主人公の武器・攻撃巻物のダメージは40%減り、当たるたび鋲が1本外れる。仲間やゴーレムの援護で鋲は外れない。','安い攻撃で鋲を外してから大技を。鋲の打ち直しは攻撃せず、鋲を1本補う（上限2本）。凍結などで止められる。']},
      5:{species:'kilnPanda',name:'琥珀吹きルカ',profile:'pandaKilnGlass',move:'琥珀の破裂',
-       plan:['ガラスが赤く膨らんだターンに、主人公の武器か攻撃巻物を当てるとヒビが入り、遅れてくる破裂が弱まる。','ヒビを入れた攻撃の消費SPは最大3、MPは最大6まで戻る。回復・援護では割れない。攻撃を当てにくいならガード。']}}
+       plan:['ガラスが赤く膨らんだターンに、主人公の武器か攻撃巻物を当てるとヒビが入り、遅れてくる破裂が弱まる。','ヒビを入れた攻撃の消費SPは最大3、MPは最大6まで戻る。回復・援護では割れない。攻撃を当てにくいならガード。']}},
+ 90:{4:{species:'kiteLeopard',name:'風帆のジン',profile:'leopardKite',move:'雲切り滑空',
+   plan:['上昇気流のターンにガードか応援をすると、次のターンの行動順だけ素早さが15上がる。','雲切り滑空は素早さ25。先手で武器・攻撃巻物を当てると滑空が弱まる。次の行動順は予兆に表示。同値なら主人公が先。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1414,6 +1421,7 @@ function validSaved(s){
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
  if(b.enemies.some(e=>e.octoChart!==undefined&&(!e.octoChart||e.species!=='octopusCartographer'||!integer(e.octoChart.turn,2,b.turn)||e.octoChart.turn%5!==2||
    (e.octoChart.ally!==null&&!s.allies.some(a=>a.id===e.octoChart.ally)))))return false;
+ if(b.enemies.some(e=>e.kiteDraft!==undefined&&(e.species!=='kiteLeopard'||!integer(e.kiteDraft,2,b.turn)||e.kiteDraft%5!==2)))return false;
  if(b.enemies.some(e=>e.forgeRivets!==undefined&&(e.species!=='forgeRhino'||!integer(e.forgeRivets,0,2))))return false;
  if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
@@ -1698,6 +1706,13 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='leopardKite'){
+   if(turn%5===2)return cue('kiteLift','ガードか応援なら、次のターンの行動順だけ素早さ＋'+kiteDraftSpeed+'。滑空の素早さは'+kiteGlideSpeed+'。','上昇気流');
+   if(turn%5===3){
+     const pace=heroInitiative(b),first=pace>=kiteGlideSpeed;
+     return cue('kiteGlide','素早さ '+pace+'対'+kiteGlideSpeed+'。'+(first?'主人公が先手。武器か攻撃巻物を当てると滑空が弱まる。':'ジンが先手。今から攻撃しても滑空は弱まらない。ガードが有効。'));
+   }
+ }
  if(p==='pandaKilnGlass'&&turn%5===3)return cue('pandaGlassBurst','先に武器か攻撃巻物を当てると破裂が弱まり、消費SPを最大3、MPを最大6取り戻す。ガードでも軽減。');
  if(p==='rhinoRivets'&&turn%5===4)return cue('rhinoReforge','攻撃せず、主人公の行動の後に鋲を1本補う。最大2本。');
  if(p==='belfrySweep'&&turn%5===3)return cue('belfrySweep',state.sp<stats().sp
@@ -1878,8 +1893,18 @@ function expandedCounter(e,amount,element){
  }
  return amount;
 }
+const kiteGlideSpeed=25,kiteDraftSpeed=15;
+function heroInitiative(b){
+ return stats().speed+(b.turn%5===3&&b.enemies.some(e=>e.species==='kiteLeopard'&&e.hp>0&&!e.escaped&&e.kiteDraft===b.turn-1)?kiteDraftSpeed:0);
+}
+function directHeroImpact(e,b){
+ const target=b.enemies.indexOf(e);
+ return pendingImpacts.find(x=>x.target===target&&x.amount>0&&(['attack','smash'].includes(x.style)||x.style.startsWith('spell-')));
+}
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
+ if(code==='kiteGlide')return kiteGlideSpeed;
+ if(code==='kiteLift')return 0;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
  return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep','rhinoReforge','pandaGlassBurst'].includes(code)?0:e.speed;
@@ -1918,9 +1943,17 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    }
    return;
  }
+ if(code==='kiteLift'){
+   if(guard){e.kiteDraft=b.turn;log('風を捉えた！ 次のターンの行動順だけ素早さ＋'+kiteDraftSpeed+'。');}
+   hit(false,.70);return;
+ }
+ if(code==='kiteGlide'){
+   const clipped=!!directHeroImpact(e,b);
+   if(clipped)log('先に風帆をかすめて、ジンの滑空を弱めた！');
+   hit(false,clipped ? .56 : 1.55);return;
+ }
  if(code==='pandaGlassBurst'){
-   const target=b.enemies.indexOf(e);
-   const impact=pendingImpacts.find(x=>x.target===target&&x.amount>0&&(['attack','smash'].includes(x.style)||x.style.startsWith('spell-')));
+   const impact=directHeroImpact(e,b);
    if(impact){
      const scroll=impact.style.startsWith('spell-'),key=scroll?'mp':'sp';
      const refund=Math.max(0,Math.min(spent??0,scroll?6:3,stats()[key]-state[key]));
@@ -2135,7 +2168,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){rested=true;log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
- const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter',{paidRank:paid?spells[action.id].rank:0,rested,spent});}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
+ const actors=[{speed:heroInitiative(b),hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter',{paidRank:paid?spells[action.id].rank:0,rested,spent});}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard'){jobAfterGuard(b);emberGuard(b);}if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
@@ -3572,7 +3605,7 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
  const plate=text(card,'','div','enemy-nameplate');text(plate,e.name+(e.boss?'【ボス】':''),'strong');const meter=text(plate,'','div','meter enemy-meter');const fill=text(meter,'','span');fill.style.width=(100*e.hp/e.maxHp)+'%';text(plate,'HP '+e.hp+'/'+e.maxHp+(e.escaped?' 離脱済み':''),'small');text(plate,Object.entries(e.effects).map(([id,v])=>effectNames[id]+' '+v.remaining).join(' ／ '),'p','enemy-effects');
  if(b.status==='active'&&e.hp>0&&!e.escaped){
    const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
-   const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>stats().speed?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
+   const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>heroInitiative(b)?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
    if(species==='forgeRhino'){
      const n=forgeRivets(e);text(plate,'鎧の鋲 '+n+'/2。'+(n?'主人公の武器・攻撃巻物のダメージ40%減。一撃ごとに1本外れる。':'鋲なし。今は軽減されない。'),'p','enemy-rivets');
@@ -3613,6 +3646,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='kiteLeopard'&&['kiteLift','kiteGlide'].includes(intent?.code)&&!stopped){
+     card.dataset.kitePhase=intent.code==='kiteLift'?'lift':'glide';
+     text(artHost,'','span','boss-kite-wind').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='kilnPanda'&&intent?.code==='pandaGlassBurst'&&!stopped){
      card.dataset.pandaPhase='burst';
      text(artHost,'','span','boss-panda-glass').setAttribute('aria-hidden','true');
