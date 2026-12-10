@@ -74,3 +74,24 @@ test('a second-slot slug waits until the third turn and a missed weapon cannot c
  assert.equal(h.other.hp,h.other.maxHp);
  assert.doesNotMatch(h.b.log.join(' '),/追加ダメージ/);
 });
+
+test('fresh and resumed prism fights use the simplified sprite, as does the guide',()=>{
+ const h=game(),art='assets/visual/expanded/starGlassSlug-ink.webp';
+ h.g.startNew(true,91);h.g.startBattle('battle',undefined,['starGlassSlug','voidLynx'].map(id=>h.g.expandedEnemies[id]));
+ const e=h.g.state.battle.enemies[0];h.g.state.battle.turn=2;
+ const flatten=n=>[n,...n.children.flatMap(flatten)];
+ const hasArt=(h,root)=>flatten(h.elements.get(root)).some(n=>n.src===art);
+ assert.equal(e.art,art);
+ e.art='assets/visual/expanded/starGlassSlug.webp';
+ h.g.save();
+ const slot='hundred-floor-dungeon-practice-v03';
+ const r=game({[slot]:h.data.get(slot)});
+ r.elements.get('practice').listeners.click();
+ assert.equal(r.g.state.battle.turn,2);
+ assert.ok(hasArt(r,'combatants'));
+ r.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(hasArt(r,'fieldGuideContent'));
+ const data=require('node:fs').readFileSync(art);
+ assert.equal(data.toString('ascii',8,12),'WEBP');
+ assert.ok(data.length<120000);
+});
