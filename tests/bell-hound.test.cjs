@@ -42,14 +42,14 @@ test('guard mitigates the real hunt; stopped, frozen or decisive hero hit preven
 });
 test('40F new and old rolls survive reload; trial chooses either and resumes in isolation',()=>{
  const {g,math,elements,data}=game();g.startNew();
- for(const [roll,slot,species] of [[.01,3,'briarTreant'],[.99,4,id]]){
+ for(const [roll,slot,species] of [[.01,3,'briarTreant'],[.55,4,id]]){
    math.random=()=>roll;g.state=g.makeFloor(40,g.state);g.save();assert.equal(g.state.cells[6].encounter,slot);
    const h=game(Object.fromEntries(data));h.math.random=()=>1-roll;h.g.step(6);
    assert.equal(h.g.state.battle.enemies[0].species,species);assert.ok(h.g.validSaved(h.g.state));
  }
  const saved=data.get(core);elements.get('debugFloorOpen').listeners.click();
  const f=elements.get('debugFloor');f.value='40';f.listeners.input();
- const select=elements.get('debugBoss');assert.deepEqual(Array.from(select.children,o=>[o.value,o.textContent]),[['3','茨冠の古樹王'],['4',name]]);
+ const select=elements.get('debugBoss');assert.deepEqual(Array.from(select.children,o=>[o.value,o.textContent]),[['3','茨冠の古樹王'],['4',name],['5','月茸導師オルム']]);
  select.value='4';elements.get('debugFloorForm').listeners.submit({preventDefault(){}});
  g.step(6);const s=g.state,b=s.battle;easilyWin(g,b);
  assert.equal(s.defeatedBosses[40],name);assert.ok(g.validSaved(s));g.leaveBattle();g.step(2);elements.get('stairsConfirm').listeners.click();
@@ -57,7 +57,7 @@ test('40F new and old rolls survive reload; trial chooses either and resumes in 
  function easilyWin(g,b){const e=b.enemies[0];assert.equal(e.species,id);e.hp=1;const xp=g.state.xp;g.resolveTurn(fire);g.finishBattle();assert.equal(g.state.xp,xp+e.reward);}
 });
 test('real loss replay retains the exact new 40F boss',()=>{
- const {g,math,elements,data}=game();g.startNew();math.random=()=>.99;const s=g.state=g.makeFloor(40,g.state);s.hp=1;
+ const {g,math,elements,data}=game();g.startNew();math.random=()=>.55;const s=g.state=g.makeFloor(40,g.state);s.hp=1;
  g.step(6);g.resolveTurn(guard);assert.equal(s.battle.status,'lost');const saved=data.get(core);
  elements.get('battleActions').children.find(n=>n.textContent==='このボスを試験で再現').listeners.click();
  assert.equal(g.state.battle.enemies[0].species,id);assert.equal(g.state.cells[6].encounter,4);assert.ok(g.validSaved(g.state));assert.equal(data.get(core),saved);

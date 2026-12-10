@@ -396,6 +396,23 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
 @keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
+.boss-mooncap-pollen{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-mooncap-pollen::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(circle 4px at 23% 39%,#ffe1aabb 35%,transparent 95%),
+ radial-gradient(circle 3px at 36% 51%,#eac2ffb2 43%,transparent 92%),
+ radial-gradient(circle 4px at 44% 36%,#ffe1aaa8 37%,transparent 94%),
+ radial-gradient(circle 4px at 34% 33%,#eac2ffb2 37%,transparent 94%),
+ radial-gradient(circle 3px at 18% 48%,#ffe1aaa8 41%,transparent 96%);
+ animation:mooncap-pollen 1.50s ease-in-out infinite alternate}
+.boss-panorama[data-sage-phase="infused"] .boss-mooncap-pollen::before{background:
+ radial-gradient(ellipse 20% 19% at 30% 61%,transparent 52%,#ebb0ffa0 63%,transparent 78%),
+ radial-gradient(ellipse 25% 25% at 57% 62%,transparent 63%,#f9c98f99 72%,transparent 86%);
+ animation:mooncap-bloom 1.03s ease-in-out infinite alternate}
+.boss-panorama[data-sage-phase] .enemy-nameplate{border-color:#e7b5f7}
+.boss-panorama[data-sage-phase="infused"] .enemy-intent{color:#ffe5b1;font-weight:750}
+@keyframes mooncap-pollen{from{opacity:.37;transform:translateY(-2%)}to{opacity:.90;transform:translateY(4%)}}
+@keyframes mooncap-bloom{from{opacity:.46;transform:scale(.97)}to{opacity:.96;transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.boss-mooncap-pollen::before,.boss-panorama[data-sage-phase="infused"] .boss-mooncap-pollen::before{animation:none}}
 .boss-hound-bell{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-hound-bell::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 12% 23% at 55% 77%,transparent 47%,#b3ffe193 61%,transparent 79%),
@@ -841,7 +858,9 @@ const alternateArenaBosses={
      5:{species:'galeIbex',name:'風越角イーヴォ',profile:'ibexRush',move:'先駆の角',
        plan:['砂が舞った次のターンは、素早さに関係なく先に突進してくる。','突進を止めるなら砂が舞っているうちに「凍結」。間に合わなければガード。']}},
  40:{4:{species:'bellHound',name:'雨鈴の番犬バロウ',profile:'houndHunt',move:'手負い狩り',
-   plan:['鈴を構えた次のターン、主人公のHPが半分未満だと、手負い狩りの威力が上がる。','攻撃は遅い。同じターンでもポーションやキュアで半分以上まで回復すれば威力を抑えられる。回復できなければガード。']}}
+   plan:['鈴を構えた次のターン、主人公のHPが半分未満だと、手負い狩りの威力が上がる。','攻撃は遅い。同じターンでもポーションやキュアで半分以上まで回復すれば威力を抑えられる。回復できなければガード。']},
+     5:{species:'mooncapSage',name:'月茸導師オルム',profile:'mooncapBloom',move:'茸月の開花',
+       plan:['胞子が舞うターンはガードで毒を防げる。','茸月の開花は毒を吸い取って強くなる。先にフルウォッシュで毒を消すか、ガードで強い一撃を受けよう。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1576,6 +1595,10 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='mooncapBloom'){
+   if(turn%5===2)return cue('sageSpore','ガードで毒を防げる。そのまま受けると後の開花が強くなる。','月茸の胞子');
+   if(turn%5===4)return cue('sageBloom',state.debuffs.poison?'毒を吸い取って強い一撃。先にフルウォッシュで治すか、ガードで受けよう。':'毒がないので弱い開花。今は攻めやすい。');
+ }
  if(p==='houndHunt'){
    if(turn%5===2)return cue('houndWarn','次は手負い狩り。次の攻撃までにHPを半分以上に保とう。','鈴に手をかける');
    if(turn%5===3){
@@ -1718,7 +1741,7 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1753,6 +1776,17 @@ function expandedAction(e,guard,chosenEcho){
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
    }
    return;
+ }
+ if(code==='sageSpore'){
+   hit(true,.78);
+   if(!guard&&!state.dead&&!state.buffs.devil){effect(state.debuffs,'poison',3);log('月茸の胞子で毒を受けた。');}
+   return;
+ }
+ if(code==='sageBloom'){
+   const infused=!!state.debuffs.poison;
+   if(infused){delete state.debuffs.poison;log('オルムが毒を吸い取り、開花が強まった！');}
+   else log('毒がない。開花の光は弱い。');
+   hit(true,infused?1.53:.72);return;
  }
  if(code==='houndWarn'){hit(false,.80);return;}
  if(code==='houndLate'){
@@ -3345,6 +3379,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='mooncapSage'&&['sageSpore','sageBloom'].includes(intent?.code)&&!stopped){
+     const spread=intent.code==='sageSpore',infused=!spread&&!!state.debuffs.poison;
+     card.dataset.sagePhase=spread?'spore':infused?'infused':'quiet';
+     if(spread||infused)text(artHost,'','span','boss-mooncap-pollen').setAttribute('aria-hidden','true');
+     text(plate,(infused?'傘が光る：':'')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='bellHound'&&['houndWarn','houndLate'].includes(intent?.code)&&!stopped){
      const hunting=intent.code==='houndLate'&&houndCanHunt();
      card.dataset.houndPhase=hunting?'hunt':intent.code==='houndWarn'?'warn':'soft';
