@@ -429,6 +429,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
 .boss-panorama[data-boss-species="kilnPanda"] .boss-art-frame .enemy-art{aspect-ratio:16/9}
+.boss-manta-wind{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px;--compass-sheen:#ffe6a682}
+[data-manta-phase=mantaGale] .boss-manta-wind{--compass-sheen:#ddfbfa98}
+[data-manta-phase=mantaBolt] .boss-manta-wind{--compass-sheen:#c4bbffbb}
+.boss-manta-wind::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 27% 44% at 72% 52%,transparent 61%,var(--compass-sheen) 64%,transparent 69%),radial-gradient(ellipse 43% 26% at 54% 64%,transparent 64%,var(--compass-sheen) 68%,transparent 76%);animation:kite-wind 1.3s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.boss-manta-wind::before{animation:none}}
 .boss-kite-wind{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-kite-wind::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 38% 24% at 29% 70%,transparent 51%,#ceeefe88 63%,transparent 73%),radial-gradient(ellipse 38% 32% at 59% 52%,transparent 54%,#eafaff81 63%,transparent 72%);animation:kite-wind 1.3s ease-in-out infinite alternate}
 .boss-panorama[data-kite-phase] .enemy-nameplate{border-color:#bfe5ef}
@@ -955,7 +960,9 @@ const alternateArenaBosses={
      5:{species:'kilnPanda',name:'琥珀吹きルカ',profile:'pandaKilnGlass',move:'琥珀の破裂',
        plan:['ガラスが赤く膨らんだターンに、主人公の武器か攻撃巻物を当てるとヒビが入り、遅れてくる破裂が弱まる。','ヒビを入れた攻撃の消費SPは最大3、MPは最大6まで戻る。回復・援護では割れない。攻撃を当てにくいならガード。']}},
  90:{4:{species:'kiteLeopard',name:'風帆のジン',profile:'leopardKite',move:'雲切り滑空',
-   plan:['上昇気流のターンにガードか応援をすると、次のターンの行動順だけ素早さが15上がる。','雲切り滑空は素早さ25。先手で武器・攻撃巻物を当てると滑空が弱まる。次の行動順は予兆に表示。同値なら主人公が先。']}}
+   plan:['上昇気流のターンにガードか応援をすると、次のターンの行動順だけ素早さが15上がる。','雲切り滑空は素早さ25。先手で武器・攻撃巻物を当てると滑空が弱まる。次の行動順は予兆に表示。同値なら主人公が先。']},
+     5:{species:'compassManta',name:'風針提督マーレ',profile:'mantaCompass',move:'三風羅針盤',
+       plan:['羅針盤を回すターン、先に当てた攻撃で次の行動が変わる。武器なら物理の横風、攻撃巻物なら魔法の雲雷。','攻撃を当てないと次は無風になり、攻撃なしでHPを最大32回復する。自分の防御が得意な風へ導こう。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1421,6 +1428,7 @@ function validSaved(s){
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
  if(b.enemies.some(e=>e.octoChart!==undefined&&(!e.octoChart||e.species!=='octopusCartographer'||!integer(e.octoChart.turn,2,b.turn)||e.octoChart.turn%5!==2||
    (e.octoChart.ally!==null&&!s.allies.some(a=>a.id===e.octoChart.ally)))))return false;
+ if(b.enemies.some(e=>e.mantaNeedle!==undefined&&(!e.mantaNeedle||e.species!=='compassManta'||!integer(e.mantaNeedle.turn,2,b.turn)||e.mantaNeedle.turn%5!==2||!['weapon','scroll','calm'].includes(e.mantaNeedle.kind))))return false;
  if(b.enemies.some(e=>e.kiteDraft!==undefined&&(e.species!=='kiteLeopard'||!integer(e.kiteDraft,2,b.turn)||e.kiteDraft%5!==2)))return false;
  if(b.enemies.some(e=>e.forgeRivets!==undefined&&(e.species!=='forgeRhino'||!integer(e.forgeRivets,0,2))))return false;
  if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
@@ -1706,6 +1714,15 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='mantaCompass'){
+   if(turn%5===2)return cue('mantaDial','武器→次は物理、攻撃巻物→次は魔法。攻撃が当たらないと無風で回復。','羅針盤を回す');
+   if(turn%5===3&&e.mantaNeedle?.turn===turn-1){
+     const kind=e.mantaNeedle.kind;
+     if(kind==='weapon')return cue('mantaGale','物理攻撃。ガードか盾で受けよう。','鋼の横風');
+     if(kind==='scroll')return cue('mantaBolt','魔法攻撃。ガードや魔防が有効。','雲雷');
+     return cue('mantaCalm','攻撃なし。HPを最大32回復する。','無風の休息');
+   }
+ }
  if(p==='leopardKite'){
    if(turn%5===2)return cue('kiteLift','ガードか応援なら、次のターンの行動順だけ素早さ＋'+kiteDraftSpeed+'。滑空の素早さは'+kiteGlideSpeed+'。','上昇気流');
    if(turn%5===3){
@@ -1904,7 +1921,7 @@ function directHeroImpact(e,b){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='kiteGlide')return kiteGlideSpeed;
- if(code==='kiteLift')return 0;
+ if(code==='kiteLift'||['mantaDial','mantaGale','mantaBolt','mantaCalm'].includes(code))return 0;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
  return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep','rhinoReforge','pandaGlassBurst'].includes(code)?0:e.speed;
@@ -1943,6 +1960,15 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    }
    return;
  }
+ if(code==='mantaDial'){
+   const impact=directHeroImpact(e,b);
+   const kind=!impact?'calm':impact.style.startsWith('spell-')?'scroll':'weapon';
+   e.mantaNeedle={turn:b.turn,kind};
+   log('羅針盤は'+({weapon:'鋼の横風',scroll:'雲雷',calm:'無風の休息'})[kind]+'を示した。');
+   return;
+ }
+ if(code==='mantaGale'||code==='mantaBolt'){hit(code==='mantaBolt',1.43);return;}
+ if(code==='mantaCalm'){mend(1,32);return;}
  if(code==='kiteLift'){
    if(guard){e.kiteDraft=b.turn;log('風を捉えた！ 次のターンの行動順だけ素早さ＋'+kiteDraftSpeed+'。');}
    hit(false,.70);return;
@@ -3646,6 +3672,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='compassManta'&&['mantaDial','mantaGale','mantaBolt'].includes(intent?.code)&&!stopped){
+     card.dataset.mantaPhase=intent.code;
+     text(artHost,'','span','boss-manta-wind').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='kiteLeopard'&&['kiteLift','kiteGlide'].includes(intent?.code)&&!stopped){
      card.dataset.kitePhase=intent.code==='kiteLift'?'lift':'glide';
      text(artHost,'','span','boss-kite-wind').setAttribute('aria-hidden','true');

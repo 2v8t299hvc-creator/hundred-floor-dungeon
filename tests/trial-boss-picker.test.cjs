@@ -13,7 +13,7 @@ test('10F’s three choices are shown, not stale when returning from another flo
  const h=game(),ui=controls(h);
  const items=()=>Array.from(ui.boss.children,x=>[x.value,x.textContent]);
  for(const floor of [11,99,100,0,101]){ui.choose(floor);assert.equal(ui.row.hidden,true,floor);assert.deepEqual(items(),[]);}
- for(const floor of [20,30,40,50]){ui.choose(floor);assert.equal(ui.row.hidden,false,floor);assert.equal(items().length,3,floor);}
+ for(const floor of [20,30,40,50,60,70,80,90]){ui.choose(floor);assert.equal(ui.row.hidden,false,floor);assert.equal(items().length,3,floor);}
  ui.choose(10);assert.equal(ui.row.hidden,false);assert.deepEqual(items(),ten.map(x=>x.slice(0,2)));
 });
 test('stock and copied trials launch all three real opponents including slot zero, leaving normal save intact',()=>{

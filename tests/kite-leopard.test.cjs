@@ -56,7 +56,7 @@ test('90F stored saves and trials keep the chosen boss, and drafting persists on
  const {g,math,data,elements}=game();g.startNew();math.random=()=>.05;g.state=g.makeFloor(90,g.state);g.save();const raw=data.get(normal);
  const old=game(Object.fromEntries(data));old.math.random=()=>.99;old.g.step(6);assert.equal(old.g.state.battle.enemies[0].species,'skyDragon');
  elements.get('debugFloorOpen').listeners.click();elements.get('debugFloor').value='90';elements.get('debugFloor').listeners.input();
- assert.deepEqual(Array.from(elements.get('debugBoss').children,x=>x.textContent),['天嵐竜ヴァーユ',name]);
+ assert.deepEqual(Array.from(elements.get('debugBoss').children,x=>x.textContent),['天嵐竜ヴァーユ',name,'風針提督マーレ']);
  assert.ok(g.startCopiedTrial(90,JSON.parse(raw),4));g.step(6);
  assert.equal(g.state.battle.enemies[0].species,id);assert.equal(data.get(normal),raw);
 });
