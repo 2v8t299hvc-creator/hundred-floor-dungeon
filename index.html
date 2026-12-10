@@ -396,6 +396,20 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
 @keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
+.boss-stele-wind{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-stele-wind::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 12% 32% at 25% 49%,transparent 48%,#8effda93 58%,transparent 77%),
+ radial-gradient(ellipse 8% 26% at 26% 49%,#aaffdd66,transparent 86%);
+ animation:stele-wind-rise 1.55s ease-in-out infinite alternate}
+.boss-panorama[data-stele-phase="blast"] .boss-stele-wind::before{background:
+ radial-gradient(ellipse 23% 36% at 26% 53%,transparent 53%,#adffe2a5 66%,transparent 78%),
+ linear-gradient(178deg,transparent 42%,#9cffd765 48%,transparent 51%,transparent 57%,#d1fff084 62%,transparent 67%);
+ animation:stele-wind-blast 1.23s ease-in-out infinite alternate}
+.boss-panorama[data-stele-phase] .enemy-nameplate{border-color:#9de8c7}
+.boss-panorama[data-stele-phase="blast"] .enemy-intent{color:#c1ffe6;font-weight:750}
+@keyframes stele-wind-rise{from{opacity:.44;transform:translateY(2%)}to{opacity:.86;transform:translateY(-2%)}}
+@keyframes stele-wind-blast{from{opacity:.47;transform:translateX(-2%)}to{opacity:.98;transform:translateX(2%)}}
+@media(prefers-reduced-motion:reduce){.boss-stele-wind::before,.boss-panorama[data-stele-phase="blast"] .boss-stele-wind::before{animation:none}}
 .boss-chime-aura{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-chime-aura::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 12% 29% at 78% 72%,transparent 56%,#e8aff887 66%,transparent 77%),
@@ -793,7 +807,9 @@ const alternateArenaBosses={
  20:{4:{species:'crystalBasilisk',name:'碧晶牙バジリスク',profile:'crystalGaze',move:'石晶の邪視',
    plan:['トサカが赤く光ったら、武器攻撃と武器スキルに魔法で反撃する。','そのターンは巻物、回復、ガードでやり過ごせる。剣で攻めるなら次のターン。']},
      5:{species:'crystalChimeBat',name:'晶洞伯クローヴ',profile:'crystalChime',move:'二拍の晶鐘',
-       plan:['晶鐘を構えたターンと、鳴らすターンの両方で、一撃ずつ本人の攻撃を当てると鐘を止められる。','武器か攻撃巻物なら属性不問。最初を外したら、次はガードで音を受けよう。']}}
+       plan:['晶鐘を構えたターンと、鳴らすターンの両方で、一撃ずつ本人の攻撃を当てると鐘を止められる。','武器か攻撃巻物なら属性不問。最初を外したら、次はガードで音を受けよう。']}},
+ 30:{4:{species:'steleLion',name:'碑風獅子ブラム',profile:'steleWind',move:'碑風衝',
+   plan:['石碑に風を集めるターンには攻撃してこない。水の盾を張る好機。','次の碑風衝は、ガードせずHPに通るとSPも減る。ガードか、盾で全て吸収するとSPを守れる。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1527,6 +1543,10 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='steleWind'){
+   if(turn%5===2)return cue('steleBrace','今は攻撃してこない。次に備えて、水の盾を張るなら今。','石碑に風を集める');
+   if(turn%5===3)return cue('steleBlast','ガードしないとHPに通った一撃でSPも6減少。盾が全て吸収すればSPは減らない。');
+ }
  if(p==='crystalChime'){
    if(turn%5===2)return cue('chimeLead','このターンと次のターンに、武器か攻撃巻物を一撃ずつ当てれば鐘を止められる。','一拍目：鐘を構える');
    if(turn%5===3){
@@ -1653,7 +1673,7 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1686,6 +1706,16 @@ function expandedAction(e,guard,chosenEcho){
      b.graveBellUsed=true;delete b.graveBellPlan;
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
+   }
+   return;
+ }
+ if(code==='steleBrace')return;
+ if(code==='steleBlast'){
+   const hp=state.hp,shield=state.shield,phoenix=state.phoenix;
+   hit(false,1.32);
+   if(!guard&&!state.dead&&(!phoenix||state.phoenix)){
+     if(state.hp<hp)drain('sp',6);
+     else if(state.shield<shield)log('盾が風を受け切った。SPは減らない。');
    }
    return;
  }
@@ -3229,6 +3259,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='steleLion'&&['steleBrace','steleBlast'].includes(intent?.code)&&!stopped){
+     const blast=intent.code==='steleBlast';
+     card.dataset.stelePhase=blast?'blast':'brace';
+     text(artHost,'','span','boss-stele-wind').setAttribute('aria-hidden','true');
+     text(plate,(blast?'突風の予兆：':'')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&['chimeLead','chimeStrike','chimeMuted'].includes(intent?.code)&&!stopped){
      const code=intent.code;
      card.dataset.chime={chimeLead:'lead',chimeStrike:'strike',chimeMuted:'muted'}[code];
