@@ -1820,7 +1820,8 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===3)return cue('dive','急降下が来る。ガードで着地を崩す。');
   if(turn%4===0)return cue('landing','急降下をガードできたなら今が攻め時。','着地');
  }
- if(p==='roots'&&turn%4===0)return cue('roots','炎か最大HPの12%ぶんの一撃で、このターンの再生を止める。');
+ if(p==='roots'&&turn%4===3)return cue('rootsGather','次のターンに再生。今ガードしてSPを備えるか、炎の巻物を用意。','根が地面を探る');
+ if(p==='roots'&&turn%4===0)return cue('roots','炎、スマッシュ（SP4）、最大HPの12%ぶんの一撃で再生を止める。');
  if(p==='eclipse'){
   if(turn%4===2)return cue('moonShield','巻物の攻撃を軽減。武器で攻めるなら今。','月蝕の薄幕');
   if(turn%4===3)return cue('solarShield','武器の攻撃を軽減。巻物で攻めるなら今。','日蝕の薄幕');
@@ -1884,8 +1885,9 @@ function expandedCounter(e,amount,element){
    rememberMonsterMove(e,intent.label);
    e.interruptTurn=b.turn;
  }
- if((code==='punchcoil'&&(weapon||spell)&&amount>=e.maxHp*.08)||(code==='roots'&&(element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
-   if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！');
+ const seversRoots=code==='roots'&&activeImpact==='smash'&&e.hp>0&&!e.escaped&&!enemyInactiveReason(e,b);
+ if((code==='punchcoil'&&(weapon||spell)&&amount>=e.maxHp*.08)||(code==='roots'&&(seversRoots||element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
+   if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！'+(seversRoots?' スマッシュで根を断った。':''));
    e.interruptTurn=b.turn;
  }
  const canCounter=counterReady(e,b)&&e.hp>Math.floor(amount);
