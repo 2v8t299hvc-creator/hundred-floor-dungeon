@@ -364,3 +364,26 @@ test('a worn item needs one steel, and rechecking inventory rejects a stale shor
  by('refinePick','temperBoots').listeners.click();by('refineConfirm','temperBoots').listeners.click();
  assert.deepEqual(balance(),[5,4,0]);assert.equal(s.gear.feet.refinedRank,1);
 });
+test('60F earth hammer is a costly heavier alternative, crafts exactly once, and reloads with temper',()=>{
+ const early=game(),es=stage(early.g,50);es.refinedSteel=5;openForge(early);
+ assert.ok(forgeUI(early,'hammer').pick().disabled);assert.equal(es.refinedSteel,5);
+ const h=game(),s=stage(h.g,60);s.refinedSteel=6;
+ s.gear.weapon={...h.g.makeGear('sword'),spCost:1,accuracy:100,element:null,skill:null};
+ openForge(h);const f=forgeUI(h,'hammer'),old=s.gear.weapon;
+ f.pick().listeners.click();assert.ok(f.n().some(n=>n.textContent.includes('無属性・付与スキルなし → SP 3・土属性・付与スキルあり')));
+ const confirm=f.confirm();confirm.listeners.click();confirm.listeners.click();assert.equal(s.refinedSteel,4);
+ const i=s.equipmentBag.findIndex(g=>g.id==='seismicHammer');
+ assert.equal(s.equipmentBag.filter(g=>g.id==='seismicHammer').length,1);
+ assert.equal(s.gear.weapon,old);assert.ok(forgeUI(h,'temperHammer').pick().disabled);
+ h.g.equipGear(i);const item=s.gear.weapon;
+ assert.deepEqual([item.power,item.spCost,item.accuracy,item.element,item.skill],[12,3,96,'earth','smash']);
+ assert.ok(h.g.stats().attack>12);
+ for(let j=0;j<3;j++)forgeUI(h,'temperHammer').run();
+ assert.equal(item.power,15);assert.equal(item.refinedRank,3);assert.equal(s.refinedSteel,1);
+ assert.ok(forgeUI(h,'temperHammer').pick().disabled);
+ const after=game(Object.fromEntries(h.data)).g.state.gear.weapon;
+ assert.deepEqual([after.power,after.refinedRank,after.element,after.skill],[15,3,'earth','smash']);
+ h.g.startBattle('strong');s.battle.enemies[0].hp=s.battle.enemies[0].maxHp=1000;h.math.random=()=>.08;
+ const sp=s.sp;assert.ok(h.g.resolveTurn({type:'smash',target:0}));
+ assert.equal(s.sp,sp-4);assert.match(s.battle.log.join(' '),/土属性の追撃/);
+});
