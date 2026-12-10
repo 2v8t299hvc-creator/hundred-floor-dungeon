@@ -427,6 +427,19 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-orrery-lights{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-orrery-lights::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 17% 34% at 32% 49%,transparent 50%,#ffdfaa92 58%,transparent 72%);
+ animation:orrery-light 1.45s ease-in-out infinite alternate}
+.boss-panorama[data-orrery-phase="weapon"] .boss-orrery-lights::before{background:
+ radial-gradient(ellipse 21% 38% at 31% 47%,transparent 54%,#ffd883b9 62%,transparent 75%),
+ radial-gradient(ellipse 7% 13% at 24% 30%,#fff1ad8a,transparent 82%)}
+.boss-panorama[data-orrery-phase="scroll"] .boss-orrery-lights::before{background:
+ radial-gradient(ellipse 23% 41% at 31% 49%,transparent 50%,#9bdcf7aa 61%,transparent 77%),
+ radial-gradient(ellipse 8% 16% at 24% 67%,#b1f2ff59,transparent 82%)}
+.boss-panorama[data-orrery-phase] .enemy-nameplate{border-color:#efd095}
+@keyframes orrery-light{from{opacity:.40;transform:scale(.98)}to{opacity:.86;transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.boss-orrery-lights::before{animation:none}}
 .boss-ibex-slipstream{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-ibex-slipstream::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 39% 13% at 60% 88%,transparent 57%,#ffd5998a 67%,transparent 80%),
@@ -860,7 +873,9 @@ const alternateArenaBosses={
  40:{4:{species:'bellHound',name:'雨鈴の番犬バロウ',profile:'houndHunt',move:'手負い狩り',
    plan:['鈴を構えた次のターン、主人公のHPが半分未満だと、手負い狩りの威力が上がる。','攻撃は遅い。同じターンでもポーションやキュアで半分以上まで回復すれば威力を抑えられる。回復できなければガード。']},
      5:{species:'mooncapSage',name:'月茸導師オルム',profile:'mooncapBloom',move:'茸月の開花',
-       plan:['胞子が舞うターンはガードで毒を防げる。','茸月の開花は毒を吸い取って強くなる。先にフルウォッシュで毒を消すか、ガードで強い一撃を受けよう。']}}
+       plan:['胞子が舞うターンはガードで毒を防げる。','茸月の開花は毒を吸い取って強くなる。先にフルウォッシュで毒を消すか、ガードで強い一撃を受けよう。']}},
+ 50:{4:{species:'orreryOwl',name:'星盤梟セレス',profile:'orreryRead',move:'星読みの結界',
+   plan:['星盤が動くターンに主人公の武器か巻物でダメージを当てると、次のターンは同じ種類を軽減する。','違う種類の攻撃は強く通る。武器だけで戦うなら、星を読むターンはガードや回復に回してもいい。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1324,6 +1339,7 @@ function validSaved(s){
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
  if(b.enemies.some(e=>e.chimeBeat!==undefined&&(e.species!=='crystalChimeBat'||!integer(e.chimeBeat,2,b.turn)||![2,3].includes(e.chimeBeat%5))))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
  return true;}catch{return false;}
 }
@@ -1595,6 +1611,13 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='orreryRead'){
+   if(turn%5===2)return cue('orreryScan','このターンに当てた武器か攻撃巻物を、次のターンだけ軽減。回復・ガードでもやり過ごせる。','星盤を回す');
+   if(e.owlSeal?.turn===turn-1&&turn%5===3){
+     const weapon=e.owlSeal.kind==='weapon';
+     return cue('orreryBarrier',weapon?'武器を軽減。攻撃巻物がよく効く。':'攻撃巻物を軽減。武器がよく効く。',weapon?'剣の星を封じる':'巻物の星を封じる');
+   }
+ }
  if(p==='mooncapBloom'){
    if(turn%5===2)return cue('sageSpore','ガードで毒を防げる。そのまま受けると後の開花が強くなる。','月茸の胞子');
    if(turn%5===4)return cue('sageBloom',state.debuffs.poison?'毒を吸い取って強い一撃。先にフルウォッシュで治すか、ガードで受けよう。':'毒がないので弱い開花。今は攻めやすい。');
@@ -1723,6 +1746,12 @@ function expandedCounter(e,amount,element){
    rememberMonsterMove(e,intent.label);
    amount=Math.max(1,amount*.45);
  }
+ if(code==='orreryBarrier'&&(weapon||spell)&&!enemyInactiveReason(e,b)){
+   const same=weapon===(e.owlSeal.kind==='weapon');
+   mult*=same?.48:1.28;
+   if(!same)log('星盤のすき間を突いた！ ダメージ増加。');
+   rememberMonsterMove(e,e.move);
+ }
  if(code==='unroll')mult*=1.30;
  if((code==='ward'&&element)||(code==='moonShield'&&spell)||(code==='solarShield'&&weapon))mult=.6;
  if(code==='opening'||code==='eye'||(code==='landing'&&e.landingTurn===b.turn))mult=1.35;
@@ -1741,7 +1770,7 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1777,6 +1806,19 @@ function expandedAction(e,guard,chosenEcho){
    }
    return;
  }
+ if(code==='orreryScan'){
+   const i=b.enemies.indexOf(e);
+   // Only direct hero damage counts, never a miss, support, a trap, or a reflection.
+   const hit=pendingImpacts.find(x=>x.target===i&&x.amount>0&&(['attack','smash'].includes(x.style)||x.style.startsWith('spell-')));
+   if(hit){
+     const kind=hit.style.startsWith('spell-')?'scroll':'weapon';
+     e.owlSeal={turn:b.turn,kind};
+     log('セレスは'+(kind==='weapon'?'武器':'攻撃巻物')+'の軌道を覚えた。結界は次のターンだけ。');
+     rememberMonsterMove(e,e.move);
+   }else{delete e.owlSeal;log('セレスは何も読めなかった。次のターンに結界は来ない。');}
+   return;
+ }
+ if(code==='orreryBarrier'){hit(true,.78);return;}
  if(code==='sageSpore'){
    hit(true,.78);
    if(!guard&&!state.dead&&!state.buffs.devil){effect(state.debuffs,'poison',3);log('月茸の胞子で毒を受けた。');}
@@ -3379,6 +3421,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='orreryOwl'&&['orreryScan','orreryBarrier'].includes(intent?.code)&&!stopped){
+     card.dataset.orreryPhase=intent.code==='orreryScan'?'scan':e.owlSeal.kind;
+     text(artHost,'','span','boss-orrery-lights').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='mooncapSage'&&['sageSpore','sageBloom'].includes(intent?.code)&&!stopped){
      const spread=intent.code==='sageSpore',infused=!spread&&!!state.debuffs.poison;
      card.dataset.sagePhase=spread?'spore':infused?'infused':'quiet';
