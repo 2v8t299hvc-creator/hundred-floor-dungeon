@@ -270,6 +270,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .quick-casts{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.quick-casts .action{font-size:.76rem;min-height:44px;padding:5px 8px;flex:1 1 0;max-width:220px;line-height:1.2;white-space:normal}.quick-casts .action small{display:block;font-size:.64rem;margin-top:3px}.quick-casts .action[disabled]{filter:none;opacity:.7}.quick-assign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 12px}.quick-assign label{font-size:.78rem}.quick-assign select{font:inherit;width:100%;min-height:44px;padding:6px 3px;border-radius:8px;border:1px solid #89b29e;background:#133e42;color:#fff3cd}.item-depth{color:#ffe4a1}.camp-action:not([disabled]){border-color:#e4cf92;color:#fff0c5}
 
 .refined-forge{display:grid;gap:7px;padding:9px;border:1px solid #d5be7c;border-radius:10px;background:#133d49;color:#fff1c7}.refined-forge h4,.refined-forge p{margin:0}.gear-reclaim select{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:6px 0 0;background:#133e42;color:#fff3cd;border:1px solid #89b29e;border-radius:8px;padding:6px;font:inherit}.gear-reclaim .forge-recipe{margin-top:6px}.gear-reclaim .forge-recipe strong{color:#ffe2a2}.refined-forge .forge-stock{color:#b8efda;font-weight:700}.forge-recipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px;border-top:1px solid #779993}.forge-recipe strong,.forge-preview,.forge-block{width:100%;overflow-wrap:anywhere}.forge-block{color:#f2d6a1}.forge-recipe .action{min-height:44px;flex:1 1 110px}
+.forge-recipe [data-refine-shortcut]{min-height:44px;max-width:100%;white-space:normal}
 .forge-batch-control{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%}
 .forge-batch-control .action{flex:0 0 auto;min-width:44px;padding:6px 9px}
 .forge-batch-count{display:inline-block;min-width:3.3em;text-align:center;font-weight:750}
@@ -2931,6 +2932,18 @@ function refinedWorn(r){return r?.temper?state.gear[gearDefs[r.temper].slot]:nul
 function forgeIsOpen(){
  return !!state&&craftingOpen&&!state.battle&&!state.dead&&!state.complete&&!state.transition&&!state.loot&&!targetSpell&&state.cells[state.pos]?.facility==='forge';
 }
+function forgeSteelCost(r){return r.gear?2:1;}
+function forgeRecipeBlock(r){
+ if(r.gear)return r.floor&&state.floor<r.floor?'地下'+r.floor+'Fから作れます':state.equipmentBag.length>=100?'装備袋がいっぱい':'';
+ const item=refinedWorn(r);
+ return item?.id!==r.temper?gearDefs[r.temper].name+'を装備してください':(item.refinedRank||0)>=3?'精錬上限＋3':'';
+}
+function forgeSteelShortage(r){return Math.max(0,forgeSteelCost(r)-(state.refinedSteel||0));}
+function focusForgeControl(selector){
+ const control=$('crafting').querySelector(selector);
+ (control?.disabled?control.closest('.forge-recipe'):control)?.scrollIntoView?.({block:'center'});
+ if(!control?.disabled)control?.focus({preventScroll:true});
+}
 function refinedForgeBlock(id,qty=1){
  if(!forgeIsOpen())return '鍛冶台を開いてください';
  if(!Object.hasOwn(refinedPlans,id))return 'レシピがありません';
@@ -2942,9 +2955,7 @@ function refinedForgeBlock(id,qty=1){
   return steelBatchLimit()<qty?'鉱石'+ore*qty+'・魔素'+dust*qty+'が必要':'';
  }
  const r=refinedPlans[id];
- if(r.gear)return r.floor&&state.floor<r.floor?'地下'+r.floor+'Fから作れます':state.equipmentBag.length>=100?'装備袋がいっぱい':steel<2?'薄明鋼2が必要':'';
- const item=refinedWorn(r);
- return item?.id!==r.temper?gearDefs[r.temper].name+'を装備してください':(item.refinedRank||0)>=3?'精錬上限＋3':steel<1?'薄明鋼1が必要':'';
+ return forgeRecipeBlock(r)||(forgeSteelShortage(r)?'薄明鋼があと'+forgeSteelShortage(r)+'個必要':'');
 }
 function refinedForgeItem(r){
  const d=gearDefs[r.gear],item={id:r.gear,name:d.name,slot:d.slot,stat:d.stat,power:d.base,stars:d.stars,...(r.extra?{extra:{...r.extra}}:{})};
@@ -2979,11 +2990,11 @@ function refinedForgeCommit(id,qty=1){
   say('薄明鋼を'+qty+'個精製した。');
  }else if(r.gear){
   const item=refinedForgeItem(r);
-  state.refinedSteel-=2;
+  state.refinedSteel-=forgeSteelCost(r);
   state.equipmentBag.push(item);forgeReceipt={id,item,owner:state,pos:state.pos};
   say(item.name+'を作成。鍛冶台から装備を確認できます。');
  }else{
-  state.refinedSteel--;
+  state.refinedSteel-=forgeSteelCost(r);
   const w=refinedWorn(r),d=gearDefs[w.id];w.refinedRank=(w.refinedRank||0)+1;w.power+=d.temperStep;
   say('装備中の'+w.name+'を精錬。'+statNames[w.stat]+'が'+d.temperStep+'上がった。');
  }
@@ -3016,7 +3027,8 @@ function drawSteelBatch(row,revision){
      if(forgePending!==plan||!sameSteelStock(plan.stock)||refinedForgeBlock('refine',plan.qty)){
        forgePending=null;draw();return;
      }
-     refinedForgeCommit('refine',plan.qty);return;
+     if(refinedForgeCommit('refine',plan.qty)&&plan.forRecipe)focusForgeControl('[data-refine-pick="'+plan.forRecipe+'"]');
+     return;
    }
    if(refinedForgeBlock('refine',forgeRefineQty))return;
    forgePending={id:'refine',qty:forgeRefineQty,stock:steelStock()};
@@ -3027,7 +3039,9 @@ function drawSteelBatch(row,revision){
    pick.setAttribute('aria-label',plan.qty+'個を精製する');
    button(row,'やめる',()=>{
      if(!live()||forgePending!==plan)return;
-     forgePending=null;draw();$('crafting').querySelector('[data-refine-pick="refine"]')?.focus({preventScroll:true});
+     forgePending=null;draw();
+     if(plan.forRecipe)focusForgeControl('[data-refine-shortcut="'+plan.forRecipe+'"]');
+     else $('crafting').querySelector('[data-refine-pick="refine"]')?.focus({preventScroll:true});
    },false,true);
  }else{
    pick.dataset.refinePick='refine';
@@ -3049,6 +3063,24 @@ function drawSteelBatch(row,revision){
    forgeRefineQty=n;paint();
  }
  paint();
+}
+function drawForgeSteelHelp(row,id,r,revision){
+ const qty=forgeSteelShortage(r);
+ if(!forgeIsOpen()||forgeRecipeBlock(r)||!qty)return;
+ const {ore,dust}=steelRecipe;
+ if(qty>steelBatchLimit()){
+   const missing=[['鉱石',ore*qty-state.ore],['魔素',dust*qty-state.dust]]
+     .filter(([,n])=>n>0).map(([label,n])=>label+'があと'+n+'個');
+   if(missing.length)text(row,'不足分の精製には'+missing.join('、')+'必要。','p','forge-preview');
+   return;
+ }
+ const pick=button(row,'不足の'+qty+'個を精製…',()=>{
+   if(revision!==forgeRevision||!forgeIsOpen()||forgeRecipeBlock(r)||forgeSteelShortage(r)!==qty||refinedForgeBlock('refine',qty))return;
+   forgeRefineQty=qty;
+   forgePending={id:'refine',qty,stock:steelStock(),forRecipe:id};
+   draw();focusForgeControl('[data-refine-confirm="refine"]');
+ },false,true);
+ pick.dataset.refineShortcut=id;
 }
 function drawRefinedForge(root){
  const panel=text(root,'','section','refined-forge');
@@ -3081,6 +3113,7 @@ function drawRefinedForge(root){
    },!!block,true);
    pick.dataset.refinePick=id;
    pick.setAttribute('aria-label',r.label+'の確認'+(block?'：'+block:''));
+   if(block)drawForgeSteelHelp(row,id,r,revision);
   }
  }
 }

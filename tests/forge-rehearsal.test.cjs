@@ -312,3 +312,55 @@ test('leaving the forge or missing exact identity invalidates a receipt',()=>{
  g.step(27);next.listeners.click();assert.equal(elements.get('bagPanel').classList.contains('hide'),true);
  openForge(h);assert.equal(f.n().some(x=>x.dataset.forgeReceipt),false);
 });
+
+function shortageForge({floor=30,steel=0,ore=9,dust=6,fill=false}={}){
+ const h=game(),s=stage(h.g,floor);
+ Object.assign(s,{refinedSteel:steel,ore,dust});
+ if(fill)s.equipmentBag=Array.from({length:100},()=>h.g.makeGear('boots'));
+ h.g.step(24);
+ const open=()=>h.elements.get('actions').children.find(n=>n.textContent==='設備を使う').listeners.click();
+ open();
+ const all=()=>nodes(h.elements.get('crafting'));
+ const by=(key,value)=>all().find(n=>n.dataset[key]===value);
+ const balance=()=>[s.ore,s.dust,s.refinedSteel];
+ return {...h,s,open,all,by,balance};
+}
+test('a missing-steel shortcut presets exactly the shortage, then returns without automatically crafting or spending twice',()=>{
+ const h=shortageForge({steel:1}),{s,by,balance,all,data}=h;
+ const before=data.get(KEY),opening=by('refineShortcut','boots');
+ assert.equal(opening.textContent,'不足の1個を精製…');
+ opening.listeners.click();assert.deepEqual(balance(),[9,6,1]);assert.equal(data.get(KEY),before);
+ const abandoned=by('refineConfirm','refine');
+ all().find(n=>n.textContent==='やめる').listeners.click();abandoned.listeners.click();
+ assert.deepEqual(balance(),[9,6,1]);assert.equal(data.get(KEY),before);
+ opening.listeners.click();assert.equal(by('refineConfirm','refine'),undefined);
+ by('refineShortcut','boots').listeners.click();
+ const refine=by('refineConfirm','refine');assert.equal(refine.textContent,'1個を精製する');
+ refine.listeners.click();refine.listeners.click();assert.deepEqual(balance(),[6,4,2]);
+ assert.equal(s.equipmentBag.length,0);
+ by('refinePick','boots').listeners.click();by('refineConfirm','boots').listeners.click();
+ assert.deepEqual(balance(),[6,4,0]);assert.equal(s.equipmentBag.at(-1).id,'anchorBoots');
+ assert.equal(game(Object.fromEntries(data)).g.state.equipmentBag.at(-1).id,'anchorBoots');
+});
+test('shortfall hints require exact materials and never circumvent floor, bag, or equipment limits',()=>{
+ let h=shortageForge({ore:4,dust:3});
+ assert.ok(h.all().some(n=>n.textContent==='不足分の精製には鉱石があと2個、魔素があと1個必要。'));
+ assert.equal(h.by('refineShortcut','boots'),undefined);
+ for(const opt of [{floor:20},{fill:true}]){
+  h=shortageForge(opt);assert.equal(h.by('refineShortcut','boots'),undefined);
+ }
+ h=shortageForge();assert.equal(h.by('refineShortcut','temperBoots'),undefined);
+});
+test('a worn item needs one steel, and rechecking inventory rejects a stale shortcut and outdated confirmation',()=>{
+ const h=shortageForge({steel:2}),{s,g,by,balance}=h;
+ by('refinePick','boots').listeners.click();by('refineConfirm','boots').listeners.click();
+ g.equipGear(s.equipmentBag.length-1);assert.equal(s.gear.feet?.id,'anchorBoots');
+ const stale=by('refineShortcut','temperBoots');assert.equal(stale.textContent,'不足の1個を精製…');
+ s.gear.feet.refinedRank=3;stale.listeners.click();assert.equal(by('refineConfirm','refine'),undefined);
+ s.gear.feet.refinedRank=0;stale.listeners.click();
+ const confirm=by('refineConfirm','refine');
+ s.ore=8;confirm.listeners.click();assert.deepEqual(balance(),[8,6,0]);
+ by('refineShortcut','temperBoots').listeners.click();by('refineConfirm','refine').listeners.click();
+ by('refinePick','temperBoots').listeners.click();by('refineConfirm','temperBoots').listeners.click();
+ assert.deepEqual(balance(),[5,4,0]);assert.equal(s.gear.feet.refinedRank,1);
+});
