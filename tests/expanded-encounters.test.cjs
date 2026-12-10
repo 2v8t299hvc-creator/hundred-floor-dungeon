@@ -213,3 +213,22 @@ test('in a pair, the moth telegraphs on turn two; healing and companion hits do 
  assert.ok(moth.hp<before);assert.match(b.log.join(' '),/ゴーレムの攻撃/);
  assert.equal(moth.veilBrokenTurn,undefined);assert.equal(g.expandedIntent(moth).code,'lampFlash');
 });
+
+test('the clockwork beetle uses its redrawn art in battle and guide without replacing the ally or old save fields',()=>{
+ const {g,data,drive,ally}=gearPair();
+ const art='assets/visual/expanded/gearStag-ink.webp';
+ const old='assets/visual/expanded/gearStag.webp';
+ assert.equal(drive.art,art);assert.equal(drive.male,true);
+ assert.equal(ally.art,'assets/visual/expanded/brassGolem.webp');
+ const image=require('node:fs').readFileSync(art);
+ assert.equal(image.toString('ascii',8,12),'WEBP');assert.ok(image.length<120000);
+ drive.art=old;g.save();
+ const slot='hundred-floor-dungeon-practice-v03';
+ const resumed=game({[slot]:data.get(slot)});resumed.elements.get('practice').listeners.click();
+ const flatten=n=>[n,...n.children.flatMap(flatten)],has=(root,src)=>flatten(resumed.elements.get(root)).some(n=>n.src===src);
+ assert.equal(resumed.g.state.battle.enemies[0].art,old);
+ assert.ok(has('combatants',art));assert.ok(has('combatants',ally.art));
+ resumed.elements.get('fieldGuideOpen').listeners.click();
+ assert.ok(has('fieldGuideContent',art));
+ assert.equal(resumed.g.expandedIntent(resumed.g.state.battle.enemies[0]).code,'gearDrive');
+});
