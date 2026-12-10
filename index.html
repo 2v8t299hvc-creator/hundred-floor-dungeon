@@ -364,6 +364,23 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-jade-phase="opening"] .enemy-intent{color:#ffdd9b;font-weight:750}
 @keyframes jade-hammer-charge{from{opacity:.52;transform:scale(.97)}to{opacity:1;transform:scale(1.02)}}
 @media(prefers-reduced-motion:reduce){.boss-jade-aura::before{animation:none}}
+/* Harpy wind follows the bank of the wings, not the already busy nameplate. */
+.boss-harpy-wind{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-harpy-wind::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 45% 28% at 24% 72%,transparent 68%,#c5f4ff8c 75%,transparent 83%),
+ radial-gradient(ellipse 37% 22% at 81% 26%,transparent 69%,#c5f4ff7a 76%,transparent 83%);
+ animation:harpy-lift 1.65s ease-in-out infinite alternate}
+.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{background:
+ linear-gradient(143deg,transparent 30%,#ecfdff82 36%,transparent 39%,transparent 57%,#e7f9ff9e 61%,transparent 63%),
+ linear-gradient(143deg,transparent 13%,#ffedb36f 17%,transparent 19%,transparent 72%,#d2f6ff91 76%,transparent 78%);
+ animation:harpy-dive 1.15s ease-in-out infinite alternate}
+.boss-panorama[data-harpy-phase="loft"] .enemy-nameplate{border-color:#a5eaff}
+.boss-panorama[data-harpy-phase="dive"] .enemy-nameplate{border-color:#ffc979}
+.boss-panorama[data-harpy-phase="dive"] .enemy-intent{color:#ffe4a6;font-weight:750}
+.boss-panorama[data-harpy-phase="stagger"] .enemy-intent{color:#d9ffad;font-weight:750}
+@keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
+@keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
+@media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
 .boss-gaze-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-gaze-aura::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 16% 27% at 81% 21%,transparent 22%,#ff6d8a85 56%,transparent 81%),
@@ -3087,7 +3104,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'stormHarpy','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
@@ -3140,6 +3157,18 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      if(intent.code!=='eye')text(artHost,'','span','boss-sky-gust').setAttribute('aria-hidden','true');
      const headline={tailwind:'風が集まる',storm:'嵐の予兆',eye:'反撃の好機'}[intent.code];
      text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(wideArt&&species==='stormHarpy'&&(intent?.code==='landing'||(!stopped&&['loft','dive'].includes(intent?.code)))){
+     const code=intent.code;
+     if(code==='landing'){
+       const stagger=e.landingTurn===b.turn;
+       card.dataset.harpyPhase=stagger?'stagger':'landing';
+       text(plate,stagger?'反撃の好機：崩れた体勢。与ダメージ35%増。':'着地：体勢は崩れていない。','p','enemy-intent');
+     }else{
+       card.dataset.harpyPhase=code;
+       text(artHost,'','span','boss-harpy-wind').setAttribute('aria-hidden','true');
+       const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
+       text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+     }
    }else if(wideArt&&intent?.code==='crystalGaze'&&!stopped){
      card.dataset.gaze='ready';
      text(artHost,'','span','boss-gaze-aura').setAttribute('aria-hidden','true');

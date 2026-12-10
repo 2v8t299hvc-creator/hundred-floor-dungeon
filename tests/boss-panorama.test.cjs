@@ -252,3 +252,36 @@ test('20F Veld fills the arena with his own portrait and lights up only the acti
  h.elements.get('fieldGuideOpen').listeners.click();
  assert.ok(all(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/jadeWarden.webp'));
 });
+
+test('30F Harpy telegraphs its dive inside wide art and only promises a damage opening after a guarded dive',()=>{
+ for(const action of ['guard','attack','stop']){
+   const h=game(),{g}=h;g.startNew(true,30);g.step(6);
+   const stage=h.elements.get('combatants'),b=g.state.battle,e=b.enemies[0];
+   const nodes=n=>[n,...n.children.flatMap(nodes)];
+   const phase=()=>stage.children[0].dataset.harpyPhase;
+   const wind=()=>nodes(stage).find(n=>n.className==='boss-harpy-wind');
+   const said=str=>nodes(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(str));
+   const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
+   const art=nodes(stage).find(n=>n.className==='enemy-art');
+   assert.equal(e.species,'stormHarpy');assert.equal(e.male,true);
+   assert.equal(art.src,'assets/visual/expanded/stormHarpy-wide.webp');
+   const asset=fs.readFileSync(art.src);assert.equal(asset.toString('ascii',8,12),'WEBP');assert.ok(asset.length<180000);
+   assert.ok(!wind());guard();
+   assert.equal(b.turn,2);assert.equal(phase(),'loft');assert.ok(wind());assert.ok(said('翼に風が集まる'));
+   guard();
+   assert.equal(b.turn,3);assert.equal(phase(),'dive');assert.ok(wind());assert.ok(said('急降下の予兆'));
+   for(const fx of ['freeze','stun','slow']){
+     e.effects[fx]={remaining:1,max:1};g.drawBattle();assert.ok(!wind());assert.ok(!said('急降下の予兆'));
+     delete e.effects[fx];
+   }
+   if(action==='stop')b.stop=1;
+   g.drawBattle();assert.equal(!!wind(),action!=='stop');
+   assert.ok(g.resolveTurn({type:action==='stop'?'guard':action,target:0}));
+   assert.equal(b.turn,4);assert.equal(phase(),action==='guard'?'stagger':'landing');assert.ok(!wind());
+   assert.equal(said('与ダメージ35%増'),action==='guard');
+   assert.equal(said('体勢は崩れていない'),action!=='guard');
+   if(action==='guard'){e.effects.freeze={remaining:1,max:1};g.drawBattle();assert.ok(said('与ダメージ35%増'));}
+   h.elements.get('fieldGuideOpen').listeners.click();
+   assert.ok(nodes(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/stormHarpy.webp'));
+ }
+});

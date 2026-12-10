@@ -437,7 +437,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
           assert.ok(art,e.species);
           const card=elements.get('combatants').children[i];
           const frame=card.children.find(n=>n.className==='boss-art-frame');
-          if(s.battle.enemies.length===1&&((e.boss&&['jadeWarden','crystalBasilisk','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon'].includes(e.species))||(e.species==='tideCroc'&&e.role==='elite'))){
+          if(s.battle.enemies.length===1&&((e.boss&&['jadeWarden','crystalBasilisk','stormHarpy','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon'].includes(e.species))||(e.species==='tideCroc'&&e.role==='elite'))){
             assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/'+e.species+'-wide.webp'),e.species);
           }else{
             assert.ok(card.children.some(n=>n.src===art),e.species);
