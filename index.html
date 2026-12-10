@@ -428,6 +428,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-rhino-sparks{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-rhino-sparks::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 21% 32% at 17% 66%,#ffb95b6b,transparent 78%),radial-gradient(ellipse 13% 26% at 17% 62%,transparent 45%,#ffeab391 61%,transparent 78%);animation:rhino-sparks 1.35s ease-in-out infinite alternate}
+.boss-panorama[data-rhino-phase] .enemy-nameplate{border-color:#ffd799}
+.enemy-rivets{margin:.25rem 0 0;color:#ffe4ab;font-size:.82rem}
+@keyframes rhino-sparks{from{opacity:.33;transform:translateY(2%)}to{opacity:.96;transform:translateY(-2%)}}
+@media(prefers-reduced-motion:reduce){.boss-rhino-sparks::before{animation:none}}
 .boss-belfry-dust{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-belfry-dust::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 32% 15% at 74% 79%,transparent 48%,#ffe5a286 60%,transparent 75%),radial-gradient(ellipse 26% 33% at 82% 62%,#ffc66b51,transparent 77%);animation:belfry-dust 1.36s ease-in-out infinite alternate}
 .boss-panorama[data-belfry-phase] .enemy-nameplate{border-color:#e4bf81}
@@ -932,7 +938,9 @@ const alternateArenaBosses={
  70:{4:{species:'ibisArchivist',name:'朱典官イザル',profile:'ibisCodex',move:'禁章の読誦',
    plan:['赤い禁書を開いたターンに、主人公が第3級以上の巻物を使うと、後から来る魔法攻撃が強くなる。回復や補助の巻物も含む。','第1〜2級の巻物や武器なら威力は上がらない。大技の巻物は禁書が閉じているときに。凍結や時間停止で読誦を止めることもできる。']},
      5:{species:'belfryGargoyle',name:'鐘楼の石工ドルム',profile:'belfrySweep',move:'大鐘の横薙ぎ',
-       plan:['鐘を肩まで引いたターン、足元はがら空き。スキルの「休憩」で身を低くすれば横薙ぎをかわしながらSPを取り戻せる。','SP満タンでは休憩できない。そのときはガードで半減するか、先に動いて凍結や時間停止で止めよう。']}}
+       plan:['鐘を肩まで引いたターン、足元はがら空き。スキルの「休憩」で身を低くすれば横薙ぎをかわしながらSPを取り戻せる。','SP満タンでは休憩できない。そのときはガードで半減するか、先に動いて凍結や時間停止で止めよう。']}},
+ 80:{4:{species:'forgeRhino',name:'鋲打ち親方バルク',profile:'rhinoRivets',move:'鋲の打ち直し',
+   plan:['鋲が残っている間、主人公の武器・攻撃巻物のダメージは40%減り、当たるたび鋲が1本外れる。仲間やゴーレムの援護で鋲は外れない。','安い攻撃で鋲を外してから大技を。鋲の打ち直しは攻撃せず、鋲を1本補う（上限2本）。凍結などで止められる。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1398,6 +1406,7 @@ function validSaved(s){
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
  if(b.enemies.some(e=>e.octoChart!==undefined&&(!e.octoChart||e.species!=='octopusCartographer'||!integer(e.octoChart.turn,2,b.turn)||e.octoChart.turn%5!==2||
    (e.octoChart.ally!==null&&!s.allies.some(a=>a.id===e.octoChart.ally)))))return false;
+ if(b.enemies.some(e=>e.forgeRivets!==undefined&&(e.species!=='forgeRhino'||!integer(e.forgeRivets,0,2))))return false;
  if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
@@ -1436,7 +1445,8 @@ function prismBonus(e,actual,b,other){
  log('星硝子の屈折：'+other.name+'に'+echo+'追加ダメージ。');
  rememberMonsterMove(e,e.move);
 }
-function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')?activeImpact.slice(6):null){
+function forgeRivets(e){return e.forgeRivets??2;}
+function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')?activeImpact.slice(6):null,bypassRivet=false){
  if(e.hp<=0||e.escaped)return;
  if(amount>0&&e.species==='slimeKing'&&!element){
    amount*=.5;
@@ -1446,6 +1456,8 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
    amount*=.7;
    log('斥候の援護で親分へのダメージを軽減！');
  }
+ const riveted=e.species==='forgeRhino'&&forgeRivets(e)>0&&drain&&!bypassRivet&&amount>0&&(['attack','smash'].includes(activeImpact)||activeImpact.startsWith('spell-'));
+ if(riveted)amount*=.60;
  amount=expandedCounter(e,amount,element);
  if(state.dead)return;
  if(e.effects?.exposed)amount*=1.35;
@@ -1456,6 +1468,10 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
  if(prism&&!other){amount*=1.2;log('星硝子に光が集まり、一撃が強まった！');rememberMonsterMove(e,e.move);}
  const actual=Math.min(e.hp,Math.max(0,Math.round(amount)));
  e.hp-=actual;
+ if(actual&&riveted){
+   e.forgeRivets=forgeRivets(e)-1;
+   log('鋲が一撃を軽減して外れた。残り'+e.forgeRivets+'本。');
+ }
  if(actual&&e.species==='crystalChimeBat'&&(activeImpact==='attack'||activeImpact==='smash'||activeImpact.startsWith('spell-')))recordChimeBeat(e,b);
  if(other)prismBonus(e,actual,b,other);
  if(b)pendingImpacts.push({target:b.enemies.indexOf(e),amount:actual,style:activeImpact});
@@ -1498,7 +1514,7 @@ function spellEffect(id,target){const a=stats(),p=spellPower(id),b=state.battle,
  case 'light2':state.cells[target].facility=selectedFacility;log(facilities[selectedFacility]+'を召喚した。');break;
  case 'light3':effect(state.buffs,'power',5);break;
  case 'light4':log('HP'+heal(a.hp)+'回復。');break;
- case 'light5':hurtEnemy(e,e.hp);break;
+ case 'light5':hurtEnemy(e,e.hp,true,'light',true);break;
  case 'dark1':for(const en of aliveEnemies())hurtEnemy(en,damage(a.magic+8,en.resist,p));break;
  case 'dark2':effect(state.buffs,'drain',3);break;
  case 'dark3':hurtEnemy(e,Math.floor(e.maxHp*(e.boss?.05:.25)));break;
@@ -1674,6 +1690,7 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='rhinoRivets'&&turn%5===4)return cue('rhinoReforge','攻撃せず、主人公の行動の後に鋲を1本補う。最大2本。');
  if(p==='belfrySweep'&&turn%5===3)return cue('belfrySweep',state.sp<stats().sp
    ?'スキル → 休憩で、低くかがんで回避しながらSP回復。ガードなら半減。'
    :'SP満タンで休憩できない。ガードで半減するか、先に凍結などで止めよう。');
@@ -1856,7 +1873,7 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep','rhinoReforge'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank,rested){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1890,6 +1907,11 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank,rested){
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
    }
+   return;
+ }
+ if(code==='rhinoReforge'){
+   if(forgeRivets(e)<2){e.forgeRivets=forgeRivets(e)+1;log('鋲を1本打ち直した。現在'+e.forgeRivets+'本。');}
+   else log('鎧の鋲を点検した。すでに2本そろっている。');
    return;
  }
  if(code==='belfrySweep'){
@@ -3531,6 +3553,9 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
    const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>stats().speed?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
+   if(species==='forgeRhino'){
+     const n=forgeRivets(e);text(plate,'鎧の鋲 '+n+'/2。'+(n?'主人公の武器・攻撃巻物のダメージ40%減。一撃ごとに1本外れる。':'鋲なし。今は軽減されない。'),'p','enemy-rivets');
+   }
    if(intent?.code==='mirror'&&counterReady(e,b)){
      card.dataset.guard='mirror';
      text(plate,'反射の構え：'+intent.label+'。'+intent.tip,'p','enemy-intent');
@@ -3567,6 +3592,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='forgeRhino'&&intent?.code==='rhinoReforge'&&!stopped){
+     card.dataset.rhinoPhase='reforge';
+     text(artHost,'','span','boss-rhino-sparks').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='belfryGargoyle'&&intent?.code==='belfrySweep'&&!stopped){
      card.dataset.belfryPhase='sweep';
      text(artHost,'','span','boss-belfry-dust').setAttribute('aria-hidden','true');
