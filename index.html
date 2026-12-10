@@ -427,6 +427,19 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-hammerhead-current{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-hammerhead-current::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 24% 43% at 75% 49%,transparent 58%,#a7ffec8c 65%,transparent 76%),
+ radial-gradient(ellipse 28% 13% at 48% 88%,transparent 46%,#a1fff471 61%,transparent 84%);
+ animation:hammerhead-rise 1.32s ease-in-out infinite alternate}
+.boss-panorama[data-hammer-phase="reverse"] .boss-hammerhead-current::before{background:
+ radial-gradient(ellipse 27% 46% at 73% 50%,transparent 47%,#a1ffebc4 61%,transparent 75%),
+ radial-gradient(ellipse 45% 15% at 49% 84%,transparent 45%,#d7fff379 58%,transparent 78%);
+ animation:hammerhead-reverse 1.09s ease-in-out infinite alternate}
+.boss-panorama[data-hammer-phase] .enemy-nameplate{border-color:#8ff5d9}
+@keyframes hammerhead-rise{from{opacity:.38;transform:translateY(1%)}to{opacity:.84;transform:translateY(-2%)}}
+@keyframes hammerhead-reverse{from{opacity:.45;transform:translateX(2%)}to{opacity:.97;transform:translateX(-2%)}}
+@media(prefers-reduced-motion:reduce){.boss-hammerhead-current::before,.boss-panorama[data-hammer-phase="reverse"] .boss-hammerhead-current::before{animation:none}}
 .boss-atlas-light{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-atlas-light::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 22% 25% at 29% 51%,#ffc48836,transparent 89%),
@@ -889,7 +902,9 @@ const alternateArenaBosses={
  50:{4:{species:'orreryOwl',name:'星盤梟セレス',profile:'orreryRead',move:'星読みの結界',
    plan:['星盤が動くターンに主人公の武器か巻物でダメージを当てると、次のターンは同じ種類を軽減する。','違う種類の攻撃は強く通る。武器だけで戦うなら、星を読むターンはガードや回復に回してもいい。']},
      5:{species:'eclipseAtlas',name:'夜環甲カロン',profile:'atlasLantern',move:'夜渡りの灯波',
-       plan:['灯籠を吊り上げた次のターンは大技が来る。「灯の陰に入る」で灯波を避け、MPを最大8取り戻せる。','陰に入ると攻撃やSP回復はできない。SPを戻すならガード、すぐ倒せそうなら攻撃しよう。']}}
+       plan:['灯籠を吊り上げた次のターンは大技が来る。「灯の陰に入る」で灯波を避け、MPを最大8取り戻せる。','陰に入ると攻撃やSP回復はできない。SPを戻すならガード、すぐ倒せそうなら攻撃しよう。']}},
+ 60:{4:{species:'hammerheadTide',name:'奔潮鮫ガルド',profile:'hammerheadTide',move:'逆潮の円舞',
+   plan:['水が渦を巻いた次のターン、盾が逆潮を吸収すると、ガルドは吸収した量のうち最大16だけHPを回復する。','ガードすれば盾でダメージを防ぎつつ回復を阻止。盾がないときは、先に押し切るのも手。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1353,6 +1368,7 @@ function validSaved(s){
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
  if(b.enemies.some(e=>e.chimeBeat!==undefined&&(e.species!=='crystalChimeBat'||!integer(e.chimeBeat,2,b.turn)||![2,3].includes(e.chimeBeat%5))))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
@@ -1626,6 +1642,12 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='hammerheadTide'){
+   if(turn%5===2)return cue('hammerGather','次は逆潮。ガードせず盾で吸収すると、盾に受けた分だけガルドがHPを最大16回復。','水流が渦を巻く');
+   if(turn%5===3&&e.hammerGather===turn-1)return cue('hammerReverse',state.shield
+     ?'盾で吸収したダメージの分だけガルドがHPを最大16回復。ガードで回復を防げる。'
+     :'いま盾がないので回復されない。このターンに盾を張ると吸収した分だけ回復される。');
+ }
  if(p==='atlasLantern'){
    if(turn%5===2)return cue('atlasLift','攻撃せず灯を吊り上げる。次のターンは「灯の陰に入る」が使える。','吊り灯籠を掲げる');
    if(turn%5===3&&e.atlasLift===turn-1)return cue('atlasWave','「灯の陰に入る」で灯波を避け、MPが最大8回復。SPを戻すならガード。');
@@ -1789,7 +1811,7 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho,atlasShelter){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1822,6 +1844,21 @@ function expandedAction(e,guard,chosenEcho,atlasShelter){
      b.graveBellUsed=true;delete b.graveBellPlan;
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
+   }
+   return;
+ }
+ if(code==='hammerGather'){e.hammerGather=b.turn;hit(false,.70);return;}
+ if(code==='hammerReverse'){
+   const shield=state.shield;
+   hit(true,1.36);
+   // Reuse the shield's real spend, rather than predicted damage: a golem or Devil can prevent any spend.
+   const absorbed=shield-state.shield;
+   if(e.hp>0&&!state.dead&&absorbed>0){
+     if(guard)log('ガードで逆潮を散らし、盾を吸い上げられなかった。');
+     else{
+       const n=Math.min(16,absorbed,e.maxHp-e.hp);
+       if(n){e.hp+=n;log('ガルドは盾が吸収した水を巻き取り、HP'+n+'回復した。');}
+     }
    }
    return;
  }
@@ -3455,6 +3492,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='hammerheadTide'&&['hammerGather','hammerReverse'].includes(intent?.code)&&!stopped){
+     card.dataset.hammerPhase=intent.code==='hammerGather'?'rise':'reverse';
+     text(artHost,'','span','boss-hammerhead-current').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='eclipseAtlas'&&['atlasLift','atlasWave'].includes(intent?.code)&&!stopped){
      card.dataset.atlasPhase=intent.code==='atlasLift'?'lift':'wave';
      text(artHost,'','span','boss-atlas-light').setAttribute('aria-hidden','true');
