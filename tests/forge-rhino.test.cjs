@@ -51,7 +51,7 @@ test('resuming and 80F trial selection preserve rivets or identity with no campa
  const {g,math,data,elements}=game();g.startNew();math.random=()=>.05;g.state=g.makeFloor(80,g.state);g.save();const raw=data.get(key);
  const old=game(Object.fromEntries(data));old.math.random=()=>.99;old.g.step(6);assert.equal(old.g.state.battle.enemies[0].species,'goldenDrake');
  elements.get('debugFloorOpen').listeners.click();elements.get('debugFloor').value='80';elements.get('debugFloor').listeners.input();
- assert.deepEqual(Array.from(elements.get('debugBoss').children,x=>x.textContent),['黄金竜アウレオ',name]);
+ assert.deepEqual(Array.from(elements.get('debugBoss').children,x=>x.textContent),['黄金竜アウレオ',name,'琥珀吹きルカ']);
  assert.ok(g.startCopiedTrial(80,JSON.parse(raw),4));g.step(6);
  assert.equal(g.state.battle.enemies[0].species,id);assert.equal(data.get(key),raw);
 });
