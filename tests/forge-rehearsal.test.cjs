@@ -269,3 +269,46 @@ test('capacity trims the maximum and any inventory drift invalidates a pending b
  f.run();assert.deepEqual([s.ore,s.dust,s.refinedSteel],[92,95,99]);assert.ok(f.pick().disabled);
  assert.ok(f.n().some(n=>n.textContent==='薄明鋼は99個まで'));
 });
+
+test('craft confirmation uses the real equipment comparison and does not spend or equip',()=>{
+ for(const [recipe,gear,slot] of [['mantle','twilightMantle','body'],['foil','galeFoil','weapon'],['bracelet','emberBracelet','hands']]){
+   const h=game(),{g,data}=h,s=stage(g,40);s.refinedSteel=4;
+   if(slot==='weapon')Object.assign(s.gear.weapon,{spCost:3,element:'fire',skill:'smash',power:12});
+   openForge(h);const f=forgeUI(h,recipe),before=data.get(KEY),current=s.gear[slot],inv=s.equipmentBag.length;
+   f.pick().listeners.click();
+   assert.equal(s.refinedSteel,4);assert.equal(s.equipmentBag.length,inv);assert.equal(s.gear[slot],current);assert.equal(data.get(KEY),before);
+   const preview=f.n().map(x=>x.textContent).find(str=>str.startsWith('持ち替えた場合：'));
+   assert.ok(preview);
+   assert.ok(f.n().some(x=>x.textContent.startsWith('現在：'+(current?.name||'装備なし'))));
+   if(slot==='weapon')assert.ok(f.n().some(x=>x.textContent==='SP 3・炎属性・付与スキルあり → SP 1・無属性・付与スキルなし'));
+   const old=f.confirm();f.n().find(x=>x.textContent==='やめる').listeners.click();old.listeners.click();
+   assert.equal(s.refinedSteel,4);assert.equal(s.equipmentBag.length,inv);
+   f.run();const created=s.equipmentBag.at(-1);assert.equal(created.id,gear);
+   assert.equal(preview,'持ち替えた場合：'+g.gearComparison(created));assert.equal(s.refinedSteel,2);
+   assert.equal(s.gear[slot],current);assert.equal(g.validSaved(s),true);
+ }
+});
+test('receipt reviews the exact just-crafted item after a bag reorder, without paying or equipping again',()=>{
+ const h=game(),{g,elements,data}=h,s=stage(g,30);s.refinedSteel=4;
+ openForge(h);const f=forgeUI(h,'foil');f.run();const earlier=s.equipmentBag.at(-1),first=f.n().find(x=>x.dataset.forgeReceipt==='foil');
+ f.run();const newest=s.equipmentBag.at(-1),fresh=f.n().find(x=>x.dataset.forgeReceipt==='foil');
+ assert.notEqual(newest,earlier);assert.deepEqual(newest,earlier);assert.notEqual(first,fresh);
+ s.equipmentBag.reverse();
+ first.listeners.click();assert.equal(elements.get('bagPanel').classList.contains('hide'),true);
+ const old=s.gear.weapon,before=data.get(KEY);fresh.listeners.click();
+ assert.equal(elements.get('bagPanel').classList.contains('hide'),false);assert.equal(s.gear.weapon,old);assert.equal(s.refinedSteel,0);
+ assert.equal(data.get(KEY),before);
+ fresh.listeners.click();
+ assert.equal(elements.get('bagPanel').classList.contains('hide'),false);
+ const equip=nodes(elements.get('equipment')).find(x=>x.textContent==='装備する');assert.ok(equip);
+ equip.listeners.click();assert.equal(s.gear.weapon,newest);assert.ok(s.equipmentBag.includes(earlier));
+});
+test('leaving the forge or missing exact identity invalidates a receipt',()=>{
+ const h=game(),{g,elements}=h,s=stage(g,30);s.refinedSteel=4;openForge(h);
+ const f=forgeUI(h,'foil');f.run();
+ const b=f.n().find(x=>x.dataset.forgeReceipt==='foil'),i=s.equipmentBag.length-1;
+ s.equipmentBag[i]={...s.equipmentBag[i]};b.listeners.click();assert.equal(elements.get('bagPanel').classList.contains('hide'),true);
+ f.run();const next=f.n().find(x=>x.dataset.forgeReceipt==='foil');
+ g.step(27);next.listeners.click();assert.equal(elements.get('bagPanel').classList.contains('hide'),true);
+ openForge(h);assert.equal(f.n().some(x=>x.dataset.forgeReceipt),false);
+});
