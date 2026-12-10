@@ -1196,6 +1196,7 @@ const jobTechniques={
  merchant:['巻物の取り寄せ','運任せの品ぞろえを補い、次の戦いに備える。',r=>'各店で1回、使える巻物を選んで2枚購入。店頭価格＋'+(5-r)+'G。'],
  performer:['応援の合図','敵の大技に合わせて身を守り、同行中の仲間に支援を頼む。',r=>'SP'+(7-r)+'を使い、そのターンの被ダメージを半減し、最後に仲間の支援を発動（SP回復なし）。各戦闘1回。'],
  minstrel:['アンコール','もう一度、仲間に出番をつくる。',r=>'応援の合図が各戦闘2回になる。旅芸人★1以上が必要。'],
+ thief:['煙幕','報酬を諦めて、消耗した状態での遭遇を切り抜ける。',r=>'各階1回、通常戦闘の最初のターンにSP'+(8-r)+'で、敵が動く前に離脱。強敵・レア・ボスには使えない。'],
  seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
@@ -1428,6 +1429,7 @@ function validJobTactics(t,turn){
 function validSaved(s){
  try{if(!validJobs(s))return false;if(!s||s.version!==3||typeof s.practice!=='boolean'||!integer(s.floor,1,100)||!integer(s.generation,1)||!integer(s.pos,0,29)||!Array.isArray(s.cells)||s.cells.length!==30||!s.cells.every(c=>c&&Object.hasOwn(definitions,c.type)&&typeof c.open==='boolean'&&typeof c.used==='boolean'&&(!c.used||c.open)&&(!c.facility||Object.hasOwn(facilities,c.facility))&&(!c.preDamage||integer(c.preDamage))&&(!c.preStun||integer(c.preStun,1,1)))||!s.cells[s.pos].open)return false;
  if(!validExpedition(s))return false;
+ if(s.smokedFloors!==undefined&&(!Array.isArray(s.smokedFloors)||s.smokedFloors.length>90||new Set(s.smokedFloors).size!==s.smokedFloors.length||s.smokedFloors.some(f=>!integer(f,1,99)||f%10===0)))return false;
  if(s.camps!==undefined&&(!Array.isArray(s.camps)||s.camps.length>realms.length||new Set(s.camps).size!==s.camps.length||s.camps.some(n=>!integer(n,0,realms.length-1))))return false;
  if(s.quickSpells!==undefined&&(!Array.isArray(s.quickSpells)||s.quickSpells.length!==2||s.quickSpells.some(x=>x!==null&&!shortcutSpell(x))||(s.quickSpells[0]&&s.quickSpells[0]===s.quickSpells[1])))return false;
  if(s.practicePreset!==undefined&&(!s.practice||!Object.hasOwn(practicePresets,s.practicePreset)))return false;
@@ -2239,15 +2241,34 @@ function allyAction(urged=false){
    state.shield+=8;log(ally.name+'が盾を8追加した。');
  }
 }
+function smokeCost(){return 8-jobRank('thief');}
+function smokeBlock(b){
+ if(!jobRank('thief')||b?.status!=='active'||b.kind!=='battle'||state.floor%10===0||bossFleeLocked(b))return '通常戦闘専用';
+ if((state.smokedFloors||[]).includes(state.floor))return 'この階では使用済み';
+ if(b.turn!==1)return '最初のターンのみ';
+ if(state.sp<smokeCost())return 'SPが足りない';
+ return '';
+}
 function bossFleeLocked(b){return !!b&&(b.kind==='floorBoss'||b.enemies.some(e=>e.boss));}
 function atlasShelterReady(b){
  return b?.status==='active'&&b.kind==='floorBoss'&&b.enemies.some(e=>e.species==='eclipseAtlas'&&e.hp>0&&!e.escaped&&
    expandedIntent(e,b)?.code==='atlasWave'&&!enemyInactiveReason(e,b));
 }
-function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally','atlasShelter'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
+function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally','atlasShelter','smoke'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
  if(action.type==='flee'&&bossFleeLocked(b))return false;
  if(action.type==='atlasShelter'&&!atlasShelterReady(b))return false;
  if(action.type==='rally'&&rallyBlock(b))return false;
+ if(action.type==='smoke'){
+  if(smokeBlock(b))return false;
+  state.sp-=smokeCost();(state.smokedFloors??=[]).push(state.floor);
+  b.status='escaped';b.golem=null;b.traps=[];b.stop=0;
+  state.buffs={};state.debuffs={};pendingImpacts=[];
+  log('煙幕！ 敵が動く前に離脱した。報酬はなし。');say('煙幕で戦闘を切り抜けた。');
+  const usedSkillSheet=skillsOpen;skillsOpen=false;selectedSpell=null;save();draw();
+  if(usedSkillSheet)focusAfterBattleSkill();
+  return true;
+ }
+
  const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false,rested=false,spent=0;
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const emptiedSP=state.sp===0,w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
@@ -3659,6 +3680,13 @@ function drawBattleSkillSheet(detail){
  text(detail,sweeping?(canRest?'今なら休憩で大鐘の横薙ぎを回避できます。':'SP満タンで休憩できません。横薙ぎはガードで半減できます。'):'休憩は防御の軽減なしで1ターン使います。','p','section-sub');
  button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
  if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
+ if(jobRank('thief')&&b.kind==='battle'&&state.floor%10!==0&&!bossFleeLocked(b)){
+  const blocked=smokeBlock(b),label='煙幕（SP'+smokeCost()+'）';
+  const action=button(detail,label,()=>resolveTurn({type:'smoke'}),!!blocked,true);
+  action.dataset.smokeEscape='true';action.classList.add('rally-action');
+  const note=blocked||'先に離脱／報酬なし／階ごとに1回';
+  action.setAttribute('aria-label',label+'：'+note);text(action,note,'small');
+ }
  if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
  drawSpellList(detail);
 }

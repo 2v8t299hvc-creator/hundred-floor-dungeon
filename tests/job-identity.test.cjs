@@ -137,3 +137,25 @@ test('Priest removes poison with the first poisoned Cure only, preserves other s
  cast(a,'water4');assert.equal(a.state.debuffs.poison,undefined);
  const other=ready('mage','apprentice','prayer').g;other.state.debuffs.poison={remaining:3,max:3};cast(other,'light1');assert.ok(other.state.debuffs.poison);assert.equal(other.state.battle.priestCureUsed,undefined);
 });
+
+test('Thief smoke trades SP and rewards for one initiative-free opening escape per floor',()=>{
+ const {g,data}=game();g.startNew(false);
+ const stats=()=>[g.state.hp,g.state.sp,g.state.mp,g.state.xp,g.state.gold,g.state.ore];
+ g.startBattle('battle');assert.equal(cmd(g,'smoke'),false);
+ g.state.jobs.adventure=path('adventurer','seeker','thief');g.state.sp=6;assert.equal(cmd(g,'smoke'),false);
+ g.state.sp=7;for(const e of g.state.battle.enemies)Object.assign(e,{speed:1000,attack:10000});
+ const before=stats(),snapshot=g.state.battle.enemies.map(e=>e.hp);
+ assert.equal(cmd(g,'smoke'),true);
+ assert.deepEqual(stats(),before.map((x,i)=>i===1?0:x));assert.deepEqual(g.state.battle.enemies.map(e=>e.hp),snapshot);
+ assert.equal(g.state.battle.status,'escaped');assert.equal(g.state.battle.turn,1);assert.equal(g.state.loot,null);assert.match(g.state.battle.log.join(' '),/敵が動く前/);
+ g.save();const resumed=game(Object.fromEntries(data)).g;assert.equal(resumed.state.smokedFloors[0],1);
+ assert.equal(resumed.validSaved(resumed.state),true);assert.equal(resumed.validSaved({...resumed.state,smokedFloors:[1,1]}),false);
+ assert.equal(resumed.validSaved({...resumed.state,smokedFloors:[10]}),false);
+ resumed.leaveBattle();resumed.state.sp=20;resumed.startBattle('battle');assert.equal(cmd(resumed,'smoke'),false);assert.equal(resumed.state.sp,20);
+ for(const kind of ['strong','rare']){
+  resumed.state.floor=2;resumed.state.battle=null;resumed.startBattle(kind);assert.equal(cmd(resumed,'smoke'),false);
+ }
+ resumed.state.battle=null;resumed.state.floor=2;resumed.startBattle('battle');resumed.state.battle.turn=2;assert.equal(cmd(resumed,'smoke'),false);
+ resumed.state.battle.turn=1;resumed.state.jobs.adventure.at(-1).rank=3;
+ assert.equal(cmd(resumed,'smoke'),true);assert.equal(resumed.state.sp,15);
+});
