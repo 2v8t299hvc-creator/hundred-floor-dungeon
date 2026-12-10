@@ -1200,6 +1200,7 @@ const jobTechniques={
  runeKnight:['魔力還流','攻撃巻物から武器へつなぎ、使った魔力の一部を取り戻す。',r=>'魔剣士を経由しなくても帯魔が使える。帯魔の一撃でダメージを与えるとMP最大'+(r+1)+'回復（元の巻物の実消費−1まで）。'],
  magician:['元素連鎖','異なる元素をつなぎ、MPを節約する。',r=>'炎・水・風の対応巻物を別属性でつなぐと、次の巻物のMPが'+(15+r*5)+'%軽くなる（最低1MP）。★1でウォーターシールドを2枚入手。'],
  prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
+ priest:['浄めのキュア','毒を受けても、少ない魔力で立て直す。',()=> '戦闘中、毒のときにキュアを使うと毒も治す（各戦闘1回）。毒以外はフルウォッシュで。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'各階で石版を見抜ける期間が'+r*2+'枚ぶん増える。'],
@@ -1246,6 +1247,9 @@ function jobAfterSpell(id,b,paidMP){
  if(jobWeaveSpells.has(id)&&(jobRank('magician')||jobRank('spiritKing')))Object.assign(b.jobTactics??={},{weaveTurn:b.turn,weaveElement:spells[id].element});
  const rank=jobRank('prayer');
  if(rank&&['light1','light4','water4'].includes(id))jobShield(4+rank*4,'癒やしの護り');
+ if(id==='light1'&&jobRank('priest')&&state.debuffs.poison&&!b.priestCureUsed){
+   delete state.debuffs.poison;b.priestCureUsed=true;log('浄めのキュア：毒を治した。');
+ }
 }
 function jobAfterGuard(b){
  if(jobRank('samurai')){(b.jobTactics??={}).guardTurn=b.turn;log('返し刃を構えた。');}
@@ -1293,6 +1297,7 @@ function drawJobBattleHint(b){
   }
   if(state.gear.neck?.id==='lastSparkCharm')hints.push('底力の護符：'+(b.lastSparkUsed?'使用済み':'SPを使い切る武器攻撃が通るとSP最大'+lastSparkCap+'回復（残り1回）'));
   if(state.gear.feet?.id==='anchorBoots')hints.push('踏ん張りの長靴：'+(b.anchorBootsUsed?'使用済み':'敵のSP減少を防ぐ（残り1回）'));
+  if(jobRank('priest')&&state.debuffs.poison)hints.push('浄めのキュア：'+(b.priestCureUsed?'使用済み':canCast('light1')?'キュアが使えれば毒も治せる':'キュアで毒も治す（残り1回）'));
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
   const affinity=jobAffinity(b);
   if(affinity){
@@ -1459,6 +1464,7 @@ function validSaved(s){
  if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
+ if(b.priestCureUsed!==undefined&&(b.priestCureUsed!==true||!jobRank('priest',s)))return false;
  if(b.lastSparkUsed!==undefined&&(b.lastSparkUsed!==true||s.gear.neck?.id!=='lastSparkCharm'))return false;
  if(b.anchorBootsUsed!==undefined&&(b.anchorBootsUsed!==true||s.gear.feet?.id!=='anchorBoots'))return false;
  if(b.enemies.some(e=>e.chimeBeat!==undefined&&(e.species!=='crystalChimeBat'||!integer(e.chimeBeat,2,b.turn)||![2,3].includes(e.chimeBeat%5))))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}

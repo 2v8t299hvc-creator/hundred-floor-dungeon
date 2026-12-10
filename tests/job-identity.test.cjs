@@ -123,3 +123,17 @@ test('Rune Knight cannot profit from MP discounts, misses, plain attacks, or old
   assert.equal(g.jobAffinity(),null);assert.doesNotMatch(g.state.battle.log.join(' '),/魔力還流/);
  }
 });
+test('Priest removes poison with the first poisoned Cure only, preserves other status and saves spent use',()=>{
+ const h=ready('mage','apprentice','prayer','priest'),{g,data,elements}=h;
+ cast(g,'light1');assert.equal(g.state.battle.priestCureUsed,undefined);
+ g.state.debuffs.poison={remaining:3,max:3};g.state.debuffs.weak={remaining:3,max:3};g.drawBattle();
+ assert.match(elements.get('jobBattleHint').textContent,/キュアで毒も治す/);
+ cast(g,'light1');assert.equal(g.state.debuffs.poison,undefined);assert.ok(g.state.debuffs.weak);
+ assert.equal(g.state.shield,8);assert.equal(g.state.battle.priestCureUsed,true);
+ assert.ok(g.validSaved(g.state));g.save();const re=game(Object.fromEntries(data));re.elements.get("practice").listeners.click();const a=re.g;
+ assert.equal(a.state.battle.priestCureUsed,true);
+ a.state.debuffs.poison={remaining:3,max:3};cast(a,'light1');assert.ok(a.state.debuffs.poison);
+ assert.match(re.elements.get('jobBattleHint').textContent,/浄めのキュア：使用済み/);
+ cast(a,'water4');assert.equal(a.state.debuffs.poison,undefined);
+ const other=ready('mage','apprentice','prayer').g;other.state.debuffs.poison={remaining:3,max:3};cast(other,'light1');assert.ok(other.state.debuffs.poison);assert.equal(other.state.battle.priestCureUsed,undefined);
+});
