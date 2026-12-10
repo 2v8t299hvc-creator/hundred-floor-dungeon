@@ -3643,6 +3643,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
+const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink']]);
 const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
@@ -3658,7 +3659,7 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
  }
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief',goblinScout:'family-scout',goblinMage:'family-mage'};
  const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
- const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+(species==='originDragon'?'originDragon-ink':species)+'-wide.webp':'';
+ const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+(panoramicArtVersions.get(species)||species)+'-wide.webp':'';
  const artHost=wideArt?text(card,'','div','boss-art-frame'):card;
  if(wideArt){card.classList.add(tidePanorama?'elite-panorama':'boss-panorama');card.dataset.bossSpecies=species;}
  const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');

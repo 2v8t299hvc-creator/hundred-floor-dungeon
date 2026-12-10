@@ -176,7 +176,7 @@ test('90F separates Vayu’s wind buildup, actionable storm and exposed eye in t
  assert.equal(e.species,'skyDragon');
  assert.equal(e.male,true);
  const art=all(stage).find(n=>n.className==='enemy-art');
- assert.equal(art.src,'assets/visual/expanded/skyDragon-wide.webp');
+ assert.equal(art.src,'assets/visual/expanded/skyDragon-ink-wide.webp');
  const bytes=fs.readFileSync(art.src);
  assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length<180000);
  const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
