@@ -90,3 +90,18 @@ test('wind dismissal cannot produce a grave; freeze defers a real resurrection a
  assert.equal(h.b.graveBellPlan,undefined);
  assert.equal(h.b.log.filter(l=>l.includes('よみがえった')).length,1);
 });
+
+test('old duo saves show the updated hyena in battle and guide without changing its partner or bell',()=>{
+ const h=pair();h.hyena.art='assets/visual/expanded/tombHyena.webp';dropWolf(h);h.g.save();
+ const r=game(Object.fromEntries(h.data));r.elements.get('practice').listeners.click();
+ const {g,elements}=r,b=g.state.battle,[e,w]=b.enemies;
+ const art='assets/visual/expanded/tombHyena-ink.webp';
+ const children=n=>[n,...n.children.flatMap(children)];
+ assert.equal(e.art,h.hyena.art);assert.equal(w.species,'duskWolf');
+ assert.ok(children(elements.get('combatants')).some(x=>x.src===art&&x.alt.includes('墓灯ハイエナ')));
+ assert.ok(children(elements.get('combatants')).some(x=>x.src===w.art&&x.alt.includes('宵闇オオカミ')));
+ g.drawFieldGuide();
+ assert.ok(children(elements.get('fieldGuideContent')).some(x=>x.src===art&&x.alt.includes('墓灯ハイエナ')));
+ assert.equal(g.expandedIntent(e).code,'graveBell');
+ assert.ok(g.cast('fire1',0));assert.equal(w.hp,0);assert.equal(b.graveBellUsed,true);
+});

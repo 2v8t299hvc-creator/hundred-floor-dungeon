@@ -52,7 +52,7 @@ test('new regional encounters render their distinct art and stay out of elite an
   const type=g.expandedEnemyType(floor,'rare');assert.equal(type.species,species);
   g.startBattle('rare');g.drawBattle();assert.equal(g.state.battle.enemies[0].species,species);
   assert.match(g.rareScroll(species,g.state),new RegExp('^'+drop));
-  assert.ok(elements.get('combatants').children[0].children.some(x=>x.src.endsWith('/'+species+'.webp')));
+  assert.ok(elements.get('combatants').children[0].children.some(x=>x.src===g.expandedEnemies[species].art));
   assert.ok(g.validSaved(g.state));
   assert.notEqual(g.expandedEnemyType(floor,'strong').species,species);
   assert.notEqual(g.expandedEnemyType(floor,'floorBoss').species,species);
