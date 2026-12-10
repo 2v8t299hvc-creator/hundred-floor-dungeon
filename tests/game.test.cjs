@@ -383,7 +383,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
     ['voidLynx','obsidianTortoise','shadowJackal','abyssCerberus','originDragon']
   ];
   assert.equal(g.expandedRealms.length,9);
-  assert.equal(Object.keys(g.expandedEnemies).length,54);
+  assert.equal(Object.keys(g.expandedEnemies).length,55);
   for(const ids of expected)for(const id of ids){
     const enemy=g.expandedEnemies[id];
     assert.ok(enemy,id);
@@ -437,7 +437,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
           assert.ok(art,e.species);
           const card=elements.get('combatants').children[i];
           const frame=card.children.find(n=>n.className==='boss-art-frame');
-          if(s.battle.enemies.length===1&&((e.boss&&['jadeWarden','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon'].includes(e.species))||(e.species==='tideCroc'&&e.role==='elite'))){
+          if(s.battle.enemies.length===1&&((e.boss&&['jadeWarden','crystalBasilisk','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon'].includes(e.species))||(e.species==='tideCroc'&&e.role==='elite'))){
             assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/'+e.species+'-wide.webp'),e.species);
           }else{
             assert.ok(card.children.some(n=>n.src===art),e.species);
@@ -447,7 +447,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
       }
     }
   }
-  assert.equal(checked.size,54);
+  assert.equal(checked.size,55);
   if(process.env.RPG_ART_PENDING!=='1'){
     for(const id of checked){
       const source=g.expandedEnemies[id].art;

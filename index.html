@@ -252,7 +252,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
  height:clamp(115px,25dvh,200px);margin:0 0 14px;border:1px solid var(--realm-rim,#ecd697);border-radius:13px;
  background:linear-gradient(0deg,#0d202644,transparent),var(--realm-art) center 42%/cover;
 }
-#debugFloor,#debugPreset,#monsterTrialSelect {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
+#debugFloor,#debugPreset,#debugBoss,#monsterTrialSelect {display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
  background:#123b43;color:#fff0c4;border:1px solid #d5bc80;border-radius:8px;font:inherit}
 #debugFloorError:empty {display:none}
 #monsterTrialDialog {width:min(430px,calc(100% - 24px))}
@@ -364,6 +364,16 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-jade-phase="opening"] .enemy-intent{color:#ffdd9b;font-weight:750}
 @keyframes jade-hammer-charge{from{opacity:.52;transform:scale(.97)}to{opacity:1;transform:scale(1.02)}}
 @media(prefers-reduced-motion:reduce){.boss-jade-aura::before{animation:none}}
+.boss-gaze-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-gaze-aura::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 16% 27% at 81% 21%,transparent 22%,#ff6d8a85 56%,transparent 81%),
+ radial-gradient(ellipse 6% 11% at 78% 43%,#fff0a1a8,transparent 76%),
+ radial-gradient(ellipse 4% 10% at 91% 43%,#fff0a18c,transparent 78%);
+ animation:crystal-gaze 1.4s ease-in-out infinite alternate}
+@keyframes crystal-gaze{from{opacity:.6}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.boss-gaze-aura::before{animation:none}}
+.boss-panorama[data-gaze="ready"] .enemy-nameplate{border-color:#ff9bac}
+.boss-panorama[data-gaze="ready"] .enemy-intent{color:#ffd0d9;font-weight:750}
 .boss-origin-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-origin-aura::before,.boss-origin-aura::after{content:"";position:absolute;inset:0}
 .boss-panorama[data-origin-phase="starfall"] .boss-origin-aura::before{background:
@@ -550,6 +560,10 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
     <p>指定した階から新しく魔法試験を始めます。魔法試験の進行だけがリセットされます。</p>
     <label for="debugFloor">地下1〜100F</label>
     <input id="debugFloor" type="number" inputmode="numeric" min="1" max="100" step="1" required value="31" autofocus>
+    <div id="debugBossRow" hidden>
+      <label for="debugBoss">試験で戦うボス</label>
+      <select id="debugBoss"></select>
+    </div>
     <label for="debugPreset">試験用の型</label>
     <select id="debugPreset">
       <option value="balanced">バランス型（今まで通り）</option>
@@ -730,19 +744,39 @@ const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
+// The arena stores a stable slot, not a rerolled species. Slots 0–3 keep their older meanings.
+const alternateArenaBosses={
+ 20:{4:{species:'crystalBasilisk',name:'碧晶牙バジリスク',profile:'crystalGaze',move:'石晶の邪視',
+   plan:['トサカが赤く光ったら、武器攻撃と武器スキルに魔法で反撃する。','そのターンは巻物、回復、ガードでやり過ごせる。剣で攻めるなら次のターン。']}}
+};
+const alternateBossIds=new Set();
+for(const [floor,entries] of Object.entries(alternateArenaBosses)){
+ for(const t of Object.values(entries)){
+   alternateBossIds.add(t.species);
+   expandedEnemies[t.species]={
+     species:t.species,name:t.name,profile:t.profile,move:t.move,band:realmIndex(+floor)-1,role:'boss',male:true,
+     art:'assets/visual/expanded/'+t.species+'-wide.webp'
+   };
+ }
+}
+function arenaChoices(floor){
+ if(floor===10)return [0,1,2];
+ return [3,...Object.keys(alternateArenaBosses[floor]??{}).map(Number)];
+}
+function arenaAlternate(floor,encounter){return integer(encounter,4,5)?alternateArenaBosses[floor]?.[encounter]:null;}
 const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm','windSnatch']);
 const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil','graveBell','starPrism']);
 const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard','damRelease']);
-function expandedEnemyType(floor,kind){
+function expandedEnemyType(floor,kind,encounter){
  const realm=expandedRealms[realmIndex(floor)-1];
  if(!realm)return null;
- if(kind==='floorBoss')return expandedEnemies[realm.boss];
+ if(kind==='floorBoss')return expandedEnemies[arenaAlternate(floor,encounter)?.species??realm.boss];
  if(kind==='strong')return expandedEnemies[realm.elite];
  if(kind==='battle'||kind==='rare')return expandedEnemies[realm.normal[rand(realm.normal.length)]];
  return null;
 }
 function bossLabel(floor,encounter){
- return floor===10?bossNames[encounter]:expandedEnemies[expandedRealms[realmIndex(floor)-1]?.boss]?.name??bossNames[3];
+ return floor===10?bossNames[encounter]:expandedEnemyType(floor,'floorBoss',encounter)?.name??bossNames[3];
 }
 function makeExpandedEnemy(t,floor,kind,index=0,count=1){
  const depth=floor-10,rank=t.band,elite=kind==='strong',boss=kind==='floorBoss',rare=kind==='rare';
@@ -1057,7 +1091,7 @@ function jobDescription(j,rank=1){const parts=Object.entries(jobProfiles[j.profi
 
 function stats(s=state){const a={hp:100+s.growth.hp*20,sp:30,mp:(s.practice&&!['copy','replay'].includes(s.practicePreset)?300:40)+s.growth.mp*10,attack:12+s.growth.attack*3,defense:8,magic:10+s.growth.magic*3,resist:8,speed:10};for(const [slot,g] of Object.entries(s.gear)){const b=gearBonus(g,slot);if(b)a[b.stat]+=b.power;for(const [k,v] of Object.entries(g?.extra||{}))a[k]+=v;}for(const [k,v] of Object.entries(weaponInfo(s).bonus||{}))a[k]+=v;const jb=jobBonus(s);for(const k of Object.keys(a))a[k]+=jb[k]||0;return a;}
 function fresh(practice=false){const s={version:3,practice,mainTree:'adventure',jobs:emptyJobs(),floor:1,cells:[],pos:0,generation:0,hp:100,sp:30,mp:practice?300:40,xp:practice?2000:0,gold:0,dust:practice?100:0,ore:practice?100:0,herbs:practice?100:0,levels:Object.fromEntries(elements.map(([e])=>[e,practice?5:['fire','light'].includes(e)?1:0])),scrolls:Object.fromEntries(Object.keys(spells).map(id=>[id,practice?8:id==='fire1'?4:id==='light1'?3:0])),boosts:{},variants:{},growth:{attack:0,hp:0,magic:0,mp:0},gear:Object.fromEntries(Object.keys(gearSlots).map(k=>[k,practice?null:k==='weapon'?makeGear('sword'):k==='other'?makeGear('lid'):null])),equipmentBag:practice?gearBag():[],loot:null,transition:null,potions:practice?0:1,tonics:0,shield:0,phoenix:false,float:0,buffs:{},debuffs:{},allies:[],activeAlly:null,battle:null,dead:false,complete:false,log:[],msg:practice?'石版を開けて、巻物と経験値を集めよう。':'冒険者の剣となべのふたを装備して出発！ 宝箱で巻物や装備を探そう。'};const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;return s;}
-function makeFloor(floor,s){
+function makeFloor(floor,s,bossChoice=null){
  if(floor%10===0){
    const start=22;
    const cells=Array.from({length:30},(_,i)=>({type:'empty',open:i===start,used:i===start}));
@@ -1065,7 +1099,8 @@ function makeFloor(floor,s){
    cells[27]={type:'return',open:true,used:false};
    if(floor>=20)cells[24]={type:'empty',open:true,used:false,facility:'forge'};
    for(const i of bossArenaCells) cells[i]={type:'bossArena',open:true,used:false};
-   cells[bossArenaAnchor].encounter=floor===10?rand(3):3;
+   const choices=arenaChoices(floor);
+   cells[bossArenaAnchor].encounter=choices.includes(bossChoice)?bossChoice:choices.length===1?choices[0]:choices[rand(choices.length)];
    return {...s,floor,cells,pos:start,generation:s.generation+1,battle:null,msg:'ボスを倒すと階段を使える。'};
  }
  const start=rand(30),possible=Array.from({length:30},(_,i)=>i).filter(i=>i!==start),stairs=possible.splice(rand(possible.length),1)[0];
@@ -1154,11 +1189,16 @@ function validSaved(s){
  if(s.supplied!==undefined&&(!Array.isArray(s.supplied)||s.supplied.length>supplyFloors.length||new Set(s.supplied).size!==s.supplied.length||s.supplied.some(f=>!supplyFloors.includes(f))))return false;
  const arena=s.cells[bossArenaAnchor];
  if(s.cells.some(c=>c.type==='bossArena')&&(
-   s.floor%10!==0||!integer(arena.encounter,0,3)||
+   s.floor%10!==0||(!integer(arena.encounter,0,3)&&!arenaAlternate(s.floor,arena.encounter))||
    !s.cells.every((c,i)=>(c.type==='bossArena')===bossArenaCells.includes(i)&&
      (c.type!=='bossArena'||(c.open&&c.used===arena.used)))
  ))return false;
- if(s.battle?.kind==='floorBoss'&&(s.pos!==bossArenaAnchor||arena.type!=='bossArena'))return false;
+ if(s.battle?.kind==='floorBoss'){
+   if(s.pos!==bossArenaAnchor||arena.type!=='bossArena')return false;
+   const alt=arenaAlternate(s.floor,arena.encounter),enemies=s.battle.enemies;
+   if(alt&&(enemies?.length!==1||enemies[0]?.species!==alt.species))return false;
+   if(!alt&&enemies?.some(e=>alternateBossIds.has(e?.species)))return false;
+ }
  if(!s.cells.every(c=>c.goblinChest===undefined||(c.type==='mystery'&&c.open&&integer(c.goblinChest,0,2))))return false;
  if(s.battle?.kind==='chestGoblin'&&(!s.cells[s.pos].used||!integer(s.cells[s.pos].goblinChest,0,2)))return false;
  if(s.refinedSteel!==undefined&&!integer(s.refinedSteel,0,99))return false;
@@ -1286,7 +1326,7 @@ const goblinTypes=[{species:'goblin',name:'いたずらゴブリン',hp:28,attac
 function normalEnemyType(slime){const pixie={species:'pixie',name:'いたずらピクシー',hp:24,attack:8,defense:3,magic:15,resist:7,speed:11,reward:5};const roll=Math.random();return roll<.35?slime:roll<.55?goblinTypes[0]:roll<.7?goblinTypes[1]:roll<.8?goblinTypes[2]:pixie;}
 
 function floorBossParty(encounter){
- const expanded=expandedEnemyType(state.floor,'floorBoss');
+ const expanded=expandedEnemyType(state.floor,'floorBoss',encounter);
  if(expanded)return [makeExpandedEnemy(expanded,state.floor,'floorBoss')];
  const scale=state.floor-10;
  const parties=[
@@ -1432,6 +1472,7 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='crystalGaze'&&turn%4===2)return cue('crystalGaze','武器攻撃・武器スキルに魔法で反撃。巻物・回復・ガードなら安全。');
  if(p==='bulwark'){
   if(turn%3===1)return cue('carapace','無属性を軽減。巻物・属性武器は通る。','碧晶の甲殻');
   if(turn%3===2)return cue('hammer','重い一撃。ガードで受ける。');
@@ -1550,11 +1591,19 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  if(code==='damSpent')return;
+ if(code==='crystalGaze'){
+   rememberMonsterMove(e,intent.label);
+   if(chosenEcho==='weapon'){
+     log(e.name+'が接近に反応！ '+intent.label+'！');
+     expandedStrike(e,true,guard,1.38);
+   }else log(e.name+'は間合いを見張った。'+intent.label+'は来ない。');
+   return;
+ }
  if(intent){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
  const interrupted=e.interruptTurn===b.turn;
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
@@ -1816,7 +1865,7 @@ function saveFieldGuide(){
 function validExpedition(s){
  if(s.crossroads!==undefined&&(!s.crossroads||typeof s.crossroads!=='object'||Array.isArray(s.crossroads)||Object.entries(s.crossroads).some(([f,i])=>!Object.hasOwn(crossroadData,f)||!integer(i,0,1))))return false;
  if(s.arenaSupply!==undefined&&(!Array.isArray(s.arenaSupply)||s.arenaSupply.length>9||new Set(s.arenaSupply).size!==s.arenaSupply.length||s.arenaSupply.some(f=>!integer(f,20,100)||f%10!==0)))return false;
- if(s.defeatedBosses!==undefined&&(!s.defeatedBosses||typeof s.defeatedBosses!=='object'||Array.isArray(s.defeatedBosses)||Object.entries(s.defeatedBosses).some(([f,n])=>!integer(+f,10,100)||+f%10!==0||!(+f===10?bossNames.includes(n):n===bossLabel(+f,3)))))return false;
+ if(s.defeatedBosses!==undefined&&(!s.defeatedBosses||typeof s.defeatedBosses!=='object'||Array.isArray(s.defeatedBosses)||Object.entries(s.defeatedBosses).some(([f,n])=>!integer(+f,10,100)||+f%10!==0||!(+f===10?bossNames.includes(n):arenaChoices(+f).some(i=>n===bossLabel(+f,i))))))return false;
  const cells=s.cells.filter(c=>c.type==='crossroad');
  if(cells.length>1||(cells.length===1&&(!Object.hasOwn(crossroadData,s.floor)||!cells[0].known||cells[0].used!==Object.hasOwn(s.crossroads||{},s.floor))))return false;
  const b=s.battle;
@@ -2675,7 +2724,7 @@ function drawBaseReplay(){
  if(state?.dead&&!state.practice&&record&&state.floor===record.before.floor&&state.battle?.lastBoss?.at===record.at)
    $('resumeNote').textContent='地下'+state.floor+'F、'+bossLabel(state.floor,state.cells[bossArenaAnchor].encounter)+'に敗北。直前の状態で練習できます。';
 }
-function startCopiedTrial(floor,src=normalTrialSource()){
+function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  if(!src||src.practice||!validSaved(src)||!integer(floor,1,100))return false;
  // Do not clone the map, in-progress battles, expedition flags, or current damage.
  const srcKeys=['mainTree','jobs','growth','levels','scrolls','boosts','variants','gear','equipmentBag','allies','activeAlly','xp','gold','dust','ore','herbs','potions','tonics','quickSpells','refinedSteel'];
@@ -2684,7 +2733,7 @@ function startCopiedTrial(floor,src=normalTrialSource()){
  for(const ally of next.allies){if(ally.hp>0)ally.hp=ally.maxHp;ally.cooldown=0;}
  next.practicePreset='copy';
  const a=stats(next);next.hp=a.hp;next.mp=a.mp;next.sp=a.sp;
- resetStartView();state=makeFloor(floor,next);
+ resetStartView();state=makeFloor(floor,next,bossChoice);
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
@@ -2734,7 +2783,7 @@ function startMonsterTrial(id){
  $('monsterTrialDialog').close();
  draw();return true;
 }
-function startNew(practice=false,trialFloor=31,preset='balanced'){resetStartView();state=makeFloor(practice?trialFloor:1,fresh(practice));if(practice){equipDepthTrial(state,trialFloor);applyTrialPreset(state,trialFloor,preset);recruit();recruit();recruit();state.msg='魔法試験：地下'+trialFloor+'Fから開始。全35魔法・各8枚・全属性Lv.5。'+(trialFloor>10?'深さに合わせた試験装備・成長済み。':'')+(state.practicePreset?' '+practicePresets[state.practicePreset].label+'。'+practicePresets[state.practicePreset].tip:'');}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
+function startNew(practice=false,trialFloor=31,preset='balanced',bossChoice=null){resetStartView();state=makeFloor(practice?trialFloor:1,fresh(practice),bossChoice);if(practice){equipDepthTrial(state,trialFloor);applyTrialPreset(state,trialFloor,preset);recruit();recruit();recruit();state.msg='魔法試験：地下'+trialFloor+'Fから開始。全35魔法・各8枚・全属性Lv.5。'+(trialFloor>10?'深さに合わせた試験装備・成長済み。':'')+(state.practicePreset?' '+practicePresets[state.practicePreset].label+'。'+practicePresets[state.practicePreset].tip:'');}notice='';skillsOpen=false;exploreOpen=false;targetSpell=null;selectedSpell=null;save();draw();}
 // DOM rendering: text nodes only for game data, no HTML interpolation.
 function text(parent,value,tag='div',cls=''){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;parent.append(n);return n;}
 function button(parent,label,fn,disabled=false,secondary=false){const b=text(parent,label,'button','action'+(secondary?' secondary':''));b.type='button';b.setAttribute('aria-label',label);b.disabled=disabled;b.addEventListener('click',fn);return b;}
@@ -2832,7 +2881,7 @@ function drawArenaDepot(actions){
  const panel=text(actions,'','section','arena-prep');
  const guide=text(panel,'','details');
  text(guide,bossLabel(state.floor,arena.encounter)+'：戦いのヒント','summary');
- for(const advice of bossPlans[state.floor])text(guide,advice,'p');
+ for(const advice of (arenaAlternate(state.floor,arena.encounter)?.plan??bossPlans[state.floor]))text(guide,advice,'p');
  if(state.floor===50){
    const ready=[...jobOffensiveSpells].filter(id=>id!=='light5'&&state.levels[spells[id].element]>=spells[id].rank&&state.scrolls[id]>0);
    text(guide,ready.length?'準備できている攻撃巻物：'+ready.map(id=>spells[id].name+'×'+state.scrolls[id]).join('、'):'今の属性Lv.で使える攻撃巻物がない。持ち物や成長を確認しよう。','p');
@@ -3038,7 +3087,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','jadeWarden','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
@@ -3091,6 +3140,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      if(intent.code!=='eye')text(artHost,'','span','boss-sky-gust').setAttribute('aria-hidden','true');
      const headline={tailwind:'風が集まる',storm:'嵐の予兆',eye:'反撃の好機'}[intent.code];
      text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(wideArt&&intent?.code==='crystalGaze'&&!stopped){
+     card.dataset.gaze='ready';
+     text(artHost,'','span','boss-gaze-aura').setAttribute('aria-hidden','true');
+     text(plate,'トサカが赤く光る：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='jadeWarden'&&(intent?.code==='opening'||(intent?.code==='hammer'&&!stopped))){
      const code=intent.code;
      card.dataset.jadePhase=code;
@@ -3199,12 +3252,26 @@ $('monsterTrialCancel').addEventListener('click',()=>$('monsterTrialDialog').clo
 $('monsterTrialForm').addEventListener('submit',event=>{
  event.preventDefault();startMonsterTrial($('monsterTrialSelect').value);
 });
+function updateDebugBoss(){
+ const floor=Number($('debugFloor').value),row=$('debugBossRow'),select=$('debugBoss');
+ if(row.dataset.floor===String(floor))return;
+ row.dataset.floor=String(floor);
+ select.replaceChildren();
+ const available=Object.hasOwn(alternateArenaBosses,floor);
+ row.hidden=!available;
+ if(!available)return;
+ const options=arenaChoices(floor);
+ for(const i of options){const option=text(select,bossLabel(floor,i),'option');option.value=String(i);}
+ select.value=String(options[0]);
+}
+$('debugFloor').addEventListener('input',updateDebugBoss);
 $('debugFloorOpen').addEventListener('click',()=>{
  $('debugFloorError').textContent='';
  const src=normalTrialSource();
  $('debugCopy').disabled=!src;
  $('debugCopyNote').textContent=src?'通常冒険の装備・成長・持ち物を使う型も選べます（元のセーブは変わりません）。':'通常の冒険を始めると、その装備をコピーして試験できます。';
  $('debugPreset').value=state?.practicePreset==='replay'||state?.practicePreset==='copy'&&!src?'balanced':state?.practicePreset||'balanced';
+ updateDebugBoss();
  $('debugFloorDialog').showModal();
  $('debugFloor').focus?.();
 });
@@ -3221,7 +3288,9 @@ $('debugFloorForm').addEventListener('submit',event=>{
  if(preset==='copy'&&!from){$('debugFloorError').textContent='コピーできる通常の冒険がありません。';return;}
  if(state&&!state.practice)save();
  $('debugFloorDialog').close();
- if(preset==='copy')startCopiedTrial(floor,from);else startNew(true,floor,preset);
+ updateDebugBoss();
+ const bossChoice=$('debugBossRow').hidden?null:Number($('debugBoss').value);
+ if(preset==='copy')startCopiedTrial(floor,from,bossChoice);else startNew(true,floor,preset,bossChoice);
 });
 $('depart').addEventListener('click',()=>{if(state?.practice){let normal=null;try{normal=upgradeGearSave(JSON.parse(localStorage.getItem(KEY)));}catch{}state=validSaved(normal)?normal:null;if(state?.dead||state?.complete)return base();}if(!state||state.dead||state.complete)startNew();else draw();});$('pause').addEventListener('click',()=>{save();base();});$('toggleTree').addEventListener('click',()=>{if(state?.battle)return;toggleOverlay('tree');});$('restart').addEventListener('click',()=>{$('confirmRestart').dataset.mode=state?.practice?'practice':'normal';$('confirmRestart').showModal();});$('practice').addEventListener('click',()=>{if(state&&!state.practice)save();let test=null;try{test=upgradeGearSave(JSON.parse(localStorage.getItem(PKEY)));}catch{}if(validSaved(test)&&!test.dead&&!test.complete){state=test;draw();}else startNew(true);});$('cancelRestart').addEventListener('click',()=>$('confirmRestart').close());$('acceptRestart').addEventListener('click',()=>{const practice=$('confirmRestart').dataset.mode==='practice';$('confirmRestart').close();startNew(practice);});Object.values(definitions).forEach(d=>text($('legend'),d.icon+' '+d.name,'span'));base();
 })();

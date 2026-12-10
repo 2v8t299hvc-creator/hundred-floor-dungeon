@@ -37,6 +37,7 @@ function run(game,seed,start=1){
      else if(visible.length>=2&&have('water5'))action=spell('water5');
      else if(!['moonShield','eliteWard','eliteForge'].includes(code)&&e.hp>35&&have('fire4',j)&&s.mp>=18)action=spell('fire4',j);
      else if((e.species==='slimeKing'||code==='carapace'||e.hp>23&&s.scrolls.fire1>=3)&&have('fire1',j)&&s.mp>=8)action=spell('fire1',j);
+     else if(code==='crystalGaze')action={type:'guard'};
      else if(w.skill&&s.sp>=4)action={type:'smash',target:j};
      else if(s.sp>=w.spCost)action={type:'attack',target:j};else action={type:'guard'};
      g.resolveTurn(action);if(s.dead)finalKiller=e.name;continue;
