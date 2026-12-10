@@ -52,29 +52,29 @@ test('stopped, frozen, stunned, sleeping slow, defeated and protected do not los
    else if(mode==='phoenix')assert.match(logs(b),/蘇生した/);
  }
 });
-test('30F holds two slots, 20F retains three and 100F is still Nova alone',()=>{
+test('30F retains the first two slots, 20F retains three and 100F is still Nova alone',()=>{
  const h=game(),{g,data,math,elements}=h;g.startNew(false);
- for(const [roll,slot,species] of [[.01,3,'stormHarpy'],[.99,4,id]]){
+ for(const [roll,slot,species] of [[.01,3,'stormHarpy'],[.55,4,id]]){
    math.random=()=>roll;g.state=g.makeFloor(30,g.state);g.save();
    assert.equal(g.state.cells[6].encounter,slot);
    const r=game(Object.fromEntries(data));r.math.random=()=>1-roll;
    r.g.step(6);assert.equal(r.g.state.battle.enemies[0].species,species);
    assert.ok(r.g.validSaved(r.g.state));
  }
- g.state.cells[6].encounter=5;assert.equal(g.validSaved(g.state),false);g.state.cells[6].encounter=4;
+ g.state.cells[6].encounter=6;assert.equal(g.validSaved(g.state),false);g.state.cells[6].encounter=4;
  const orig=data.get(core);
  elements.get('debugFloorOpen').listeners.click();const f=elements.get('debugFloor');f.value='30';f.listeners.input();const select=elements.get('debugBoss');
- assert.deepEqual(Array.from(select.children,o=>[o.value,o.textContent]),[['3','天風のハルピュイア'],['4',name]]);
+ assert.deepEqual(Array.from(select.children,o=>[o.value,o.textContent]),[['3','天風のハルピュイア'],['4',name],['5','風越角イーヴォ']]);
  select.value='4';elements.get('debugFloorForm').listeners.submit({preventDefault(){}});
  g.step(6);assert.equal(g.state.battle.enemies[0].species,id);assert.equal(data.get(core),orig);
  g.state.battle.enemies[0].hp=1;g.resolveTurn(fire);g.leaveBattle();g.step(2);elements.get('stairsConfirm').listeners.click();
  assert.equal(g.state.floor,31);assert.equal(data.get(core),orig);
- assert.equal(g.makeFloor(20,g.state).cells[6].encounter,5);
+ math.random=()=>.99;assert.equal(g.makeFloor(20,g.state).cells[6].encounter,5);
  const f100=game().g;f100.startNew(true,100);const nova=f100.state;f100.step(6);
  assert.equal(nova.cells[6].encounter,3);assert.deepEqual(Array.from(nova.battle.enemies,x=>x.species),['originDragon']);
 });
 test('real loss replay retains the Lion and a trial win records XP and ledger once',()=>{
- const {g,elements,math,data}=game();g.startNew();math.random=()=>.99;
+ const {g,elements,math,data}=game();g.startNew();math.random=()=>.55;
  const s=g.state=g.makeFloor(30,g.state);s.hp=1;g.step(6);g.resolveTurn(guard);
  assert.equal(s.battle.status,'lost');const normal=data.get(core);
  elements.get('battleActions').children.find(n=>n.textContent==='このボスを試験で再現').listeners.click();

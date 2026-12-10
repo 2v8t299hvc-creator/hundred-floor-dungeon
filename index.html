@@ -396,6 +396,20 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
 @keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
+.boss-ibex-slipstream{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-ibex-slipstream::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 39% 13% at 60% 88%,transparent 57%,#ffd5998a 67%,transparent 80%),
+ radial-gradient(ellipse 24% 12% at 74% 90%,#fdc88469,transparent 84%);
+ animation:ibex-dust 1.38s ease-in-out infinite alternate}
+.boss-panorama[data-ibex-phase="rush"] .boss-ibex-slipstream::before{background:
+ linear-gradient(153deg,transparent 38%,#ffb5a681 43%,transparent 46%,transparent 64%,#ffe4b779 68%,transparent 71%),
+ radial-gradient(ellipse 39% 14% at 52% 88%,transparent 48%,#fff1b38f 64%,transparent 84%);
+ animation:ibex-rush .95s ease-out infinite alternate}
+.boss-panorama[data-ibex-phase] .enemy-nameplate{border-color:#ffba96}
+.boss-panorama[data-ibex-phase="rush"] .enemy-intent{color:#ffe0b6;font-weight:750}
+@keyframes ibex-dust{from{opacity:.41;transform:translateX(1%)}to{opacity:.86;transform:translateX(-2%)}}
+@keyframes ibex-rush{from{opacity:.40;transform:translateX(3%)}to{opacity:.92;transform:translateX(-3%)}}
+@media(prefers-reduced-motion:reduce){.boss-ibex-slipstream::before,.boss-panorama[data-ibex-phase="rush"] .boss-ibex-slipstream::before{animation:none}}
 .boss-stele-wind{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-stele-wind::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 12% 32% at 25% 49%,transparent 48%,#8effda93 58%,transparent 77%),
@@ -809,7 +823,9 @@ const alternateArenaBosses={
      5:{species:'crystalChimeBat',name:'晶洞伯クローヴ',profile:'crystalChime',move:'二拍の晶鐘',
        plan:['晶鐘を構えたターンと、鳴らすターンの両方で、一撃ずつ本人の攻撃を当てると鐘を止められる。','武器か攻撃巻物なら属性不問。最初を外したら、次はガードで音を受けよう。']}},
  30:{4:{species:'steleLion',name:'碑風獅子ブラム',profile:'steleWind',move:'碑風衝',
-   plan:['石碑に風を集めるターンには攻撃してこない。水の盾を張る好機。','次の碑風衝は、ガードせずHPに通るとSPも減る。ガードか、盾で全て吸収するとSPを守れる。']}}
+   plan:['石碑に風を集めるターンには攻撃してこない。水の盾を張る好機。','次の碑風衝は、ガードせずHPに通るとSPも減る。ガードか、盾で全て吸収するとSPを守れる。']},
+     5:{species:'galeIbex',name:'風越角イーヴォ',profile:'ibexRush',move:'先駆の角',
+       plan:['砂が舞った次のターンは、素早さに関係なく先に突進してくる。','突進を止めるなら砂が舞っているうちに「凍結」。間に合わなければガード。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1543,6 +1559,10 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='ibexRush'){
+   if(turn%5===2)return cue('ibexGather','次の突進は必ず先に来る。止めるなら今のうちに「凍結」。','蹄で地面を蹴る');
+   if(turn%5===3)return cue('ibexFirst','主人公より先に突進する。今から回復や凍結を使うより、ガードで受けよう。');
+ }
  if(p==='steleWind'){
    if(turn%5===2)return cue('steleBrace','今は攻撃してこない。次に備えて、水の盾を張るなら今。','石碑に風を集める');
    if(turn%5===3)return cue('steleBlast','ガードしないとHPに通った一撃でSPも6減少。盾が全て吸収すればSPは減らない。');
@@ -1672,6 +1692,7 @@ function expandedCounter(e,amount,element){
 }
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
+ if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
  return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast'].includes(code)?0:e.speed;
 }
@@ -1709,6 +1730,8 @@ function expandedAction(e,guard,chosenEcho){
    }
    return;
  }
+ if(code==='ibexGather'){hit(false,.78);return;}
+ if(code==='ibexFirst'){hit(false,1.40);return;}
  if(code==='steleBrace')return;
  if(code==='steleBlast'){
    const hp=state.hp,shield=state.shield,phoenix=state.phoenix;
@@ -3259,6 +3282,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='galeIbex'&&['ibexGather','ibexFirst'].includes(intent?.code)&&!stopped){
+     const rush=intent.code==='ibexFirst';
+     card.dataset.ibexPhase=rush?'rush':'gather';
+     text(artHost,'','span','boss-ibex-slipstream').setAttribute('aria-hidden','true');
+     text(plate,(rush?'先制突進の予兆：':'')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='steleLion'&&['steleBrace','steleBlast'].includes(intent?.code)&&!stopped){
      const blast=intent.code==='steleBlast';
      card.dataset.stelePhase=blast?'blast':'brace';
