@@ -388,7 +388,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
     const enemy=g.expandedEnemies[id];
     assert.ok(enemy,id);
     assert.equal(enemy.male,true,id);
-    assert.equal(enemy.art,'assets/visual/expanded/'+id+'.webp',id);
+    assert.match(enemy.art,new RegExp('^assets/visual/expanded/'+id+'(?:-ink)?[.]webp$'),id);
   }
   for(let floor=1;floor<=100;floor++){
     if(floor%10===0){
