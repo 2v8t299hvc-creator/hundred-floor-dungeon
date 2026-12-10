@@ -1538,7 +1538,7 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
  }
  if(actual&&e.species==='crystalChimeBat'&&(activeImpact==='attack'||activeImpact==='smash'||activeImpact.startsWith('spell-')))recordChimeBeat(e,b);
  if(other)prismBonus(e,actual,b,other);
- if(b)pendingImpacts.push({target:b.enemies.indexOf(e),amount:actual,style:activeImpact});
+ if(b)pendingImpacts.push({target:b.enemies.indexOf(e),amount:actual,style:activeImpact,element});
  log(e.name+'に'+actual+'ダメージ。');
  if(drain&&actual&&jobBonus().leech)heal(actual*Math.min(.3,jobBonus().leech*.01));
  if(drain&&state.buffs.drain&&actual)log('吸血でHP'+heal(actual*.3)+'回復。');
@@ -1739,7 +1739,9 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4!==signatureTurn)return null;
   const buff=windSnatchBuff(state);
   const now=buff?'今なら「'+effectNames[buff]+'」が狙われる。':'今は対象の強化なし。';
-  return cue('windSnatch','強化を1つ奪う横風。ガードで防げる。'+now);
+  const earlier=heroInitiative(b)>=e.speed;
+  const rock=earlier?'先に土属性の武器攻撃を当てても、強化を守れる（ダメージは受ける）。':'今は敵が先手。土属性で守るには先に当てる必要がある。';
+  return cue('windSnatch','強化を1つ奪う横風。ガードで防げる。'+now+(buff?' '+rock:''));
  }
  if(p==='gearDrive'){
   const partner=drivePartner(e,b);
@@ -2183,7 +2185,10 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
   const buff=windSnatchBuff(state);
   hit(true,.88);
   if(buff&&!state.dead&&e.hp>0&&!state.buffs.devil){
+   const impact=directHeroImpact(e,b);
+   const grounded=impact?.element==='earth'&&['attack','smash'].includes(impact.style);
    if(guard)log('ガードで「'+effectNames[buff]+'」を守った。');
+   else if(grounded)log('土の一撃で横風を崩し、「'+effectNames[buff]+'」を守った。');
    else{delete state.buffs[buff];log('横風が「'+effectNames[buff]+'」を奪った！');}
   }
   return;
@@ -3393,7 +3398,10 @@ function startMonsterTrial(id){
    state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};
    state.quickSpells=['wind3','water1'];
  }
- if(id==='windGlider')state.quickSpells=['earth1','light1'];
+ if(id==='windGlider'){
+   state.quickSpells=['earth1','light1'];
+   state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
+ }
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
  const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:id==='starGlassSlug'?[enemy,expandedEnemies.voidLynx]:[enemy];

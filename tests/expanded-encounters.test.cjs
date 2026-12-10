@@ -232,3 +232,22 @@ test('the clockwork beetle uses its redrawn art in battle and guide without repl
  assert.ok(has('fieldGuideContent',art));
  assert.equal(resumed.g.expandedIntent(resumed.g.state.battle.enemies[0]).code,'gearDrive');
 });
+
+test('glider theft has two distinct counters: guard, or a landed earth weapon before it acts',()=>{
+ const play=(type,earth,speed,miss=false,other=false)=>{
+  const h=ready(81,2),{g,s,b,e,math,elements}=h;
+  s.buffs.iron={remaining:3};e.speed=speed==='fast'?g.stats().speed-1:g.stats().speed+1;
+  e.hp=e.maxHp=500;s.gear.weapon.element=earth?'earth':null;
+  if(miss){s.gear.weapon.accuracy=1;math.random=()=>.99;}
+  if(other){b.enemies.push({...e,species:'slime',profile:'strike',name:'別の敵',hp:500,effects:{},speed:0});}
+  g.drawBattle();
+  assert.match(labels(elements.get('combatants').children),speed==='fast'?/先に土属性の武器攻撃/:/今は敵が先手/);
+  const hp=s.hp;
+  assert.ok(g.resolveTurn(type==='guard'?{type:'guard'}:{type:'attack',target:other?1:0}));
+  return {iron:!!s.buffs.iron,received:hp-s.hp,hit:e.hp<500,log:b.log.join(' ')};
+ };
+ const guard=play('guard',false,'fast'),earth=play('attack',true,'fast'),neutral=play('attack',false,'fast');
+ assert(guard.iron&&!guard.hit);assert(earth.iron&&earth.hit);assert(earth.received>guard.received);assert.match(earth.log,/土の一撃で横風を崩し/);
+ assert.equal(neutral.received,earth.received);
+ for(const h of [neutral,play('attack',true,'slow'),play('attack',true,'fast',true),play('attack',true,'fast',false,true)])assert.equal(h.iron,false);
+});
