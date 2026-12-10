@@ -67,9 +67,9 @@ test('both single-style trials can win by using the reading turn to recover',()=
   assert.equal(b.status,'won',preset);assert.equal(s.defeatedBosses[50],name);assert.ok(s.hp>0);
  }
 });
-test('50F uses exactly two slots; generation, old save, and selected boss loss replay are stable',()=>{
+test('50F retains authored earlier slots; generation, old save, and selected boss loss replay are stable',()=>{
  const {g,math,elements,data}=game();g.startNew();
- for(const [roll,slot,id] of [[.02,3,'eclipseUnicorn'],[.99,4,species]]){
+ for(const [roll,slot,id] of [[.02,3,'eclipseUnicorn'],[.57,4,species]]){
   math.random=()=>roll;const s=g.state=g.makeFloor(50,g.state);assert.equal(s.cells[6].encounter,slot);
   g.save();const saved=game(Object.fromEntries(data));saved.math.random=()=>1-roll;
   saved.g.step(6);assert.equal(saved.g.state.battle.enemies[0].species,id);

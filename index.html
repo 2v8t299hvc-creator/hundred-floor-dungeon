@@ -427,6 +427,18 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-atlas-light{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-atlas-light::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 22% 25% at 29% 51%,#ffc48836,transparent 89%),
+ radial-gradient(ellipse 29% 27% at 27% 55%,transparent 55%,#ffd48062 66%,transparent 84%);
+ animation:atlas-lift 1.45s ease-in-out infinite alternate}
+.boss-panorama[data-atlas-phase="wave"] .boss-atlas-light::before{background:
+ radial-gradient(ellipse 38% 34% at 27% 61%,transparent 40%,#ffd8908c 56%,transparent 75%),
+ radial-gradient(ellipse 26% 27% at 30% 62%,#ffe9aa6e,transparent 80%)}
+.boss-panorama[data-atlas-phase] .enemy-nameplate{border-color:#f6bc77}
+#commands .atlas-shelter{color:#fff0d5;background:#754020;border-color:#efad61}
+@keyframes atlas-lift{from{opacity:.43;transform:translateY(2%)}to{opacity:.88;transform:translateY(-1%)}}
+@media(prefers-reduced-motion:reduce){.boss-atlas-light::before{animation:none}}
 .boss-orrery-lights{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-orrery-lights::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 17% 34% at 32% 49%,transparent 50%,#ffdfaa92 58%,transparent 72%);
@@ -875,7 +887,9 @@ const alternateArenaBosses={
      5:{species:'mooncapSage',name:'月茸導師オルム',profile:'mooncapBloom',move:'茸月の開花',
        plan:['胞子が舞うターンはガードで毒を防げる。','茸月の開花は毒を吸い取って強くなる。先にフルウォッシュで毒を消すか、ガードで強い一撃を受けよう。']}},
  50:{4:{species:'orreryOwl',name:'星盤梟セレス',profile:'orreryRead',move:'星読みの結界',
-   plan:['星盤が動くターンに主人公の武器か巻物でダメージを当てると、次のターンは同じ種類を軽減する。','違う種類の攻撃は強く通る。武器だけで戦うなら、星を読むターンはガードや回復に回してもいい。']}}
+   plan:['星盤が動くターンに主人公の武器か巻物でダメージを当てると、次のターンは同じ種類を軽減する。','違う種類の攻撃は強く通る。武器だけで戦うなら、星を読むターンはガードや回復に回してもいい。']},
+     5:{species:'eclipseAtlas',name:'夜環甲カロン',profile:'atlasLantern',move:'夜渡りの灯波',
+       plan:['灯籠を吊り上げた次のターンは大技が来る。「灯の陰に入る」で灯波を避け、MPを最大8取り戻せる。','陰に入ると攻撃やSP回復はできない。SPを戻すならガード、すぐ倒せそうなら攻撃しよう。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1339,6 +1353,7 @@ function validSaved(s){
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
  if(b.enemies.some(e=>e.chimeBeat!==undefined&&(e.species!=='crystalChimeBat'||!integer(e.chimeBeat,2,b.turn)||![2,3].includes(e.chimeBeat%5))))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
  return true;}catch{return false;}
@@ -1611,6 +1626,10 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='atlasLantern'){
+   if(turn%5===2)return cue('atlasLift','攻撃せず灯を吊り上げる。次のターンは「灯の陰に入る」が使える。','吊り灯籠を掲げる');
+   if(turn%5===3&&e.atlasLift===turn-1)return cue('atlasWave','「灯の陰に入る」で灯波を避け、MPが最大8回復。SPを戻すならガード。');
+ }
  if(p==='orreryRead'){
    if(turn%5===2)return cue('orreryScan','このターンに当てた武器か攻撃巻物を、次のターンだけ軽減。回復・ガードでもやり過ごせる。','星盤を回す');
    if(e.owlSeal?.turn===turn-1&&turn%5===3){
@@ -1770,9 +1789,9 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave'].includes(code)?0:e.speed;
 }
-function expandedAction(e,guard,chosenEcho){
+function expandedAction(e,guard,chosenEcho,atlasShelter){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  if(code==='damSpent')return;
  if(code==='chimeLead'||code==='chimeStrike'||code==='chimeMuted'){
@@ -1804,6 +1823,15 @@ function expandedAction(e,guard,chosenEcho){
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
    }
+   return;
+ }
+ if(code==='atlasLift'){e.atlasLift=b.turn;return;}
+ if(code==='atlasWave'){
+   if(atlasShelter){
+     const mp=Math.min(8,stats().mp-state.mp);
+     state.mp+=mp;
+     log(mp?'灯の陰で灯波をやり過ごし、MPを'+mp+'回復した。':'灯の陰で灯波をやり過ごした。MPは満タン。');
+   }else hit(true,1.48);
    return;
  }
  if(code==='orreryScan'){
@@ -1897,8 +1925,8 @@ function expandedAction(e,guard,chosenEcho){
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
-function enemyAction(e,guard,chosenEcho=null){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
- if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho);return;}
+function enemyAction(e,guard,chosenEcho=null,atlasShelter=false){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
+ if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho,atlasShelter);return;}
  if(isGoblinFamily(b)&&e.species==='goblinMage'&&b.turn%2===0){
    const patients=aliveEnemies().filter(ally=>ally!==e&&ally.hp<ally.maxHp);
    const patient=patients.sort((x,y)=>(y.maxHp-y.hp)-(x.maxHp-x.hp))[0];
@@ -1938,17 +1966,23 @@ function allyAction(urged=false){
  }
 }
 function bossFleeLocked(b){return !!b&&(b.kind==='floorBoss'||b.enemies.some(e=>e.boss));}
-function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
+function atlasShelterReady(b){
+ return b?.status==='active'&&b.kind==='floorBoss'&&b.enemies.some(e=>e.species==='eclipseAtlas'&&e.hp>0&&!e.escaped&&
+   expandedIntent(e,b)?.code==='atlasWave'&&!enemyInactiveReason(e,b));
+}
+function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally','atlasShelter'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
  if(action.type==='flee'&&bossFleeLocked(b))return false;
+ if(action.type==='atlasShelter'&&!atlasShelterReady(b))return false;
  if(action.type==='rally'&&rallyBlock(b))return false;
  const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false;
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;state.sp-=action.type==='smash'?4:weaponInfo().spCost;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
  else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);state.mp-=spellCost(action.id);if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
+ else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
- const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
+ const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter');}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard'){jobAfterGuard(b);emberGuard(b);}if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
@@ -3421,6 +3455,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='eclipseAtlas'&&['atlasLift','atlasWave'].includes(intent?.code)&&!stopped){
+     card.dataset.atlasPhase=intent.code==='atlasLift'?'lift':'wave';
+     text(artHost,'','span','boss-atlas-light').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='orreryOwl'&&['orreryScan','orreryBarrier'].includes(intent?.code)&&!stopped){
      card.dataset.orreryPhase=intent.code==='orreryScan'?'scan':e.owlSeal.kind;
      text(artHost,'','span','boss-orrery-lights').setAttribute('aria-hidden','true');
@@ -3505,6 +3543,7 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
  }const toggle=button(commands,'スキル',openBattleSkills);
  toggle.dataset.battleSkills='true';
  toggle.setAttribute('aria-expanded',String(skillSheet));toggle.setAttribute('aria-controls','skillMenu');
+ if(!skillSheet&&atlasShelterReady(b))button(commands,'灯の陰に入る',()=>resolveTurn({type:'atlasShelter'}),false,true).classList.add('atlas-shelter');
  if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));
  if(skillSheet)drawBattleSkillSheet(detail);
  }else if(b.status!=='active'){
