@@ -1828,7 +1828,8 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===0)return cue('moonBurst','角に光が集まった。ガードか魔防で耐える。');
  }
  if(p==='mirror'&&turn%3===2)return cue('mirror','攻撃を一度だけ反射する。ガードや回復でやり過ごす。');
- if(p==='seal'&&turn%4===3)return cue('seal','弱体とMP減少を伴う術。ガードで両方を防げる。');
+ if(p==='seal'&&turn%4===2)return cue('sealGather','次のターンに封印。盾を張って備えるか、次の一手でガード。','天秤に魔力が集まる');
+ if(p==='seal'&&turn%4===3)return cue('seal','ガードか、盾で術を受け切れば弱体とMP減少を防げる。');
  if(p==='forge'&&turn%4===3)return cue('forge','水か最大HPの12%ぶんの一撃で、そのターンの炎を弱める。無理ならガード。');
  if(p==='storm'){
   if(turn%5===2)return cue('tailwind','次は高威力の風。今のうちに盾か回復で備える。','強い追い風');
@@ -2138,7 +2139,12 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  if(code==='hammer'||code==='charge'||code==='heavy'){hit(false,({hammer:1.56,charge:1.51,heavy:1.36})[code]);return;}
  if(code==='leech'){const before=state.hp;hit(false,.93);const received=Math.max(0,before-state.hp);if(received>0)mend(.12,Math.floor(received*.6));return;}
  if(code==='seal'||code==='weak'||code==='sap'||code==='snare'||code==='poison'){
+   const hpBeforeSeal=state.hp,shieldBeforeSeal=state.shield;
    hit(code!=='snare',code==='seal'?1.18:.84);
+   if(code==='seal'&&!guard&&state.hp===hpBeforeSeal&&state.shield<shieldBeforeSeal){
+     log('盾が封印を受け切った！ 弱体とMP減少を防いだ。');
+     return;
+   }
    if(!state.dead&&!guard&&!state.buffs.devil){
      if(code==='seal'||code==='weak'){effect(state.debuffs,'weak',2);log('攻撃が弱体化した。');}
      if(code==='seal'||code==='sap')drain('mp',code==='seal'?8:4);
