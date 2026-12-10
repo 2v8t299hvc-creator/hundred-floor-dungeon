@@ -58,3 +58,26 @@ test('an owned but unlearned hint scroll explains the lock, and stale controls d
  g.state.levels.wind=2;g.step(0);control=button(h,'風の導き');assert.equal(control.disabled,false);
  g.startNew(true,2);const stock=g.state.scrolls.wind2;control.listeners.click();assert.equal(g.state.scrolls.wind2,stock);
 });
+
+test('recovery waypoints offer exact usable gains, highlight without spending, and remove spent tiles',()=>{
+ const h=map(),{g}=h,s=g.state,{hp,mp,sp}=g.stats();
+ s.hp=hp-3;s.mp=mp-2;s.sp=sp-4;
+ s.cells[6]={type:'hp',open:true,used:false};
+ s.cells[7]={type:'sp',open:true,used:false};
+ s.cells[8]={type:'hp',open:false,known:true,used:false};
+ s.cells[9]={type:'sp',open:false,used:false};
+ s.cells[10]={type:'sp',open:true,used:true};
+ g.step(0);
+ assert.match(text(h),/回復地点（3）/);
+ assert.equal(button(h,'MP＋2・SP＋4 ／ 2行3列').disabled,false);
+ assert.match(text(h),/HP＋3 ／ 2行4列・未開放/);
+ assert.doesNotMatch(text(h),/2行5列|3行1列/);
+ button(h,'HP＋3 ／ 2行2列').listeners.click();
+ assert.ok(tile(h,6).classList.contains('map-located'));
+ assert.equal(s.hp,hp-3);assert.equal(s.pos,0);assert.equal(s.cells[6].used,false);
+ g.step(6);assert.equal(s.hp,hp);assert.equal(s.cells[6].used,true);
+ assert.match(s.msg,/HP＋3回復/);
+ assert.match(text(h),/HP回復（今は満タン） ／ 2行4列/);
+ g.step(7);assert.equal(s.mp,mp);assert.equal(s.sp,sp);
+ assert.match(s.msg,/MP＋2・SP＋4回復/);assert.match(text(h),/回復地点（1）/);
+});

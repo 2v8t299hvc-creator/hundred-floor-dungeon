@@ -170,7 +170,7 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .map-wayfinding:empty{display:none}
 .map-wayfinding .map-notes{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0}
 .map-wayfinding .map-notes>p{font-size:12px;font-weight:700;margin:2px 0;flex:1 1 145px}
-.map-wayfinding .map-checkpoint{font-size:12px;min-height:38px;padding:4px 8px;margin:0}
+.map-wayfinding .map-checkpoint{font-size:12px;min-height:44px;max-width:100%;white-space:normal;padding:4px 8px;margin:0}
 .map-wayfinding details{margin-top:4px;font-size:12px}
 .map-wayfinding summary{cursor:pointer;padding:5px 0;color:#ffdfa0}
 .map-waypoints{display:flex;flex-wrap:wrap;gap:4px;margin:0}
@@ -1472,7 +1472,8 @@ function aliveEnemies(){return state.battle.enemies.filter(e=>e.hp>0&&!e.escaped
 function chartedAlly(e){return state.allies.find(a=>a.id===e.octoChart?.ally&&a.hp>0);}
 function octopusAllyDamage(a){return Math.ceil(.36*a.maxHp);}
 function activeAlly(){return state.allies.find(a=>a.id===state.activeAlly&&a.hp>0);}
-function heal(amount){const old=state.hp;state.hp=Math.min(stats().hp,state.hp+Math.round(amount*(1+(jobBonus().heal||0)*.04)));return state.hp-old;}
+function healingAmount(amount,a=stats()){return Math.min(a.hp-state.hp,Math.round(amount*(1+(jobBonus().heal||0)*.04)));}
+function heal(amount){const restored=healingAmount(amount);state.hp+=restored;return restored;}
 function isGoblinFamily(b){
  return b?.kind==='floorBoss'&&b.enemies[0].species==='goblin';
 }
@@ -2891,7 +2892,13 @@ function chooseCrossroad(i){
  say(crossroadData[state.floor][0]+'：'+result);
  closeCrossroad();save();draw();return true;
 }
-function visit(c){const a=stats();if(c.facility){say(facilities[c.facility]+'がある。');return;}if(c.used)return say('探索済みのマスへ移動した。');switch(c.type){case 'empty':say('静かな空間だ。');break;case 'hp':say('HP'+heal(Math.ceil(a.hp*.1))+'回復。');break;case 'sp':state.sp=Math.min(a.sp,state.sp+5);state.mp=Math.min(a.mp,state.mp+10);say('MP10・SP5回復。');break;case 'battle':case 'strong':case 'rare':startBattle(c.type,c);break;case 'bossArena':startBattle('floorBoss',c);return;case 'crossroad':say('寄り道のしるしにたどり着いた。');return;case 'chest':treasure();break;case 'mystery':{if(c.goblinChest!==undefined)return;const r=rand(7);if(r===6){c.goblinChest=Math.min(2,rand(4));say('宝箱を抱えたゴブリンが現れた。');return;}if(r===0)recruit();else if(r===1)treasure();else if(r===2)startBattle('battle',c);else if(r===3){state.herbs++;say('薬草を入手。');}else if(r===4){state.hp=Math.max(1,state.hp-10);say('罠でHPが減少。');}else{state.mp=Math.max(0,state.mp-5);say('罠でMPが減少。');}break;}}
+function tileRecovery(type,a=stats()){
+ if(type==='hp')return [['hp','HP',healingAmount(Math.ceil(a.hp*.1),a)]];
+ if(type==='sp')return [['mp','MP',Math.min(10,a.mp-state.mp)],['sp','SP',Math.min(5,a.sp-state.sp)]];
+ return [];
+}
+function recoveryLabel(recovery){return recovery.map(([,label,gain])=>label+'＋'+gain).join('・');}
+function visit(c){if(c.facility){say(facilities[c.facility]+'がある。');return;}if(c.used)return say('探索済みのマスへ移動した。');switch(c.type){case 'empty':say('静かな空間だ。');break;case 'hp':case 'sp':{const recovery=tileRecovery(c.type);for(const [key,,gain] of recovery)state[key]+=gain;say(recoveryLabel(recovery)+'回復。');break;}case 'battle':case 'strong':case 'rare':startBattle(c.type,c);break;case 'bossArena':startBattle('floorBoss',c);return;case 'crossroad':say('寄り道のしるしにたどり着いた。');return;case 'chest':treasure();break;case 'mystery':{if(c.goblinChest!==undefined)return;const r=rand(7);if(r===6){c.goblinChest=Math.min(2,rand(4));say('宝箱を抱えたゴブリンが現れた。');return;}if(r===0)recruit();else if(r===1)treasure();else if(r===2)startBattle('battle',c);else if(r===3){state.herbs++;say('薬草を入手。');}else if(r===4){state.hp=Math.max(1,state.hp-10);say('罠でHPが減少。');}else{state.mp=Math.max(0,state.mp-5);say('罠でMPが減少。');}break;}}
  if(!['stairs','return','merchant'].includes(c.type))c.used=true;}
 // Cleared event tiles become passages; pos is only the selected facility/stair, never a player location.
 function adjacent(i){return state.cells.some((c,j)=>c.open&&(c.used||c.type==='empty'||c.type==='crossroad'||(c.type==='merchant'&&c.stock))&&adjacentIndex(i,j));}
@@ -3474,7 +3481,7 @@ function drawArenaDepot(actions){
  b.setAttribute('aria-label',label+(block?'：'+block:''));
  text(panel,'手持ち'+state.potions+'個'+(block?' ／ '+block:' ／ この階で1回まで'),'p');
 }
-let mapWaypointsOpen=false;
+let mapWaypointsOpen=false,mapRecoveryOpen=false;
 function knownTile(c){return !!(c&&(c.open||c.known));}
 function mapCoordinate(i){return (Math.floor(i/5)+1)+'行'+(i%5+1)+'列';}
 function locateKnownTile(i){
@@ -3489,8 +3496,26 @@ function locateKnownTile(i){
  if(!found.disabled)found.focus?.({preventScroll:true});
  return true;
 }
+function drawRecoveryWaypoints(root,floorView){
+ const points=state.cells.map((c,i)=>({c,i})).filter(({c})=>knownTile(c)&&!c.used&&!c.facility&&['hp','sp'].includes(c.type));
+ if(!points.length)return;
+ const a=stats(), section=text(root,'','details');section.className='recovery-waypoints';section.open=mapRecoveryOpen;
+ section.addEventListener('toggle',()=>{mapRecoveryOpen=section.open;});
+ text(section,'見つけた回復地点（'+points.length+'）','summary');
+ text(section,'表示は今の回復量。位置を示すだけで、回復は消費しません。','p');
+ const controls=text(section,'','div','map-waypoints');
+ for(const {c,i} of points){
+   const gains=tileRecovery(c.type,a),benefit=gains.some(([, ,gain])=>gain>0)?recoveryLabel(gains):definitions[c.type].name+'（今は満タン）';
+   const name=benefit+' ／ '+mapCoordinate(i)+(c.open?'':'・未開放');
+   const b=button(controls,name,()=>state===floorView&&state.cells[i]===c&&!c.used&&locateKnownTile(i),false,true);
+   b.classList.add('map-checkpoint');
+ }
+}
 function drawMapWayfinding(){
- const root=$('mapWayfinding');root.replaceChildren();
+ const root=$('mapWayfinding');
+ const previous=Array.from(root.children).find(n=>n.className==='recovery-waypoints');
+ if(previous)mapRecoveryOpen=previous.open;
+ root.replaceChildren();
  if(state.battle||state.dead||state.complete||state.transition||state.loot||targetSpell)return;
  const row=text(root,'','div','map-notes');
  const floorView=state,stairs=state.cells.findIndex(c=>c.type==='stairs');
@@ -3523,6 +3548,7 @@ function drawMapWayfinding(){
      b.classList.add('map-checkpoint');
    }
  }
+ drawRecoveryWaypoints(root,floorView);
 }
 function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$('message').textContent=state.msg;$('progress').textContent='開放 '+state.cells.filter(c=>c.open).length+'/30';const arena=state.cells[bossArenaAnchor]?.type==='bossArena';
  root.classList.toggle('boss-board',arena);
