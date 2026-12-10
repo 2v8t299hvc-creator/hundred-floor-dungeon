@@ -45,3 +45,14 @@ test('the paired beaver waits its own slot and cannot give a shield if unable to
  assert.ok(g.cast('wind3',1));
  assert.equal(s.shield,0);assert.doesNotMatch(b.log.join(' '),/放水を風でそらした/);
 });
+test('the beaver uses the refreshed picture in battle and the field guide without changing his encounter',()=>{
+ const {g,e,elements}=fight();
+ const art='assets/visual/expanded/damBeaver-ink.webp';
+ assert.equal(g.expandedEnemies.damBeaver.art,art);
+ g.drawBattle();
+ assert.equal(e.male,true);
+ assert.ok(elements.get('combatants').children.flatMap(n=>n.children).some(n=>n.src===art));
+ g.drawFieldGuide();
+ const descend=n=>[n,...n.children.flatMap(descend)];
+ assert.ok(descend(elements.get('fieldGuideContent')).some(n=>n.src===art));
+});
