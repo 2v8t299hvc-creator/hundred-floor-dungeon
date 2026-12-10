@@ -56,3 +56,23 @@ test('the beaver uses the refreshed picture in battle and the field guide withou
  const descend=n=>[n,...n.children.flatMap(descend)];
  assert.ok(descend(elements.get('fieldGuideContent')).some(n=>n.src===art));
 });
+
+test('the refreshed adult Coral Otter remains a normal pair enemy, with an unchanged guard counter',()=>{
+ function compare(action){
+  const h=game(),{g,math,elements}=h;g.startNew(true,51);g.state.allies=[];g.state.activeAlly=null;
+  const {coralOtter,shellCrab}=g.expandedEnemies;
+  g.startBattle('battle',undefined,[coralOtter,shellCrab]);
+  const b=g.state.battle,e=b.enemies[0];b.turn=2;e.attack=16;e.speed=999;b.enemies[1].attack=6;
+  g.state.sp=15;math.random=()=>.2;
+  assert.equal(e.species,'coralOtter');assert.equal(e.male,true);assert.equal(g.expandedIntent(e).code,'snare');
+  const a='assets/visual/expanded/coralOtter-ink.webp';assert.equal(coralOtter.art,a);
+  g.drawBattle();
+  const descend=n=>[n,...n.children.flatMap(descend)];
+  assert.ok(descend(elements.get('combatants')).some(n=>n.src===a));
+  g.drawFieldGuide();assert.ok(descend(elements.get('fieldGuideContent')).some(n=>n.src===a));
+  assert.equal(g.resolveTurn(action),true);
+  return b.log.join(' ');
+ }
+ assert.match(compare({type:'attack',target:1}),/珊瑚縄.*SP.*5/);
+ assert.doesNotMatch(compare({type:'guard'}),/SP.*5.*減/);
+});
