@@ -88,3 +88,38 @@ test('Scroll rehearsal pairs guard and flame shortcuts without changing the norm
  g.startNew(true,1,'scroll');assert.equal(g.state.practice,true);assert.deepEqual(Array.from(g.state.quickSpells),['water1','fire1']);
  assert.equal(data.get(key),normal);
 });
+
+test('Rune Knight from either legal route refunds only after an infused weapon hit and survives reloading',()=>{
+ for(const route of [['swordsman','samurai','swordSaint','runeKnight'],['swordsman','spellblade','holyBlade','runeKnight']]){
+  const h=ready('sword',...route),{g,elements,data}=h;
+  g.state.mp=Math.min(g.stats().mp,40);g.state.gear.weapon={...g.makeGear("sword"),accuracy:100};const initial=g.state.mp;
+  assert.ok(cast(g,'fire1',0));const paid=initial-g.state.mp;
+  assert.equal(g.jobAffinity(),'fire');assert.ok(paid>=3);
+  assert.match(elements.get('jobBattleHint').textContent,/ダメージを与えるとMP＋2/);
+  assert.ok(g.validSaved(g.state));g.save();
+  const reload=game(Object.fromEntries(data));reload.elements.get("practice").listeners.click();const a=reload.g;
+  assert.equal(a.state.battle.jobTactics.castPaid,paid);
+  const mp=a.state.mp,hp=a.state.battle.enemies[0].hp;
+  assert.ok(cmd(a,'attack'));assert.ok(a.state.battle.enemies[0].hp<hp);
+  assert.equal(a.state.mp,mp+2);assert.equal(a.jobAffinity(),null);
+  assert.ok(cmd(a,'attack'));assert.equal(a.state.mp,mp+2);
+  assert.match(a.state.battle.log.join(' '),/魔力還流：MP2回復/);
+ }
+});
+test('Rune Knight cannot profit from MP discounts, misses, plain attacks, or old saves without an observed payment',()=>{
+ const make=()=>ready('sword','swordsman','samurai','swordSaint','runeKnight');
+ let h=make(),{g}=h;g.state.jobs.sword[3].rank=3;
+ g.state.jobs.mage=path('apprentice','magician','elementalist','spiritGuide','spiritKing');
+ g.state.jobs.mage[0].rank=3;g.state.jobs.mage[4].rank=3;
+ g.state.gear.weapon={...g.makeGear("sword"),accuracy:100};g.state.mp=40;assert.ok(cast(g,'water1'));
+ const before=g.state.mp;assert.ok(cast(g,'fire1',0));
+ const paid=before-g.state.mp,after=g.state.mp;assert.ok(paid<4);
+ assert.ok(cmd(g,'attack'));assert.equal(g.state.mp,after+Math.max(0,paid-1));
+ for(const missed of [true,false]){
+  h=make();g=h.g;g.state.mp=40;g.state.gear.weapon={...g.makeGear("sword"),accuracy:missed?60:100};h.math.random=()=>.999;
+  assert.ok(cast(g,'fire1',0));
+  if(!missed)delete g.state.battle.jobTactics.castPaid;
+  const after=g.state.mp;assert.ok(g.validSaved(g.state));assert.ok(cmd(g,'attack'));assert.equal(g.state.mp,after);
+  assert.equal(g.jobAffinity(),null);assert.doesNotMatch(g.state.battle.log.join(' '),/魔力還流/);
+ }
+});

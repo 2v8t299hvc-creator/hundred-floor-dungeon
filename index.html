@@ -1193,6 +1193,7 @@ const jobTechniques={
  seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
+ runeKnight:['魔力還流','攻撃巻物から武器へつなぎ、使った魔力の一部を取り戻す。',r=>'魔剣士を経由しなくても帯魔が使える。帯魔の一撃でダメージを与えるとMP最大'+(r+1)+'回復（元の巻物の実消費−1まで）。'],
  magician:['元素連鎖','異なる元素をつなぎ、MPを節約する。',r=>'炎・水・風の対応巻物を別属性でつなぐと、次の巻物のMPが'+(15+r*5)+'%軽くなる（最低1MP）。★1でウォーターシールドを2枚入手。'],
  prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
@@ -1221,15 +1222,23 @@ function jobWeave(id,b=state?.battle){
  const prev=turn<b.turn?{castTurn:turn,element:t.weaveElement??t.element}:null,element=spells[id].element;
  return (rank||higher)&&prev&&b.turn-prev.castTurn<=(higher?2:1)&&jobWeaveElements.has(prev.element)&&jobWeaveElements.has(element)&&prev.element!==element?Math.min(.45,(15+rank*5+higher*5)/100):0;
 }
-function jobAffinity(b=state?.battle){const rank=jobRank('spellblade'),prev=jobLastCast(b);return rank&&prev&&b.turn-prev.castTurn<=(rank>=3?2:1)&&prev.castTurn!==prev.usedCastTurn?prev.element:null;}
+function jobAffinity(b=state?.battle){const rank=Math.max(jobRank('spellblade'),jobRank('runeKnight')?1:0),prev=jobLastCast(b);return rank&&prev&&b.turn-prev.castTurn<=(rank>=3?2:1)&&prev.castTurn!==prev.usedCastTurn?prev.element:null;}
 function jobSamuraiReady(b=state?.battle){return b?.jobTactics?.guardTurn===b?.turn-1?jobRank('samurai'):0;}
 function jobShield(amount,name){
  if(state.shield>=amount)return;
  const add=amount-state.shield;state.shield=amount;log(name+'：盾＋'+add+'。');
 }
-function jobAfterSpell(id,b){
+function jobRuneRefund(b){
+ const rank=jobRank('runeKnight');
+ return rank?Math.max(0,Math.min(rank+1,(b?.jobTactics?.castPaid||0)-1,stats().mp-state.mp)):0;
+}
+function jobAfterSpell(id,b,paidMP){
  if(state.dead)return;
- if(jobOffensiveSpells.has(id)&&jobRank('spellblade'))Object.assign(b.jobTactics??={},{castTurn:b.turn,element:spells[id].element});
+ if(jobOffensiveSpells.has(id)&&(jobRank('spellblade')||jobRank('runeKnight'))){
+   const tactics=b.jobTactics??={};
+   Object.assign(tactics,{castTurn:b.turn,element:spells[id].element});
+   if(jobRank('runeKnight'))tactics.castPaid=paidMP;
+ }
  if(jobWeaveSpells.has(id)&&(jobRank('magician')||jobRank('spiritKing')))Object.assign(b.jobTactics??={},{weaveTurn:b.turn,weaveElement:spells[id].element});
  const rank=jobRank('prayer');
  if(rank&&['light1','light4','water4'].includes(id))jobShield(4+rank*4,'癒やしの護り');
@@ -1280,7 +1289,11 @@ function drawJobBattleHint(b){
   }
   if(state.gear.feet?.id==='anchorBoots')hints.push('踏ん張りの長靴：'+(b.anchorBootsUsed?'使用済み':'敵のSP減少を防ぐ（残り1回）'));
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
-  const affinity=jobAffinity(b);if(affinity)hints.push('帯魔：次の武器攻撃に'+jobElementLabel(affinity)+'属性');
+  const affinity=jobAffinity(b);
+  if(affinity){
+    const mp=jobRuneRefund(b);
+    hints.push('帯魔：次の武器攻撃に'+jobElementLabel(affinity)+'属性'+(mp?' ／ ダメージを与えるとMP＋'+mp:''));
+  }
   const weave=[...jobWeaveSpells].filter(id=>weaveSavings(id)>0&&(spells[id].target==='enemy'?b.enemies.some((_,i)=>!canCast(id,i)):!canCast(id)));
   if(weave.length)hints.push('元素連鎖：'+weave.map(id=>spells[id].name+'（MP−'+weaveSavings(id)+'）').join('・'));
  }
@@ -1394,6 +1407,7 @@ function validJobTactics(t,turn){
  if(!t||typeof t!=='object'||Array.isArray(t))return false;
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
  if(t.castTurn!==undefined&&(!integer(t.castTurn,1,turn)||!elements.some(([e])=>e===t.element)))return false;
+ if(t.castPaid!==undefined&&(!integer(t.castPaid,1,Math.max(...Object.values(spells).map(s=>s.cost)))||!integer(t.castTurn,1,turn)))return false;
  if(t.weaveTurn!==undefined&&(!integer(t.weaveTurn,1,turn)||!jobWeaveElements.has(t.weaveElement)))return false;
  if(t.rallies!==undefined&&!integer(t.rallies,1,Math.min(2,turn)))return false;
  if(t.usedCastTurn!==undefined&&(!integer(t.castTurn,1,turn)||!integer(t.usedCastTurn,1,t.castTurn)))return false;
@@ -2201,8 +2215,15 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  if(action.type==='rally'&&rallyBlock(b))return false;
  const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false,rested=false,spent=0;
- function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}hurtEnemy(en,dealt,true,weaponElement);if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
- else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);spent=spellCost(action.id);state.mp-=spent;if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b);}
+ function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
+ const beforeHit=en.hp;
+ hurtEnemy(en,dealt,true,weaponElement);
+ if(affinity&&en.hp<beforeHit&&!state.dead){
+   const mp=jobRuneRefund(b);
+   if(mp){state.mp+=mp;log('魔力還流：MP'+mp+'回復。');}
+ }
+ if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
+ else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);spent=spellCost(action.id);state.mp-=spent;if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b,spent);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
