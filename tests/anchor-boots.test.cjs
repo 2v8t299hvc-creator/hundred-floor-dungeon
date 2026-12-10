@@ -77,3 +77,25 @@ test('crafting in a copied trial keeps the normal inventory and payment untouche
  assert.equal(data.get(KEY),normal);assert.equal(g.state.refinedSteel,3);
  assert.equal(JSON.parse(data.get(PKEY)).equipmentBag.at(-1).id,id);
 });
+
+test('last-SP charm offers a crafted alternative, consumes once, and leaves old/practice saves intact',()=>{
+ const early=start(40);assert.equal(forge(early).get('refinePick','sparkCharm').disabled,true);
+ const {g,s,data,elements,math}=start(50,5),h={g,s,data,elements,math};
+ const f=forge(h);f.run('sparkCharm');assert.equal(s.refinedSteel,3);
+ const index=s.equipmentBag.findIndex(x=>x.id==='lastSparkCharm');
+ const base=g.stats().defense;g.equipGear(index);assert.equal(g.stats().defense,base+4);
+ const t=forge(h);t.run('temperSparkCharm');assert.equal(s.gear.neck.power,5);assert.equal(s.refinedSteel,2);
+ s.gear.weapon.spCost=4;s.gear.weapon.accuracy=100;
+ g.startBattle('battle');const b=s.battle,foe=b.enemies[0];b.enemies.splice(1);Object.assign(foe,{hp:999,maxHp:999,speed:1,attack:1,defense:1});
+ math.random=()=>.5;
+ s.sp=5;const a={type:'attack',target:0};
+ assert.ok(g.resolveTurn(a));assert.equal(s.sp,1);assert.equal(b.lastSparkUsed,undefined);
+ s.sp=4;s.gear.weapon.accuracy=1;assert.ok(g.resolveTurn(a));assert.equal(s.sp,0);assert.equal(b.lastSparkUsed,undefined);
+ s.sp=4;s.gear.weapon.accuracy=100;assert.ok(g.resolveTurn(a));assert.equal(s.sp,3,b.log.join(" "));assert.equal(b.lastSparkUsed,true);
+ assert.match(b.log.join(' '),/底力の護符：SP3回復/);
+ const reload=game(Object.fromEntries(data)),saved=reload.g.state;assert.ok(reload.g.validSaved(saved));
+ assert.equal(saved.battle.lastSparkUsed,true);
+ saved.sp=4;assert.ok(reload.g.resolveTurn(a));assert.equal(saved.sp,0);
+ const invalid=JSON.parse(JSON.stringify(saved));invalid.gear.neck=null;assert.equal(reload.g.validSaved(invalid),false);
+ assert.ok(!data.has(PKEY));
+});
