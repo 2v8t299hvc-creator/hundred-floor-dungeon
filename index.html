@@ -3046,7 +3046,8 @@ function refinedForgeCommit(id,qty=1){
  }
  forgePending=null;
  save();draw();
- if(r.gear)$('crafting').querySelector('[data-forge-receipt]')?.focus({preventScroll:true});
+ if(r.gear)focusForgeControl('[data-forge-receipt="'+id+'"]');
+ else focusForgeControl('[data-refine-pick="'+id+'"]');
  return true;
 }
 function drawSteelBatch(row,revision){
@@ -3078,7 +3079,7 @@ function drawSteelBatch(row,revision){
    }
    if(refinedForgeBlock('refine',forgeRefineQty))return;
    forgePending={id:'refine',qty:forgeRefineQty,stock:steelStock()};
-   draw();$('crafting').querySelector('[data-refine-confirm="refine"]')?.focus({preventScroll:true});
+   draw();focusForgeControl('[data-refine-confirm="refine"]');
  },!max, !plan);
  if(plan){
    pick.dataset.refineConfirm='refine';
@@ -3087,7 +3088,7 @@ function drawSteelBatch(row,revision){
      if(!live()||forgePending!==plan)return;
      forgePending=null;draw();
      if(plan.forRecipe)focusForgeControl('[data-refine-shortcut="'+plan.forRecipe+'"]');
-     else $('crafting').querySelector('[data-refine-pick="refine"]')?.focus({preventScroll:true});
+     else focusForgeControl('[data-refine-pick="refine"]');
    },false,true);
  }else{
    pick.dataset.refinePick='refine';
@@ -3151,11 +3152,11 @@ function drawRefinedForge(root){
   if(forgePending?.id===id&&(!r.temper||forgePending.item===item)&&!block){
    if(r.gear)drawForgeComparison(row,refinedForgeItem(r));
    const confirm=button(row,'実行する',()=>{if(revision===forgeRevision&&forgePending?.id===id&&(!r.temper||forgePending.item===refinedWorn(r)))refinedForgeCommit(id);});confirm.dataset.refineConfirm=id;
-   button(row,'やめる',()=>{if(revision!==forgeRevision)return;forgePending=null;draw();},false,true);
+   button(row,'やめる',()=>{if(revision!==forgeRevision)return;forgePending=null;draw();focusForgeControl('[data-refine-pick="'+id+'"]');},false,true);
   }else{
    const pick=button(row,'確認',()=>{
     if(revision!==forgeRevision||refinedForgeBlock(id))return;
-    forgePending={id,item:refinedWorn(r)};draw();$('crafting').querySelector('[data-refine-confirm="'+id+'"]')?.focus({preventScroll:true});
+    forgePending={id,item:refinedWorn(r)};draw();focusForgeControl('[data-refine-confirm="'+id+'"]');
    },!!block,true);
    pick.dataset.refinePick=id;
    pick.setAttribute('aria-label',r.label+'の確認'+(block?'：'+block:''));

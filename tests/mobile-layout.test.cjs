@@ -51,3 +51,11 @@ test('taller battle layout keeps longer enemy intents in flow rather than over t
   assert.match(html, /body\.in-game\.in-battle #game \{height:auto;min-height:/);
   assert.match(html, /body\.in-game\.in-battle \.enemy-stage \{flex:none;min-height:0/);
 });
+
+test('redrawing the forge brings the next action, cancel return, or crafted receipt into view',()=>{
+  assert.match(html,/function focusForgeControl\(selector\)\{[\s\S]*?scrollIntoView\?\.\(\{block:'center'\}\)/);
+  assert.match(html,/if\(r\.gear\)focusForgeControl\('\[data-forge-receipt="/);
+  assert.match(html,/forgePending=\{id:'refine',qty:forgeRefineQty,stock:steelStock\(\)\};\s+draw\(\);focusForgeControl/);
+  assert.match(html,/forgePending=\{id,item:refinedWorn\(r\)\};draw\(\);focusForgeControl\('\[data-refine-confirm=/);
+  assert.match(html,/forgePending=null;draw\(\);focusForgeControl\('\[data-refine-pick=/);
+});
