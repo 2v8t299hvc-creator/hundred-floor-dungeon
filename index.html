@@ -3606,10 +3606,9 @@ function updateDebugBoss(){
  if(row.dataset.floor===String(floor))return;
  row.dataset.floor=String(floor);
  select.replaceChildren();
- const available=Object.hasOwn(alternateArenaBosses,floor);
- row.hidden=!available;
- if(!available)return;
  const options=arenaChoices(floor);
+ row.hidden=options.length<2;
+ if(row.hidden)return;
  for(const i of options){const option=text(select,bossLabel(floor,i),'option');option.value=String(i);}
  select.value=String(options[0]);
 }
