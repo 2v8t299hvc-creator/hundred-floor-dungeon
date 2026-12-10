@@ -1522,6 +1522,12 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
    e.forgeRivets=forgeRivets(e)-1;
    log('鋲が一撃を軽減して外れた。残り'+e.forgeRivets+'本。');
  }
+ if(actual&&e.hp>0&&drain&&e.species==='forgeRhino'&&element==='water'&&
+   (['attack','smash'].includes(activeImpact)||activeImpact.startsWith('spell-'))&&expandedIntent(e,b)?.code==='rhinoReforge'&&
+   !enemyInactiveReason(e,b)&&e.interruptTurn!==b.turn){
+   e.interruptTurn=b.turn;
+   log('水が鋲を冷やした！ バルクの打ち直しを防いだ。');
+ }
  if(actual&&e.species==='crystalChimeBat'&&(activeImpact==='attack'||activeImpact==='smash'||activeImpact.startsWith('spell-')))recordChimeBeat(e,b);
  if(other)prismBonus(e,actual,b,other);
  if(b)pendingImpacts.push({target:b.enemies.indexOf(e),amount:actual,style:activeImpact});
@@ -1757,7 +1763,7 @@ function expandedIntent(e,b=state?.battle){
    }
  }
  if(p==='pandaKilnGlass'&&turn%5===3)return cue('pandaGlassBurst','先に武器か攻撃巻物を当てると破裂が弱まり、消費SPを最大3、MPを最大6取り戻す。ガードでも軽減。');
- if(p==='rhinoRivets'&&turn%5===4)return cue('rhinoReforge','攻撃せず、主人公の行動の後に鋲を1本補う。最大2本。');
+ if(p==='rhinoRivets'&&turn%5===4)return cue('rhinoReforge','攻撃せず、後から鋲を1本補う（最大2本）。先に水属性の武器か攻撃巻物を当てると止められる。');
  if(p==='belfrySweep'&&turn%5===3)return cue('belfrySweep',state.sp<stats().sp
    ?'スキル → 休憩で、低くかがんで回避しながらSP回復。ガードなら半減。'
    :'SP満タンで休憩できない。ガードで半減するか、先に凍結などで止めよう。');
@@ -2025,6 +2031,7 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    return;
  }
  if(code==='rhinoReforge'){
+   if(interrupted)return;
    if(forgeRivets(e)<2){e.forgeRivets=forgeRivets(e)+1;log('鋲を1本打ち直した。現在'+e.forgeRivets+'本。');}
    else log('鎧の鋲を点検した。すでに2本そろっている。');
    return;

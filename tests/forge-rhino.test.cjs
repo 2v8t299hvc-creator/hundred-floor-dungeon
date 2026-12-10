@@ -70,3 +70,21 @@ test('unmodified weapon and spell trials both beat the boss while taking armor i
   assert.equal(b.status,'won',preset+': '+b.log.join(' / '));assert.equal(s.defeatedBosses[80],name);
  }
 });
+
+test('a direct water hit prevents a telegraphed reforge without changing armor or normal timing',()=>{
+ const scroll=scene(),weapon=scene(),normal=scene(),miss=scene();
+ for(const h of [scroll,weapon,normal,miss]){
+   for(let i=0;i<3;i++)apply(h,i===2?guard:spell('fire1',0));
+   assert.equal(intent(h).code,'rhinoReforge');assert.match(intent(h).tip,/水属性/);
+   assert.equal(rivets(h),0);
+ }
+ const oldMP=scroll.s.mp,oldSP=weapon.s.sp;
+ apply(scroll,spell('water5'));
+ assert(scroll.s.mp<oldMP);assert.equal(rivets(scroll),0);assert.match(log(scroll),/水が鋲を冷やした/);
+ weapon.s.gear.weapon.element='water';weapon.math.random=()=>0;
+ apply(weapon,attack);assert(weapon.s.sp<oldSP);assert.equal(rivets(weapon),0,log(weapon));
+ apply(normal,spell('fire1',0));assert.equal(rivets(normal),1);
+ miss.s.gear.weapon.element='water';miss.s.gear.weapon.accuracy=65;miss.math.random=()=>.9999;
+ apply(miss,attack);assert.equal(rivets(miss),1);
+ const early=scene();apply(early,spell('water5'));assert.equal(rivets(early),1);assert.doesNotMatch(log(early),/水が鋲を冷やした/);
+});
