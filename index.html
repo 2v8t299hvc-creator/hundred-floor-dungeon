@@ -427,6 +427,17 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-octopus-pearl{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-octopus-pearl::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 13% 25% at 87% 27%,#ffe5b87f,transparent 75%),
+ radial-gradient(ellipse 14% 24% at 87% 27%,transparent 49%,#eab0fa70 60%,transparent 78%);
+ animation:octopus-pearl 1.42s ease-in-out infinite alternate}
+.boss-panorama[data-octopus-phase="reach"] .boss-octopus-pearl::before{background:
+ radial-gradient(ellipse 20% 31% at 84% 35%,transparent 45%,#ecc9fbaa 60%,transparent 75%),
+ radial-gradient(ellipse 10% 17% at 86% 29%,#ffdfb16b,transparent 79%)}
+.boss-panorama[data-octopus-phase] .enemy-nameplate{border-color:#eface3}
+@keyframes octopus-pearl{from{opacity:.42;transform:scale(.99)}to{opacity:.91;transform:scale(1.015)}}
+@media(prefers-reduced-motion:reduce){.boss-octopus-pearl::before{animation:none}}
 .boss-hammerhead-current{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-hammerhead-current::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 24% 43% at 75% 49%,transparent 58%,#a7ffec8c 65%,transparent 76%),
@@ -904,7 +915,9 @@ const alternateArenaBosses={
      5:{species:'eclipseAtlas',name:'夜環甲カロン',profile:'atlasLantern',move:'夜渡りの灯波',
        plan:['灯籠を吊り上げた次のターンは大技が来る。「灯の陰に入る」で灯波を避け、MPを最大8取り戻せる。','陰に入ると攻撃やSP回復はできない。SPを戻すならガード、すぐ倒せそうなら攻撃しよう。']}},
  60:{4:{species:'hammerheadTide',name:'奔潮鮫ガルド',profile:'hammerheadTide',move:'逆潮の円舞',
-   plan:['水が渦を巻いた次のターン、盾が逆潮を吸収すると、ガルドは吸収した量のうち最大16だけHPを回復する。','ガードすれば盾でダメージを防ぎつつ回復を阻止。盾がないときは、先に押し切るのも手。']}}
+   plan:['水が渦を巻いた次のターン、盾が逆潮を吸収すると、ガルドは吸収した量のうち最大16だけHPを回復する。','ガードすれば盾でダメージを防ぎつつ回復を阻止。盾がないときは、先に押し切るのも手。']},
+     5:{species:'octopusCartographer',name:'潮図卿ネリオ',profile:'octopusChart',move:'真珠引き',
+       plan:['真珠が光ると、次のターンに同行中の仲間が触腕に狙われる。','ガードか「応援の合図」を選べば、主人公がかばって軽く受ける。ひとり旅では主人公を狙う。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1368,6 +1381,8 @@ function validSaved(s){
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.enemies.some(e=>e.octoChart!==undefined&&(!e.octoChart||e.species!=='octopusCartographer'||!integer(e.octoChart.turn,2,b.turn)||e.octoChart.turn%5!==2||
+   (e.octoChart.ally!==null&&!s.allies.some(a=>a.id===e.octoChart.ally)))))return false;
  if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
@@ -1385,6 +1400,8 @@ function effect(obj,id,n){obj[id]={remaining:n,max:n};}
 function tick(obj,n=1){const expired=[];for(const [id,e] of Object.entries(obj)){e.remaining-=n;if(e.remaining<=0){delete obj[id];expired.push(id);}}return expired;}
 function advanceEnemy(e,n=1){const expired=tick(e.effects,n);if(expired.includes('freeze'))effect(e.effects,'freezeResist',5);if(expired.includes('stun'))effect(e.effects,'stunResist',2);}
 function aliveEnemies(){return state.battle.enemies.filter(e=>e.hp>0&&!e.escaped);}
+function chartedAlly(e){return state.allies.find(a=>a.id===e.octoChart?.ally&&a.hp>0);}
+function octopusAllyDamage(a){return Math.ceil(.36*a.maxHp);}
 function activeAlly(){return state.allies.find(a=>a.id===state.activeAlly&&a.hp>0);}
 function heal(amount){const old=state.hp;state.hp=Math.min(stats().hp,state.hp+Math.round(amount*(1+(jobBonus().heal||0)*.04)));return state.hp-old;}
 function isGoblinFamily(b){
@@ -1642,6 +1659,15 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='octopusChart'){
+   if(turn%5===2)return cue('octopusTrace','次の狙いは'+(activeAlly()?.name||'主人公')+'。今は攻撃せず、真珠で位置を探る。','真珠が光る');
+   if(turn%5===3&&e.octoChart?.turn===turn-1){
+     const ally=chartedAlly(e);
+     return cue('octopusReach',ally
+       ?ally.name+'（HP '+ally.hp+'/'+ally.maxHp+'）に'+octopusAllyDamage(ally)+'ダメージ。ガードか応援でかばえる。'
+       :'主人公に触腕の一撃。ガードで受けられる。');
+   }
+ }
  if(p==='hammerheadTide'){
    if(turn%5===2)return cue('hammerGather','次は逆潮。ガードせず盾で吸収すると、盾に受けた分だけガルドがHPを最大16回復。','水流が渦を巻く');
    if(turn%5===3&&e.hammerGather===turn-1)return cue('hammerReverse',state.shield
@@ -1811,7 +1837,7 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho,atlasShelter){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1844,6 +1870,24 @@ function expandedAction(e,guard,chosenEcho,atlasShelter){
      b.graveBellUsed=true;delete b.graveBellPlan;
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
+   }
+   return;
+ }
+ if(code==='octopusTrace'){
+   const ally=activeAlly();
+   e.octoChart={turn:b.turn,ally:ally?.id??null};
+   log('ネリオが'+(ally?.name||'主人公')+'を狙った！');
+   return;
+ }
+ if(code==='octopusReach'){
+   const ally=chartedAlly(e);
+   if(ally&&!guard){
+     const n=Math.min(ally.hp,octopusAllyDamage(ally));
+     ally.hp-=n;
+     log('ネリオの触腕が'+ally.name+'に'+n+'ダメージ。'+(ally.hp===0?' 仲間が倒れた！':''));
+   }else{
+     if(ally)log('主人公が'+ally.name+'をかばった！');
+     hit(false,ally?1.10:1.25);
    }
    return;
  }
@@ -3492,6 +3536,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='octopusCartographer'&&['octopusTrace','octopusReach'].includes(intent?.code)&&!stopped){
+     card.dataset.octopusPhase=intent.code==='octopusTrace'?'trace':'reach';
+     text(artHost,'','span','boss-octopus-pearl').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='hammerheadTide'&&['hammerGather','hammerReverse'].includes(intent?.code)&&!stopped){
      card.dataset.hammerPhase=intent.code==='hammerGather'?'rise':'reverse';
      text(artHost,'','span','boss-hammerhead-current').setAttribute('aria-hidden','true');

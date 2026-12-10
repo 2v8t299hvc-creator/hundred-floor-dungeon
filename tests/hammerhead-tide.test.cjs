@@ -57,7 +57,7 @@ test('blade and scroll trial builds beat the shark without changing stats or inv
 });
 test('60F retains Naga and chooses the authored shark slot in new saves, trial, and loss replay',()=>{
  const h=game(),{g,data,math,elements}=h;g.startNew();
- for(const [roll,slot,species] of [[.02,3,'mirrorNaga'],[.98,4,id]]){
+ for(const [roll,slot,species] of [[.02,3,'mirrorNaga'],[.58,4,id]]){
   math.random=()=>roll;g.state=g.makeFloor(60,g.state);assert.equal(g.state.cells[6].encounter,slot);g.save();
   const r=game(Object.fromEntries(data));r.math.random=()=>1-roll;r.g.step(6);
   assert.equal(r.g.state.battle.enemies[0].species,species);assert.ok(r.g.validSaved(r.g.state));
