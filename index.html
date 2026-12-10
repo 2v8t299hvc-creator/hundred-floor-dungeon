@@ -427,6 +427,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
 @keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
 @media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
+.boss-ibis-script{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-ibis-script::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 20% 30% at 29% 62%,#ffc79395,transparent 79%),radial-gradient(ellipse 27% 34% at 29% 60%,transparent 50%,#ffa17f80 63%,transparent 73%);animation:ibis-script 1.53s ease-in-out infinite alternate}
+.boss-panorama[data-ibis-phase] .enemy-nameplate{border-color:#f0a795}
+@keyframes ibis-script{from{opacity:.33;transform:translateY(1%)}to{opacity:.94;transform:translateY(-2%)}}
+@media(prefers-reduced-motion:reduce){.boss-ibis-script::before{animation:none}}
 .boss-octopus-pearl{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-octopus-pearl::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 13% 25% at 87% 27%,#ffe5b87f,transparent 75%),
@@ -917,7 +922,9 @@ const alternateArenaBosses={
  60:{4:{species:'hammerheadTide',name:'奔潮鮫ガルド',profile:'hammerheadTide',move:'逆潮の円舞',
    plan:['水が渦を巻いた次のターン、盾が逆潮を吸収すると、ガルドは吸収した量のうち最大16だけHPを回復する。','ガードすれば盾でダメージを防ぎつつ回復を阻止。盾がないときは、先に押し切るのも手。']},
      5:{species:'octopusCartographer',name:'潮図卿ネリオ',profile:'octopusChart',move:'真珠引き',
-       plan:['真珠が光ると、次のターンに同行中の仲間が触腕に狙われる。','ガードか「応援の合図」を選べば、主人公がかばって軽く受ける。ひとり旅では主人公を狙う。']}}
+       plan:['真珠が光ると、次のターンに同行中の仲間が触腕に狙われる。','ガードか「応援の合図」を選べば、主人公がかばって軽く受ける。ひとり旅では主人公を狙う。']}},
+ 70:{4:{species:'ibisArchivist',name:'朱典官イザル',profile:'ibisCodex',move:'禁章の読誦',
+   plan:['赤い禁書を開いたターンに、主人公が第3級以上の巻物を使うと、後から来る魔法攻撃が強くなる。回復や補助の巻物も含む。','第1〜2級の巻物や武器なら威力は上がらない。大技の巻物は禁書が閉じているときに。凍結や時間停止で読誦を止めることもできる。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -935,7 +942,7 @@ function arenaChoices(floor){
 }
 function arenaAlternate(floor,encounter){return integer(encounter,4,5)?alternateArenaBosses[floor]?.[encounter]:null;}
 const agileProfiles=new Set(['dart','snare','rush','leech','dive','storm','windSnatch']);
-const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','eclipse','lanternVeil','graveBell','starPrism']);
+const magicProfiles=new Set(['sap','poison','hex','ward','mend','mirror','seal','ibisCodex','eclipse','lanternVeil','graveBell','starPrism']);
 const sturdyProfiles=new Set(['brace','bait','counter','bulwark','forge','rollguard','damRelease']);
 function expandedEnemyType(floor,kind,encounter){
  const realm=expandedRealms[realmIndex(floor)-1];
@@ -1659,6 +1666,7 @@ function expandedIntent(e,b=state?.battle){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
  }
+ if(p==='ibisCodex'&&turn%4===2)return cue('ibisRead','このターンに第3級以上の巻物（回復・補助も）を使うと、後から来る魔法が強まる。第1〜2級や武器なら強まらない。');
  if(p==='octopusChart'){
    if(turn%5===2)return cue('octopusTrace','次の狙いは'+(activeAlly()?.name||'主人公')+'。今は攻撃せず、真珠で位置を探る。','真珠が光る');
    if(turn%5===3&&e.octoChart?.turn===turn-1){
@@ -1837,9 +1845,9 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead'].includes(code)?0:e.speed;
 }
-function expandedAction(e,guard,chosenEcho,atlasShelter){
+function expandedAction(e,guard,chosenEcho,atlasShelter,paidRank){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  if(code==='damSpent')return;
  if(code==='chimeLead'||code==='chimeStrike'||code==='chimeMuted'){
@@ -1871,6 +1879,11 @@ function expandedAction(e,guard,chosenEcho,atlasShelter){
      fallen.hp=Math.ceil(fallen.maxHp*.25);fallen.effects={};fallen.slowCount=0;
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
    }
+   return;
+ }
+ if(code==='ibisRead'){
+   if(paidRank>=3)log('第'+paidRank+'級の魔力に禁書が反応し、読誦の威力が上がった！');
+   hit(true,paidRank>=3?1.58:.66);
    return;
  }
  if(code==='octopusTrace'){
@@ -2006,8 +2019,8 @@ function expandedAction(e,guard,chosenEcho,atlasShelter){
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
-function enemyAction(e,guard,chosenEcho=null,atlasShelter=false){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
- if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho,atlasShelter);return;}
+function enemyAction(e,guard,chosenEcho=null,atlasShelter=false,paidRank=0){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
+ if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho,atlasShelter,paidRank);return;}
  if(isGoblinFamily(b)&&e.species==='goblinMage'&&b.turn%2===0){
    const patients=aliveEnemies().filter(ally=>ally!==e&&ally.hp<ally.maxHp);
    const patient=patients.sort((x,y)=>(y.maxHp-y.hp)-(x.maxHp-x.hp))[0];
@@ -2063,7 +2076,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
  else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
- const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter');}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
+ const actors=[{speed:stats().speed,hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter',paid?spells[action.id].rank:0);}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard'){jobAfterGuard(b);emberGuard(b);}if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
@@ -3536,6 +3549,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='ibisArchivist'&&intent?.code==='ibisRead'&&!stopped){
+     card.dataset.ibisPhase='open';
+     text(artHost,'','span','boss-ibis-script').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='octopusCartographer'&&['octopusTrace','octopusReach'].includes(intent?.code)&&!stopped){
      card.dataset.octopusPhase=intent.code==='octopusTrace'?'trace':'reach';
      text(artHost,'','span','boss-octopus-pearl').setAttribute('aria-hidden','true');
