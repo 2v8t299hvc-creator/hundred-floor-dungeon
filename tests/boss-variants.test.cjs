@@ -24,7 +24,7 @@ test('20F rolls each authored slot once; saved slots survive reload without rero
    assert.equal(pick(game(Object.fromEntries(reboot.data)).g.state.battle).species,id);
  }
  math.random=()=>.99;
- for(const floor of [10,40,90,100]){
+ for(const floor of [10,50,90,100]){
    const s=g.state=g.makeFloor(floor,g.state);assert.equal(s.cells[6].encounter,floor===10?2:3);
    s.cells[6].encounter=4;assert.equal(g.validSaved(s),false);s.cells[6].encounter=5;assert.equal(g.validSaved(s),false);
  }
@@ -40,7 +40,7 @@ test('floor chooser and copied trial select the same opponent without altering t
  choice.value='4';elements.get('debugFloorForm').listeners.submit({preventDefault(){}});
  assert.equal(JSON.parse(data.get(trial)).cells[6].encounter,4);g.step(6);
  assert.equal(pick(g.state.battle).species,species);assert.equal(data.get(core),src);
- elements.get('debugFloorOpen').listeners.click();input.value='40';input.listeners.input();
+ elements.get('debugFloorOpen').listeners.click();input.value='50';input.listeners.input();
  assert.equal(elements.get('debugBossRow').hidden,true);
  assert.equal(g.startCopiedTrial(20,JSON.parse(src),4),true);g.step(6);
  assert.equal(pick(g.state.battle).species,species);assert.equal(data.get(core),src);

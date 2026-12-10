@@ -396,6 +396,20 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
 @keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
+.boss-hound-bell{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-hound-bell::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 12% 23% at 55% 77%,transparent 47%,#b3ffe193 61%,transparent 79%),
+ radial-gradient(ellipse 29% 19% at 52% 89%,transparent 66%,#99e6a765 77%,transparent 91%);
+ animation:hound-rain 1.65s ease-in-out infinite alternate}
+.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{background:
+ radial-gradient(ellipse 14% 29% at 55% 77%,transparent 45%,#ffe6aacc 60%,transparent 76%),
+ radial-gradient(ellipse 36% 24% at 51% 89%,transparent 62%,#ffb97b81 76%,transparent 91%);
+ animation:hound-hunt 1.13s ease-in-out infinite alternate}
+.boss-panorama[data-hound-phase] .enemy-nameplate{border-color:#a9e7c0}
+.boss-panorama[data-hound-phase="hunt"] .enemy-intent{color:#ffe0a5;font-weight:750}
+@keyframes hound-rain{from{opacity:.37;transform:translateY(-1%)}to{opacity:.79;transform:translateY(2%)}}
+@keyframes hound-hunt{from{opacity:.46;transform:translateY(1%)}to{opacity:.96;transform:translateY(-1%)}}
+@media(prefers-reduced-motion:reduce){.boss-hound-bell::before,.boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{animation:none}}
 .boss-ibex-slipstream{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-ibex-slipstream::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 39% 13% at 60% 88%,transparent 57%,#ffd5998a 67%,transparent 80%),
@@ -825,7 +839,9 @@ const alternateArenaBosses={
  30:{4:{species:'steleLion',name:'碑風獅子ブラム',profile:'steleWind',move:'碑風衝',
    plan:['石碑に風を集めるターンには攻撃してこない。水の盾を張る好機。','次の碑風衝は、ガードせずHPに通るとSPも減る。ガードか、盾で全て吸収するとSPを守れる。']},
      5:{species:'galeIbex',name:'風越角イーヴォ',profile:'ibexRush',move:'先駆の角',
-       plan:['砂が舞った次のターンは、素早さに関係なく先に突進してくる。','突進を止めるなら砂が舞っているうちに「凍結」。間に合わなければガード。']}}
+       plan:['砂が舞った次のターンは、素早さに関係なく先に突進してくる。','突進を止めるなら砂が舞っているうちに「凍結」。間に合わなければガード。']}},
+ 40:{4:{species:'bellHound',name:'雨鈴の番犬バロウ',profile:'houndHunt',move:'手負い狩り',
+   plan:['鈴を構えた次のターン、主人公のHPが半分未満だと、手負い狩りの威力が上がる。','攻撃は遅い。同じターンでもポーションやキュアで半分以上まで回復すれば威力を抑えられる。回復できなければガード。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1503,6 +1519,7 @@ function recordChimeBeat(e,b){
    e.chimeBeat=b.turn;log('二拍目が当たった。晶鐘の響きを止めた！');
  }
 }
+function houndCanHunt(){return state.hp*2<stats().hp;}
 function expandedIntent(e,b=state?.battle){
  if(!expandedEnemies[e.species]||!b)return null;
  const turn=b.turn,p=e.profile,move=e.move;
@@ -1558,6 +1575,13 @@ function expandedIntent(e,b=state?.battle){
  if(p==='punchcoil'){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
+ }
+ if(p==='houndHunt'){
+   if(turn%5===2)return cue('houndWarn','次は手負い狩り。次の攻撃までにHPを半分以上に保とう。','鈴に手をかける');
+   if(turn%5===3){
+     const safe=Math.ceil(stats().hp/2);
+     return cue('houndLate',houndCanHunt()?'今のHPでは強い一撃。先にHP '+safe+'以上へ回復するか、ガード。':'HP '+safe+'以上なので、今なら威力を抑えられる。');
+   }
  }
  if(p==='ibexRush'){
    if(turn%5===2)return cue('ibexGather','次の突進は必ず先に来る。止めるなら今のうちに「凍結」。','蹄で地面を蹴る');
@@ -1694,7 +1718,7 @@ function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
@@ -1729,6 +1753,12 @@ function expandedAction(e,guard,chosenEcho){
      log(fallen.name+'がHP'+fallen.hp+'でよみがえった。このターンは動かない。');
    }
    return;
+ }
+ if(code==='houndWarn'){hit(false,.80);return;}
+ if(code==='houndLate'){
+   const hunt=houndCanHunt();
+   log(hunt?'手負いを嗅ぎつけ、鈴が荒々しく鳴った！':'体力は十分。バロウは深追いしない。');
+   hit(false,hunt?1.56:.70);return;
  }
  if(code==='ibexGather'){hit(false,.78);return;}
  if(code==='ibexFirst'){hit(false,1.40);return;}
@@ -3315,6 +3345,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&species==='bellHound'&&['houndWarn','houndLate'].includes(intent?.code)&&!stopped){
+     const hunting=intent.code==='houndLate'&&houndCanHunt();
+     card.dataset.houndPhase=hunting?'hunt':intent.code==='houndWarn'?'warn':'soft';
+     text(artHost,'','span','boss-hound-bell').setAttribute('aria-hidden','true');
+     text(plate,(hunting?'鈴が激しく鳴る：':'')+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&species==='galeIbex'&&['ibexGather','ibexFirst'].includes(intent?.code)&&!stopped){
      const rush=intent.code==='ibexFirst';
      card.dataset.ibexPhase=rush?'rush':'gather';
