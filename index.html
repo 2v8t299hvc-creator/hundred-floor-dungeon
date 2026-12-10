@@ -381,6 +381,18 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
 @keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
+.boss-chime-aura{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
+.boss-chime-aura::before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse 12% 29% at 78% 72%,transparent 56%,#e8aff887 66%,transparent 77%),
+ radial-gradient(ellipse 20% 35% at 78% 72%,transparent 76%,#f5c9ff4d 83%,transparent 91%);
+ animation:chime-pulse 1.55s ease-in-out infinite alternate}
+.boss-panorama[data-chime="strike"] .boss-chime-aura::before{background:
+ radial-gradient(ellipse 17% 31% at 78% 72%,transparent 62%,#fff1bcae 72%,transparent 82%),
+ radial-gradient(ellipse 27% 47% at 78% 72%,transparent 80%,#e9b7ff87 86%,transparent 95%)}
+.boss-panorama[data-chime] .enemy-nameplate{border-color:#d9afe8}
+.boss-panorama[data-chime="strike"] .enemy-intent{color:#ffe5ad;font-weight:750}
+@keyframes chime-pulse{from{opacity:.44}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.boss-chime-aura::before{animation:none}}
 .boss-gaze-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-gaze-aura::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 16% 27% at 81% 21%,transparent 22%,#ff6d8a85 56%,transparent 81%),
@@ -764,7 +776,9 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
 // The arena stores a stable slot, not a rerolled species. Slots 0–3 keep their older meanings.
 const alternateArenaBosses={
  20:{4:{species:'crystalBasilisk',name:'碧晶牙バジリスク',profile:'crystalGaze',move:'石晶の邪視',
-   plan:['トサカが赤く光ったら、武器攻撃と武器スキルに魔法で反撃する。','そのターンは巻物、回復、ガードでやり過ごせる。剣で攻めるなら次のターン。']}}
+   plan:['トサカが赤く光ったら、武器攻撃と武器スキルに魔法で反撃する。','そのターンは巻物、回復、ガードでやり過ごせる。剣で攻めるなら次のターン。']},
+     5:{species:'crystalChimeBat',name:'晶洞伯クローヴ',profile:'crystalChime',move:'二拍の晶鐘',
+       plan:['晶鐘を構えたターンと、鳴らすターンの両方で、一撃ずつ本人の攻撃を当てると鐘を止められる。','武器か攻撃巻物なら属性不問。最初を外したら、次はガードで音を受けよう。']}}
 };
 const alternateBossIds=new Set();
 for(const [floor,entries] of Object.entries(alternateArenaBosses)){
@@ -1227,7 +1241,8 @@ function validSaved(s){
  if(s.loot!=null){const l=s.loot;if(!l||typeof l!=='object'||typeof l.converted!=='boolean'||!integer(l.gold,5,6)||l.materials!==2||(!l.scroll&&!l.gear&&!l.converted)||(l.scroll&&(!spells[l.scroll.id]||!integer(l.scroll.count,1,5)))||(l.gear&&!validGear(l.gear)))return false;}
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
- const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
+ const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.enemies.some(e=>e.chimeBeat!==undefined&&(e.species!=='crystalChimeBat'||!integer(e.chimeBeat,2,b.turn)||![2,3].includes(e.chimeBeat%5))))return false;if(b.lastEcho!==undefined&&!['weapon','scroll'].includes(b.lastEcho))return false;if(b.emberGuardUsed!==undefined&&(b.emberGuardUsed!==true||s.gear.hands?.id!=='emberBracelet'))return false;if(b.enemies.some(e=>e.veilBrokenTurn!==undefined&&(e.species!=='lanternMoth'||!integer(e.veilBrokenTurn,1,b.turn)||e.veilBrokenTurn%4!==(e.slot===1?2:1))))return false;if(b.golem&&(!integer(b.golem.hp,1,b.golem.maxHp)||!integer(b.golem.maxHp,1)||!integer(b.golem.attack,1)||!['balanced','attack','guard'].includes(b.golem.mode)))return false;if(b.status==='active'&&(s.dead||!b.enemies.some(e=>e.hp>0&&!e.escaped)))return false;}
  return true;}catch{return false;}
 }
 function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.cells.length!==30||!integer(old.floor,1,100)||!integer(old.pos,0,29)||!old.tree)return null;const s=fresh();Object.assign(s,{floor:old.floor,cells:old.cells,pos:old.pos,generation:1,xp:Math.max(0,old.xp||0),gold:Math.max(0,old.gold||0),dead:!!old.dead,complete:!!old.complete,log:['v0.2から成長と探索を引き継いだ。進行中の敵は再戦可能。'],msg:'巻物・MPを使う魔法の冒険に更新された。'});s.growth.attack=old.tree.valor>=1?1:0;s.growth.hp=old.tree.valor>=2?1:0;s.growth.magic=old.tree.arcane>=2?1:0;s.growth.mp=old.tree.arcane>=3?1:0;const a=stats(s);s.hp=Math.min(a.hp,Math.max(0,old.hp));s.sp=Math.min(a.sp,Math.max(0,old.sp));if(old.tree.valor>=3)s.xp+=30;if(old.tree.arcane>=1)s.xp+=10;if(old.tree.grace)s.xp+=[0,10,30,60][old.tree.grace]||0;if(old.battle&&old.battle.status==='active')s.cells[s.pos].used=false;const upgraded=upgradeCampaignSave(s);return validSaved(upgraded)?upgraded:null;}
@@ -1280,6 +1295,7 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
  if(prism&&!other){amount*=1.2;log('星硝子に光が集まり、一撃が強まった！');rememberMonsterMove(e,e.move);}
  const actual=Math.min(e.hp,Math.max(0,Math.round(amount)));
  e.hp-=actual;
+ if(actual&&e.species==='crystalChimeBat'&&(activeImpact==='attack'||activeImpact==='smash'||activeImpact.startsWith('spell-')))recordChimeBeat(e,b);
  if(other)prismBonus(e,actual,b,other);
  if(b)pendingImpacts.push({target:b.enemies.indexOf(e),amount:actual,style:activeImpact});
  log(e.name+'に'+actual+'ダメージ。');
@@ -1433,6 +1449,13 @@ function validGraveBell(b){
  const [caller,fallen]=plan.map(i=>b.enemies[i]);
  return caller.species==='tombHyena'&&caller.hp>0&&!caller.escaped&&fallen.species!=='tombHyena'&&!fallen.boss&&fallen.hp===0&&!fallen.escaped;
 }
+function recordChimeBeat(e,b){
+ if(b.turn%5===2&&e.chimeBeat!==b.turn){
+   e.chimeBeat=b.turn;log('一拍目が当たった。次も攻撃を当てれば鐘を止められる。');
+ }else if(b.turn%5===3&&e.chimeBeat===b.turn-1){
+   e.chimeBeat=b.turn;log('二拍目が当たった。晶鐘の響きを止めた！');
+ }
+}
 function expandedIntent(e,b=state?.battle){
  if(!expandedEnemies[e.species]||!b)return null;
  const turn=b.turn,p=e.profile,move=e.move;
@@ -1488,6 +1511,13 @@ function expandedIntent(e,b=state?.battle){
  if(p==='punchcoil'){
   if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
   return null;
+ }
+ if(p==='crystalChime'){
+   if(turn%5===2)return cue('chimeLead','このターンと次のターンに、武器か攻撃巻物を一撃ずつ当てれば鐘を止められる。','一拍目：鐘を構える');
+   if(turn%5===3){
+     if(e.chimeBeat===turn)return cue('chimeMuted','二拍そろい、晶鐘は鳴らない。','響きが止まった');
+     return cue('chimeStrike',e.chimeBeat===turn-1?'一拍目は命中。もう一撃を当てれば止まる。':'一拍目は未命中。今からは止められない。ガードで受けよう。');
+   }
  }
  if(p==='crystalGaze'&&turn%4===2)return cue('crystalGaze','武器攻撃・武器スキルに魔法で反撃。巻物・回復・ガードなら安全。');
  if(p==='bulwark'){
@@ -1608,11 +1638,18 @@ function expandedCounter(e,amount,element){
 function enemyInitiative(e,b){
  const code=expandedIntent(e,b)?.code;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike'].includes(code)?0:e.speed;
 }
 function expandedAction(e,guard,chosenEcho){
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  if(code==='damSpent')return;
+ if(code==='chimeLead'||code==='chimeStrike'||code==='chimeMuted'){
+   rememberMonsterMove(e,e.move);
+   if(code==='chimeStrike'){
+     log(e.name+'：'+e.move+'！');expandedStrike(e,true,guard,1.47);
+   }else if(code==='chimeLead')log(e.name+'は晶鐘を構えた。');
+   return;
+ }
  if(code==='crystalGaze'){
    rememberMonsterMove(e,intent.label);
    if(chosenEcho==='weapon'){
@@ -3169,6 +3206,11 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
        const label=code==='dive'?'急降下の予兆':'翼に風が集まる';
        text(plate,label+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
      }
+   }else if(wideArt&&['chimeLead','chimeStrike','chimeMuted'].includes(intent?.code)&&!stopped){
+     const code=intent.code;
+     card.dataset.chime={chimeLead:'lead',chimeStrike:'strike',chimeMuted:'muted'}[code];
+     if(code!=='chimeMuted')text(artHost,'','span','boss-chime-aura').setAttribute('aria-hidden','true');
+     text(plate,intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(wideArt&&intent?.code==='crystalGaze'&&!stopped){
      card.dataset.gaze='ready';
      text(artHost,'','span','boss-gaze-aura').setAttribute('aria-hidden','true');

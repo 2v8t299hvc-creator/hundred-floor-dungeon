@@ -14,7 +14,7 @@ function scene(){
 }
 test('20F rolls each authored slot once; saved slots survive reload without rerolling',()=>{
  const h=game(),{g,data,math}=h;g.startNew(false);
- for(const [roll,enc,id] of [[.01,3,'jadeWarden'],[.99,4,species]]){
+ for(const [roll,enc,id] of [[.01,3,'jadeWarden'],[.55,4,species],[.99,5,'crystalChimeBat']]){
    math.random=()=>roll;g.state=g.makeFloor(20,g.state);
    assert.equal(g.state.cells[6].encounter,enc);
    g.save();
@@ -36,7 +36,7 @@ test('floor chooser and copied trial select the same opponent without altering t
  const input=elements.get('debugFloor'),choice=elements.get('debugBoss');
  input.value='20';input.listeners.input();
  assert.equal(elements.get('debugBossRow').hidden,false);
- assert.deepEqual(Array.from(choice.children,x=>[x.value,x.textContent]),[['3','碧晶番ヴェルド'],['4',name]]);
+ assert.deepEqual(Array.from(choice.children,x=>[x.value,x.textContent]),[['3','碧晶番ヴェルド'],['4',name],['5','晶洞伯クローヴ']]);
  choice.value='4';elements.get('debugFloorForm').listeners.submit({preventDefault(){}});
  assert.equal(JSON.parse(data.get(trial)).cells[6].encounter,4);g.step(6);
  assert.equal(pick(g.state.battle).species,species);assert.equal(data.get(core),src);
@@ -74,7 +74,7 @@ test('gaze stops when incapacitated or defeated; on the third turn normal attack
 });
 test('alternate preview, victory ledger, rewards, stair and invalid victory names agree',()=>{
  const h=game(),{g,data,elements,math}=h;
- g.startNew();math.random=()=>.99;const s=g.state=g.makeFloor(20,g.state);
+ g.startNew();math.random=()=>.55;const s=g.state=g.makeFloor(20,g.state);
  g.step(27);
  const scan=n=>[n.textContent,...n.children.flatMap(scan)];
  const guide=scan(elements.get('actions')).join(' ');
@@ -91,7 +91,7 @@ test('alternate preview, victory ledger, rewards, stair and invalid victory name
 });
 test('loss replay snapshots and reloads the alternate exactly without changing the normal save',()=>{
  const h=game(),{g,data,elements,math}=h;
- g.startNew(false);math.random=()=>.99;const s=g.state=g.makeFloor(20,g.state);s.hp=1;
+ g.startNew(false);math.random=()=>.55;const s=g.state=g.makeFloor(20,g.state);s.hp=1;
  g.step(6);g.resolveTurn({type:'guard'});assert.equal(s.battle.status,'lost');
  const before=data.get(core);
  elements.get('battleActions').children.find(n=>n.textContent==='このボスを試験で再現').listeners.click();
