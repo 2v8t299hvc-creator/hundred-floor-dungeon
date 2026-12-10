@@ -2259,7 +2259,10 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  if(!state.dead)finishBattle();if(b.status==='active')b.turn++;}
  queueGraveBell(b);
  if(chosenEcho&&b.enemies.some(e=>e.species==='echoMole'))b.lastEcho=chosenEcho;else delete b.lastEcho;
- skillsOpen=false;selectedSpell=null;save();draw();return paid||true;}
+ const usedSkillSheet=skillsOpen;
+ skillsOpen=false;selectedSpell=null;save();draw();
+ if(usedSkillSheet)focusAfterBattleSkill();
+ return paid||true;}
 
 function potionPower(){return Math.max(40,Math.ceil(stats().hp*.22));}
 function campBlock(drawingMap=false){
@@ -3621,16 +3624,16 @@ function closeBattleSkills(){
  toggle?.focus({preventScroll:true});
  toggle?.scrollIntoView({block:'center',inline:'nearest'});
 }
+function focusAfterBattleSkill(){
+ const next=$('commands').querySelector('[data-battle-guard]')||$('battleActions').querySelector('button');
+ next?.focus({preventScroll:true});
+ next?.scrollIntoView?.({block:'center',inline:'nearest'});
+}
 function drawBattleSkillSheet(detail){
  const head=text(detail,'','header','battle-skill-toolbar');
  text(head,'スキルと巻物','h2');
  const buttons=text(head,'','div','skill-toolbar-actions');
- button(buttons,'ガード',()=>{
-   if(!skillsOpen||isBattleTargeting()||!resolveTurn({type:'guard'}))return;
-   const next=$('commands').querySelector('[data-battle-guard]')||$('battleActions').querySelector('button');
-   next?.focus({preventScroll:true});
-   next?.scrollIntoView({block:'center',inline:'nearest'});
- }).dataset.skillGuard='true';
+ button(buttons,'ガード',()=>{if(skillsOpen&&!isBattleTargeting())resolveTurn({type:'guard'});}).dataset.skillGuard='true';
  button(buttons,'コマンドに戻る',closeBattleSkills,false,true).dataset.skillClose='true';
  const b=state.battle,maxSP=stats().sp,canRest=state.sp<maxSP;
  const sweeping=b.enemies.some(e=>e.hp>0&&!e.escaped&&e.species==='belfryGargoyle'&&!enemyInactiveReason(e,b)&&expandedIntent(e,b)?.code==='belfrySweep');

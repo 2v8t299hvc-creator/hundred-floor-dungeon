@@ -59,3 +59,8 @@ test('redrawing the forge brings the next action, cancel return, or crafted rece
   assert.match(html,/forgePending=\{id,item:refinedWorn\(r\)\};draw\(\);focusForgeControl\('\[data-refine-confirm=/);
   assert.match(html,/forgePending=null;draw\(\);focusForgeControl\('\[data-refine-pick=/);
 });
+
+test('completing an action from skills returns focus to a live battle control',()=>{
+ assert.match(html,/const usedSkillSheet=skillsOpen;\s+skillsOpen=false;selectedSpell=null;save\(\);draw\(\);\s+if\(usedSkillSheet\)focusAfterBattleSkill\(\)/);
+ assert.match(html,/function focusAfterBattleSkill\(\)\{[\s\S]*?data-battle-guard[\s\S]*?battleActions[\s\S]*?focus\(\{preventScroll:true\}\)[\s\S]*?block:'center'/);
+});
