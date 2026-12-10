@@ -355,7 +355,7 @@ test('10F boss traits change damage and enemy turns through the real combat comm
 
   const family=encounter(0);
   const familyArt=elements.get('combatants').children.map(card=>card.children.find(node=>node.className==='enemy-art').src);
-  assert.deepEqual(familyArt,['chief','scout','mage'].map(role=>'assets/visual/family-'+role+'.webp'));
+  assert.deepEqual(familyArt,['chief-ink','scout','mage'].map(role=>'assets/visual/family-'+role+'.webp'));
   family[0].hp-=26;
   g.state.battle.turn=2;
   g.resolveTurn({type:'guard'});

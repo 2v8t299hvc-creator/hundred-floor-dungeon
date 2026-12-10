@@ -2316,7 +2316,7 @@ const classicGuide={
  undine:['ウンディーネ','undine-flat','強敵'],salamander:['サラマンダー','salamander-flat','強敵'],
  dryad:['ドリアード','dryad-flat','強敵'],wisp:['銀のウィスプ','wisp-flat','レア'],
  slimeKing:['スライムキング','boss-slime-king','ボス'],lamia:['ラーミア','boss-lamia','ボス'],
- goblinFamily:['ゴブリンファミリー','family-chief','ボス']
+ goblinFamily:['ゴブリンファミリー','family-chief-ink','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water',lanternVeil:'light'};
 const rareSpeciesElement={mirrorKoi:'water',stargazerFox:'time',forgeLizard:'fire',sporeNewt:'water',damBeaver:'water',starGlassSlug:'light',crystalRat:'light',coralOtter:'water',candleCat:'fire',tombHyena:'light',thunderEagle:'wind',gearStag:'earth',windGlider:'wind',echoMole:'earth'};
@@ -3678,7 +3678,7 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
    text(instruction,'敵のイラストをタップ','span');
    const stop=button(toolbar,'戻る',cancelBattleTarget,false,true);stop.setAttribute('aria-label','対象選択をやめる');
  }
- for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief',goblinScout:'family-scout',goblinMage:'family-mage'};
+ for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief-ink',goblinScout:'family-scout',goblinMage:'family-mage'};
  const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
  const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+(panoramicArtVersions.get(species)||species)+'-wide.webp':'';
  const artHost=wideArt?text(card,'','div','boss-art-frame'):card;

@@ -37,3 +37,19 @@ test('ordinary 10F still rolls all three and does not reroll after a saved arena
   re.g.step(6);assert.equal(re.g.state.battle.enemies[0].species,boss);
  }
 });
+
+test('the new chief art is used for the three-member boss formation and guide, not ordinary goblins',()=>{
+ const h=game(),{g,elements}=h;
+ g.startNew(true,10,'balanced',0);g.step(6);
+ const all=n=>[n,...n.children.flatMap(all)];
+ const arts=()=>all(elements.get('combatants')).filter(n=>n.className==='enemy-art').map(n=>n.src);
+ assert.deepEqual(arts(),['assets/visual/family-chief-ink.webp','assets/visual/family-scout.webp','assets/visual/family-mage.webp']);
+ const b=g.state.battle,chief=b.enemies[0],start=chief.hp;
+ assert.ok(g.resolveTurn({type:'spell',id:'fire1',target:0}));
+ assert.ok(chief.hp<start);
+ assert.match(b.log.join(' '),/斥候の援護で親分へのダメージを軽減/);
+ g.state.practice=false;g.rememberEncounter(b.enemies);g.drawFieldGuide();
+ assert.ok(all(elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/family-chief-ink.webp'));
+ const h2=game();h2.g.startNew(true,1);h2.math.random=()=>.5;h2.g.startBattle('battle');h2.g.drawBattle();
+ assert.ok(all(h2.elements.get('combatants')).some(n=>n.src==='assets/visual/goblin-flat.webp'));
+});
