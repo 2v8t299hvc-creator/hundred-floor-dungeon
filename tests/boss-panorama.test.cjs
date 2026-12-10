@@ -204,7 +204,7 @@ test('100F Nova uses distinct panoramic cast cues without misreporting a blocked
  const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
  assert.equal(e.species,'originDragon');assert.equal(e.male,true);
  const art=all(stage).find(n=>n.className==='enemy-art');
- assert.equal(art.src,'assets/visual/expanded/originDragon-wide.webp');
+ assert.equal(art.src,'assets/visual/expanded/originDragon-ink-wide.webp');
  const data=fs.readFileSync(art.src);
  assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
  assert.ok(!aura());guard();
