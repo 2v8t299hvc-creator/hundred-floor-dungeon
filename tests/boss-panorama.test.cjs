@@ -285,3 +285,38 @@ test('30F Harpy telegraphs its dive inside wide art and only promises a damage o
    assert.ok(nodes(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/stormHarpy.webp'));
  }
 });
+
+test('40F Treant signals real regeneration inside its own panorama and removes the light when interruption is certain',()=>{
+ for(const route of ['guard','fire','heavy','stop']){
+   const h=game(),{g}=h;g.startNew(true,40);g.step(6);
+   const stage=h.elements.get('combatants'),s=g.state,b=s.battle,e=b.enemies[0];
+   const nodes=n=>[n,...n.children.flatMap(nodes)];
+   const aura=()=>nodes(stage).find(n=>n.className==='boss-root-aura');
+   const said=str=>nodes(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(str));
+   const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
+   const art=nodes(stage).find(n=>n.className==='enemy-art');
+   assert.equal(e.species,'briarTreant');assert.equal(e.male,true);
+   assert.equal(art.src,'assets/visual/expanded/briarTreant-wide.webp');
+   const asset=fs.readFileSync(art.src);
+   assert.equal(asset.toString('ascii',8,12),'WEBP');assert.ok(asset.length<180000);
+   assert.ok(!aura());guard();guard();guard();
+   assert.equal(b.turn,4);assert.ok(aura());assert.ok(said('根が光る'));assert.ok(said('12%ぶんの一撃'));
+   for(const fx of ['freeze','stun','slow']){
+     e.effects[fx]={remaining:1,max:1};g.drawBattle();assert.ok(!aura());assert.ok(!said('根が光る'));
+     delete e.effects[fx];
+   }
+   e.interruptTurn=b.turn;g.drawBattle();assert.ok(!aura());assert.ok(said('再生を阻止した'));delete e.interruptTurn;
+   if(route==='stop'){b.stop=1;g.drawBattle();assert.ok(!aura());}
+   s.allies=[];s.activeAlly=null;e.hp=e.maxHp-100;const before=e.hp;
+   if(route==='fire')assert.ok(g.cast('fire1',0));
+   else if(route==='heavy')assert.ok(g.resolveTurn({type:'smash',target:0}));
+   else guard();
+   assert.equal(b.turn,5,route);assert.ok(!aura());
+   const outcome=b.log.join('\n');
+   if(route==='guard'){assert.equal(e.hp-before,Math.ceil(e.maxHp*.13));assert.match(outcome,/のHPが32回復/);}
+   else{assert.ok(e.hp<=before,route);assert.doesNotMatch(outcome,/古樹王のHPが\d+回復/);}
+   if(route==='fire'||route==='heavy')assert.match(outcome,/根の再生を崩した/);
+   h.elements.get('fieldGuideOpen').listeners.click();
+   assert.ok(nodes(h.elements.get('fieldGuideContent')).some(n=>n.src==='assets/visual/expanded/briarTreant.webp'));
+ }
+});

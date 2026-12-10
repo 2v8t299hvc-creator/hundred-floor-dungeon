@@ -364,6 +364,21 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-jade-phase="opening"] .enemy-intent{color:#ffdd9b;font-weight:750}
 @keyframes jade-hammer-charge{from{opacity:.52;transform:scale(.97)}to{opacity:1;transform:scale(1.02)}}
 @media(prefers-reduced-motion:reduce){.boss-jade-aura::before{animation:none}}
+/* Root light climbs toward the heart, but never occupies the controls or nameplate. */
+.boss-root-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
+.boss-root-aura::before,.boss-root-aura::after{content:"";position:absolute;inset:0}
+.boss-root-aura::before{background:
+ radial-gradient(ellipse 41% 18% at 24% 93%,transparent 58%,#a2ff8785 68%,transparent 76%),
+ radial-gradient(ellipse 35% 15% at 80% 93%,transparent 58%,#cdfd779e 67%,transparent 79%),
+ radial-gradient(ellipse 13% 35% at 47% 96%,#d9f78b70,transparent 75%);
+ animation:root-rise 1.5s ease-in-out infinite alternate}
+.boss-root-aura::after{background:radial-gradient(ellipse 8% 17% at 45% 55%,#ffecabad,transparent 82%);animation:root-heart 1.5s ease-in-out infinite alternate}
+.boss-panorama[data-root-phase="renew"] .enemy-nameplate{border-color:#c7f690}
+.boss-panorama[data-root-phase="renew"] .enemy-intent{color:#e3ffbd;font-weight:750}
+.boss-panorama[data-root-phase="interrupted"] .enemy-intent{color:#ffdb9c}
+@keyframes root-rise{from{opacity:.38;transform:translateY(2%)}to{opacity:.96;transform:translateY(-3%)}}
+@keyframes root-heart{from{opacity:.40}to{opacity:.97}}
+@media(prefers-reduced-motion:reduce){.boss-root-aura::before,.boss-root-aura::after{animation:none}}
 /* Harpy wind follows the bank of the wings, not the already busy nameplate. */
 .boss-harpy-wind{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-harpy-wind::before{content:"";position:absolute;inset:0;background:
@@ -3141,7 +3156,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'stormHarpy','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
@@ -3194,6 +3209,14 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
      if(intent.code!=='eye')text(artHost,'','span','boss-sky-gust').setAttribute('aria-hidden','true');
      const headline={tailwind:'風が集まる',storm:'嵐の予兆',eye:'反撃の好機'}[intent.code];
      text(plate,headline+'：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(wideArt&&species==='briarTreant'&&intent?.code==='roots'&&!stopped){
+     const interrupted=e.interruptTurn===b.turn;
+     card.dataset.rootPhase=interrupted?'interrupted':'renew';
+     if(interrupted)text(plate,'再生を阻止した：根から光が消えた。','p','enemy-intent');
+     else{
+       text(artHost,'','span','boss-root-aura').setAttribute('aria-hidden','true');
+       text(plate,'根が光る：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+     }
    }else if(wideArt&&species==='stormHarpy'&&(intent?.code==='landing'||(!stopped&&['loft','dive'].includes(intent?.code)))){
      const code=intent.code;
      if(code==='landing'){
