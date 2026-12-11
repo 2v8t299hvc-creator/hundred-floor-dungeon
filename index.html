@@ -2034,6 +2034,10 @@ function expandedIntent(e,b=state?.battle){
  }
  const slot=e.slot||0;
  if(e.role==='normal'&&turn%4===(slot===0?3:0)){
+  if(e.species==='runeRaven'){
+    const first=heroInitiative(b)>=e.speed;
+    return cue('ravenSeal',first?'こちらが先手。巻物の後だと札が反応し、MPを追加で4失う。武器ならMPを守れ、ガードなら被害も軽減。':'カラスが先手。札より後に巻物を使えばMPの追加減少はない。');
+  }
   if(e.species==='voidLynx'){
     const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
     return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
@@ -2326,6 +2330,13 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    if(received>0){
      if(lit)log(e.name+'の爪に光が残り、HPの吸収を防いだ！');
      else mend(.12,Math.floor(received*.6));
+   }
+   return;
+ }
+ if(code==='ravenSeal'){
+   hit(true,.84);
+   if(paidRank>0&&state.mp>0&&!state.dead&&!guard&&!state.buffs.devil){
+     log('破魔の呪札が巻物の魔力に反応した！');drain('mp',4);
    }
    return;
  }
