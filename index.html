@@ -1930,7 +1930,7 @@ function expandedIntent(e,b=state?.battle){
   return null;
  }
  if(p==='punchcoil'){
-  if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。武器や攻撃巻物で最大HPの8%以上を一撃で削ると弱まる。ガードも有効。');
+  if(turn%4===signatureTurn)return cue('punchcoil','遅い重拳。先に土属性の武器を当てるか、武器や攻撃巻物の一撃で最大HPの8%以上を削ると弱まる。土の武器で崩すと盾を最低6に。ガードも有効。');
   return null;
  }
  if(p==='mantaCompass'){
@@ -2095,9 +2095,13 @@ function expandedCounter(e,amount,element,direct){
    rememberMonsterMove(e,intent.label);
    e.interruptTurn=b.turn;
  }
+ const groundsPunch=code==='punchcoil'&&weapon&&element==='earth'&&direct&&!enemyInactiveReason(e,b);
  const seversRoots=code==='roots'&&activeImpact==='smash'&&e.hp>0&&!e.escaped&&!enemyInactiveReason(e,b);
- if((code==='punchcoil'&&(weapon||spell)&&amount>=e.maxHp*.08)||(code==='roots'&&(seversRoots||element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
-   if(e.interruptTurn!==b.turn)log(e.name+'の'+intent.label+'を崩した！'+(seversRoots?' スマッシュで根を断った。':''));
+ if((code==='punchcoil'&&(groundsPunch||(weapon||spell)&&amount>=e.maxHp*.08))||(code==='roots'&&(seversRoots||element==='fire'||amount>=e.maxHp*.12))||(code==='forge'&&(element==='water'||amount>=e.maxHp*.12))||(code==='renew'&&(element==='light'||amount>=e.maxHp*.12))||(code==='eliteRoots'&&element==='fire')||(code==='eliteForge'&&element==='water')){
+   if(e.interruptTurn!==b.turn){
+     log(e.name+'の'+intent.label+'を崩した！'+(groundsPunch?' 土属性の一撃で踏み込みを崩した。':seversRoots?' スマッシュで根を断った。':''));
+     if(groundsPunch&&e.hp>Math.round(amount)&&state.shield<6){const add=6-state.shield;state.shield=6;log('踏み込みを崩した隙に盾を'+add+'追加。');}
+   }
    e.interruptTurn=b.turn;
  }
  const canCounter=counterReady(e,b)&&e.hp>Math.floor(amount);
@@ -3676,7 +3680,7 @@ const monsterTrialHints={
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
  damBeaver:'最初のターンはガード。次に風を帯びた武器で「攻撃」すると、放水をそらして水を盾にできます。',
  lanternMoth:'最初のターンに武器を命中させて「灯の幕」を破ろう。ガードだけで待った場合との違いを試せます。',
- reefMantis:'重拳の予兆が出たら、先に大きな一撃を当ててみよう。',
+ reefMantis:'土属性を刻んだ武器を用意。重拳の予兆が出たら、先に当てて踏み込みを崩そう。',
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
@@ -3711,6 +3715,7 @@ function startMonsterTrial(id){
    state.quickSpells=['earth1','light1'];
    state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  }
+ if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
  const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:id==='starGlassSlug'?[enemy,expandedEnemies.voidLynx]:[enemy];
