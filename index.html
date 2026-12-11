@@ -1703,6 +1703,7 @@ function recordChimeBeat(e,b){
  }
 }
 function houndCanHunt(){return state.hp*2<stats().hp;}
+function coralLinkedSnare(e,b,turn=b.turn){return e.species==='coralOtter'&&turn%4===2&&b.kind==='battle'&&b.enemies.some(a=>a!==e&&a.hp>0&&!a.escaped);}
 function expandedIntent(e,b=state?.battle){
  if(!expandedEnemies[e.species]||!b)return null;
  const turn=b.turn,p=e.profile,move=e.move;
@@ -1878,7 +1879,10 @@ function expandedIntent(e,b=state?.battle){
  }
  const partner=coverPartner(e,b);
  if(partner&&turn%4===1&&!e.effects.stun&&!e.effects.freeze&&!b.stop)return cue('duoCover',partner.name+'を守る。守り役を狙うか範囲魔法で攻めよう。','かばいの構え');
- if(e.species==='coralOtter'&&turn%4===2&&b.kind==='battle'&&b.enemies.some(a=>a!==e&&a.hp>0&&!a.escaped))return cue('snare','仲間がいる間は足を狙う。ガードでSP減少を防ぐ。');
+ if(coralLinkedSnare(e,b,turn)){
+  const first=heroInitiative(b)>=e.speed;
+  return cue('snare',first?'ガードでSP減少を防ぐ。先手の炎で縄を焼くか、先に相方を倒しても防げる。':'敵が先手。縄を受けるならガードでSPを守る。','珊瑚縄');
+ }
  if(e.role==='elite'&&turn%4===3){
   if(p==='mend')return cue('mend','傷を癒やす。削り切るか、行動不能にして止める。');
   if(p==='ward')return cue('ward','そのターンの属性ダメージを軽減する。');
@@ -2166,6 +2170,8 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  if(code==='hammer'||code==='charge'||code==='heavy'){hit(false,({hammer:1.56,charge:1.51,heavy:1.36})[code]);return;}
  if(code==='leech'){const before=state.hp;hit(false,.93);const received=Math.max(0,before-state.hp);if(received>0)mend(.12,Math.floor(received*.6));return;}
  if(code==='seal'||code==='weak'||code==='sap'||code==='snare'||code==='poison'){
+   const burnt=code==='snare'&&coralLinkedSnare(e,b)&&directHeroImpact(e,b)?.element==='fire';
+   if(burnt)log('炎の一撃で珊瑚縄を焼き、SP減少を防いだ！');
    const hpBeforeSeal=state.hp,shieldBeforeSeal=state.shield;
    hit(code!=='snare',code==='seal'?1.18:.84);
    if(code==='seal'&&!guard&&state.hp===hpBeforeSeal&&state.shield<shieldBeforeSeal){
@@ -2175,7 +2181,7 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    if(!state.dead&&!guard&&!state.buffs.devil){
      if(code==='seal'||code==='weak'){effect(state.debuffs,'weak',2);log('攻撃が弱体化した。');}
      if(code==='seal'||code==='sap')drain('mp',code==='seal'?8:4);
-     if(code==='snare')drain('sp',5);
+     if(code==='snare'&&!burnt)drain('sp',5);
      if(code==='poison'){effect(state.debuffs,'poison',3);log('毒を受けた。');}
    }
    return;

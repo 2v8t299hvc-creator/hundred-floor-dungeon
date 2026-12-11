@@ -251,3 +251,28 @@ test('glider theft has two distinct counters: guard, or a landed earth weapon be
  assert.equal(neutral.received,earth.received);
  for(const h of [neutral,play('attack',true,'slow'),play('attack',true,'fast',true),play('attack',true,'fast',false,true)])assert.equal(h.iron,false);
 });
+
+test('Coral Otter linked snare offers defense, early fire, or defeat the partner first',()=>{
+ function trial(action,{fast=true,partnerHp=600,solo=false,turn=2}={}){
+  const h=game(),{g,math,elements}=h;g.startNew(true,51);const s=g.state;
+  s.activeAlly=null;s.allies=[];
+  s.gear.weapon={...g.makeGear('sword'),power:45,spCost:1,accuracy:100,element:null};
+  s.scrolls.fire1=8;s.scrolls.dark1=8;s.mp=g.stats().mp;
+  math.random=()=>.1;
+  g.startBattle('battle',undefined,solo?[g.expandedEnemies.coralOtter]:[g.expandedEnemies.coralOtter,g.expandedEnemies.shellCrab]);
+  const b=s.battle,[e,partner]=b.enemies;b.turn=turn;
+  e.hp=e.maxHp=600;e.attack=g.stats().defense+10;e.speed=fast?1:9999;
+  if(partner){partner.hp=partnerHp;partner.maxHp=600;partner.defense=0;partner.speed=1;partner.attack=1;}
+  s.sp=Math.min(18,g.stats().sp-5);
+  g.drawBattle();const shown=labels(elements.get('combatants').children),sp=s.sp,hp=s.hp,mp=s.mp;
+  assert.ok(g.resolveTurn(action));return {shown,sp:s.sp-sp,hp:hp-s.hp,mp:mp-s.mp,otter:600-e.hp,log:b.log.join(' ')};
+ }
+ const fire={type:'spell',id:'fire1',target:0},dark={type:'spell',id:'dark1',target:0};
+ const f=trial(fire),d=trial(dark),guard=trial({type:'guard'}),kill=trial({type:'attack',target:1},{partnerHp:1});
+ assert.match(f.shown,/先手の炎/);assert.match(f.log,/珊瑚縄を焼き/);assert.equal(f.sp,0);assert.ok(f.otter>0&&f.mp>0);
+ assert.equal(d.sp,-5);assert.doesNotMatch(d.log,/珊瑚縄を焼き/);
+ assert.ok(guard.sp>0&&guard.hp<f.hp&&guard.otter===0);assert.equal(guard.mp,0);
+ assert.equal(kill.sp,-1);assert.doesNotMatch(kill.log,/珊瑚縄|SPが5減少/);
+ const slow=trial(fire,{fast:false});assert.match(slow.shown,/敵が先手/);assert.equal(slow.sp,-5);assert.doesNotMatch(slow.log,/珊瑚縄を焼き/);
+ const solo=trial(fire,{solo:true,turn:3});assert.equal(solo.sp,-5);assert.doesNotMatch(solo.log,/珊瑚縄を焼き/);
+});
