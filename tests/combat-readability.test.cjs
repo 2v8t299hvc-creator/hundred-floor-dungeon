@@ -99,3 +99,19 @@ test('the spell sheet preserves its selected scroll on cancel and provides the s
  assert.equal(commands.inert,false);assert.ok(!commands.classList.contains('hide'));
  guard.listeners.click();assert.equal(b.turn,2);
 });
+
+test('compact target names mirror art eligibility and spend exactly one valid action',()=>{
+ const h=two(),{g}=h,s=g.state,b=s.battle,toolbar=go(h,'battleTargets');
+ s.allies=[];s.activeAlly=null;b.enemies.forEach(e=>{e.hp=e.maxHp=1000;e.speed=1;});
+ b.enemies[0].effects.stunResist={remaining:2};g.assignQuickSpell(0,'wind3');g.drawBattle();
+ const shortcut=()=>go(h,'quickCasts').children[0], names=()=>read(toolbar).filter(n=>n.dataset?.targetName!==undefined),initial=s.scrolls.wind3;
+ shortcut().listeners.click();const [blocked,active]=names();
+ assert.equal(blocked.disabled,true);assert.match(text(blocked),/気絶耐性/);
+ blocked.listeners.click();assert.equal(b.turn,1);assert.equal(s.scrolls.wind3,initial);
+ toolbar.children.find(n=>n.textContent==='戻る').listeners.click();
+ active.listeners.click();assert.equal(b.turn,1);
+ shortcut().listeners.click();const [x,valid]=names();assert.equal(valid.disabled,false);
+ valid.listeners.click();assert.equal(b.turn,2);assert.equal(s.scrolls.wind3,initial-1);
+ assert.equal(b.enemies[0].hp,1000);assert.ok(b.enemies[1].hp<1000);
+ valid.listeners.click();assert.equal(b.turn,2);
+});

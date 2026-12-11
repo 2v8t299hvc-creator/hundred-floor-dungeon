@@ -214,6 +214,10 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .target-toolbar p{flex:1 1 120px;min-width:0;margin:0;font-size:.85rem;line-height:1.35;overflow-wrap:anywhere}
 .target-toolbar strong{display:block}
 .target-toolbar .action{flex:0 0 auto;min-height:44px;min-width:72px;padding:5px 9px}
+.target-name-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:5px;flex:1 0 100%;min-width:0}
+.target-name-list .action{min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.1;font-size:.79rem;text-align:left;background:#204d53;color:#fff4d4}
+.target-name-list .action small{display:block;font-size:.7rem;color:inherit;line-height:1.18;margin-top:2px}
+.target-name-list .action:disabled{opacity:.65}
 #commands:empty{display:none}
 #skillMenu{scroll-padding-top:58px}
 #skillMenu [data-battle-rest]{min-height:44px}
@@ -3885,7 +3889,7 @@ function chooseAttack(type){
  }
  selectedSpell=type;
  draw();
- const target=$('combatants').querySelector('.enemy-target:not(:disabled)');
+ const target=$('battleTargets').querySelector('[data-target-name]:not(:disabled)')||$('combatants').querySelector('.enemy-target:not(:disabled)');
  target?.focus({preventScroll:true});
  $('battleTargets').scrollIntoView?.({block:'start',inline:'nearest'});
 }
@@ -4009,6 +4013,14 @@ function enemyInactiveReason(e,b){
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
 const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink']]);
 const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+function battleTargetAction(b,selection,index){
+ const turn=b.turn,e=b.enemies[index],reason=spells[selection]?canCast(selection,index):'';
+ const act=()=>{
+   if(state?.battle!==b||b.turn!==turn||b.status!=='active'||selectedSpell!==selection||e.hp<=0||e.escaped||reason)return false;
+   return spells[selection]?cast(selection,index):resolveTurn({type:selection,target:index});
+ };
+ return {reason,act,label:e.name+'を狙う'+(reason?'：'+reason:'')};
+}
 function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
@@ -4018,8 +4030,18 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
  if(targeting){
    const instruction=text(toolbar,'','p');instruction.id='battleTargetInstruction';instruction.setAttribute('aria-live','polite');
    text(instruction,targetName+'の対象','strong');
-   text(instruction,'敵のイラストをタップ','span');
+   const available=b.enemies.flatMap((e,i)=>e.hp>0&&!e.escaped?[i]:[]);
+   text(instruction,'敵のイラストをタップ'+(available.length>1?'、または名前を選ぶ':''),'span');
    const stop=button(toolbar,'戻る',cancelBattleTarget,false,true);stop.setAttribute('aria-label','対象選択をやめる');
+   if(available.length>1){
+     const list=text(toolbar,'','div','target-name-list');list.setAttribute('role','group');list.setAttribute('aria-label','名前で標的を選ぶ');
+     for(const index of available){
+       const e=b.enemies[index],{reason,act,label}=battleTargetAction(b,selectedSpell,index);
+       const pick=button(list,e.name,act,!!reason,true);pick.dataset.targetName=String(index);
+       pick.setAttribute('aria-label',label);pick.setAttribute('aria-describedby','battleTargetInstruction');
+       if(reason)text(pick,reason,'small');
+     }
+   }
  }
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief-ink',goblinScout:'family-scout',goblinMage:'family-mage'};
  const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
@@ -4029,15 +4051,10 @@ function drawBattle(){const b=state.battle;$('battleTitle').textContent=(monster
  const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
    if(!wideArt)card.dataset.artTarget='true';
-   const selection=selectedSpell;
-   const blocked=spells[selection]?canCast(selection,index):'';
-   const pick=button(artHost,blocked||'狙う',()=>{
-     if(selectedSpell!==selection)return;
-     if(spells[selection])cast(selection,index);
-     else resolveTurn({type:selection,target:index});
-   },!!blocked);
+   const {reason,act,label}=battleTargetAction(b,selectedSpell,index);
+   const pick=button(artHost,reason||'狙う',act,!!reason);
    pick.className='enemy-target';
-   pick.setAttribute('aria-label',e.name+'を狙う'+(blocked?'：'+blocked:''));
+   pick.setAttribute('aria-label',label);
    pick.setAttribute('aria-describedby','battleTargetInstruction');
  }
  const plate=text(card,'','div','enemy-nameplate');text(plate,e.name+(e.boss?'【ボス】':''),'strong');const meter=text(plate,'','div','meter enemy-meter');const fill=text(meter,'','span');fill.style.width=(100*e.hp/e.maxHp)+'%';text(plate,'HP '+e.hp+'/'+e.maxHp+(e.escaped?' 離脱済み':''),'small');text(plate,Object.entries(e.effects).map(([id,v])=>effectNames[id]+' '+v.remaining).join(' ／ '),'p','enemy-effects');
