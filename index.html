@@ -2408,17 +2408,25 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
+function goblinHealPatient(e,b){
+ if(e.species!=='goblinMage'||b.turn%2!==0||!isGoblinFamily(b))return null;
+ const patients=b.enemies.filter(a=>a!==e&&a.hp>0&&!a.escaped&&a.hp<a.maxHp);
+ return patients.sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0]||null;
+}
+function goblinHealPreview(e,b){
+ if(e.species!=='goblinMage'||b.turn%2!==0||!isGoblinFamily(b))return '';
+ const patient=goblinHealPatient(e,b);
+ return patient?'回復の構え：今なら'+patient.name+'をHP'+Math.min(12,patient.maxHp-patient.hp)+'回復。負傷度で対象が変わる。':
+  '回復の構え：仲間が負傷すればHPを最大12回復。無傷なら攻撃。';
+}
 function enemyAction(e,guard,chosenEcho=null,atlasShelter=false,heroAction){const b=state.battle;if(e.effects.freeze||e.effects.stun){log(e.name+'は行動不能。');return;}if(e.effects.slow){e.slowCount++;if(e.slowCount%2===1){log(e.name+'はスロウで行動できない。');return;}}
  if(expandedEnemies[e.species]){expandedAction(e,guard,chosenEcho,atlasShelter,heroAction);return;}
- if(isGoblinFamily(b)&&e.species==='goblinMage'&&b.turn%2===0){
-   const patients=aliveEnemies().filter(ally=>ally!==e&&ally.hp<ally.maxHp);
-   const patient=patients.sort((x,y)=>(y.maxHp-y.hp)-(x.maxHp-x.hp))[0];
-   if(patient){
-     const recovered=Math.min(12,patient.maxHp-patient.hp);
-     patient.hp+=recovered;
-     log(e.name+'が'+patient.name+'のHPを'+recovered+'回復！');
-     return;
-   }
+ const patient=goblinHealPatient(e,b);
+ if(patient){
+   const recovered=Math.min(12,patient.maxHp-patient.hp);
+   patient.hp+=recovered;
+   log(e.name+'が'+patient.name+'のHPを'+recovered+'回復！');
+   return;
  }
  if(e.species==='dryad'&&b.turn%3===0){const n=Math.min(e.maxHp-e.hp,Math.ceil(e.maxHp*.08));e.hp+=n;if(n)log(e.name+'は芽吹きの力でHP'+n+'回復！');}if(b.turn%5===0&&activeAlly()&&!(e.species==='lamia'&&b.turn%3===0)){const ally=activeAlly(),n=damage(e.attack,4);ally.hp=Math.max(0,ally.hp-n);log(e.name+'が'+ally.name+'を攻撃！ '+n+'ダメージ。'+(ally.hp===0?' 仲間が倒れた！':''));return;}
  const magicAttack=['pixie','undine','salamander','goblinMage','lamia'].includes(e.species)||(!['goblin','goblinScout'].includes(e.species)&&b.turn%3===0);if(e.species==='goblin')log(e.name+'が棍棒を振り下ろした！');if(e.species==='goblinScout')log(e.name+'が短剣で素早く斬りつけた！');if(e.species==='goblinMage')log(e.name+'が小さな炎を放った！');if(e.species==='pixie')log(e.name+'が妖精の光を放った！');if(e.species==='undine')log(e.name+'が水流の魔法を放った！');if(e.species==='salamander')log(e.name+'が灼熱の炎を放った！');if(e.species==='dryad')log(e.name+'が蔓を振るった！');const serpentBurst=e.species==='lamia'&&b.turn%3===0;
@@ -4138,6 +4146,8 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>heroInitiative(b)?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
+   const healPreview=stopped?'':goblinHealPreview(e,b);
+   if(healPreview)text(plate,healPreview,'p','enemy-intent');
    if(wideArt&&species==='lamia'&&!stopped&&b.turn%3===0)card.dataset.lamiaMagic='ready';
    if(species==='forgeRhino'){
      const n=forgeRivets(e);text(plate,'鎧の鋲 '+n+'/2。'+(n?'主人公の武器・攻撃巻物のダメージ40%減。一撃ごとに1本外れる。':'鋲なし。今は軽減されない。'),'p','enemy-rivets');
