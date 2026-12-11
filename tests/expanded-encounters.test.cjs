@@ -276,3 +276,18 @@ test('Coral Otter linked snare offers defense, early fire, or defeat the partner
  const slow=trial(fire,{fast:false});assert.match(slow.shown,/敵が先手/);assert.equal(slow.sp,-5);assert.doesNotMatch(slow.log,/珊瑚縄を焼き/);
  const solo=trial(fire,{solo:true,turn:3});assert.equal(solo.sp,-5);assert.doesNotMatch(solo.log,/珊瑚縄を焼き/);
 });
+
+test('Quartz Pangolin uses the new bracing portrait in battle and guide while keeping the old asset',()=>{
+ const {g,e,elements}=ready(11,2);
+ const art='assets/visual/expanded/quartzPangolin-ink.webp';
+ assert.equal(e.species,'quartzPangolin');
+ assert.equal(g.expandedEnemies.quartzPangolin.art,art);
+ assert(require('node:fs').existsSync('assets/visual/expanded/quartzPangolin.webp'));
+ g.drawBattle();assert.ok(elements.get('combatants').children[0].children.some(x=>x.src===art));
+ g.drawFieldGuide();
+ const find=n=>n.src===art||(n.children||[]).some(find);
+ assert.ok(find(elements.get('fieldGuideContent')));
+ assert.match(labels(elements.get('combatants').children),/鉱鱗の構え/);
+ g.resolveTurn({type:'attack',target:0});
+ assert.match(labels(elements.get('combatants').children),/鱗のすき間|殻がほどけた/);
+});
