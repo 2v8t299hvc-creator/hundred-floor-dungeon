@@ -722,6 +722,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 #adventureBackup button,.base-actions .action{min-height:44px}
 #adventureBackupMessage{min-height:1.5em;overflow-wrap:anywhere}
 #adventureBackup button[hidden]{display:none!important}
+.enemy-figure[data-thorn-ready] .enemy-art{filter:drop-shadow(0 0 6px #b0ea69a6) drop-shadow(0 3px 5px #263821)}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -965,6 +966,7 @@ expandedEnemies.crystalRat.art='assets/visual/expanded/crystalRat-ink.webp';
 expandedEnemies.furnaceMinotaur.art='assets/visual/expanded/furnaceMinotaur-ink.webp';
 expandedEnemies.runeRaven.art='assets/visual/expanded/runeRaven-ink.webp';
 expandedEnemies.stargazerFox.art='assets/visual/expanded/stargazerFox-ink.webp';
+expandedEnemies.thornHare.art='assets/visual/expanded/thornHare-ink.webp';
 expandedEnemies.echoMole.art='assets/visual/expanded/echoMole-ink.webp';
 expandedEnemies.shadowJackal.art='assets/visual/expanded/shadowJackal-ink.webp';
 expandedEnemies.candleCat.art='assets/visual/expanded/candleCat-ink.webp';
@@ -4207,6 +4209,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>heroInitiative(b)?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
+   if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
    const healPreview=stopped?'':goblinHealPreview(e,b);
    if(healPreview)text(plate,healPreview,'p','enemy-intent');
    if(wideArt&&lamiaBurstReady(e,b)&&!stopped){
