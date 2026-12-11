@@ -765,6 +765,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
     <label for="debugPreset">試験用の型</label>
     <select id="debugPreset">
       <option value="balanced">バランス型（今まで通り）</option>
+      <option value="firstBoss" id="debugFirstBoss" disabled hidden>10F入門装備（炎の剣・なべのふた・薬2個）</option>
       <option value="blade">剣技型（侍の返し刃）</option>
       <option value="scroll">巻物型（魔術師の元素連鎖）</option>
       <option value="support">旅芸人型（応援の合図）</option>
@@ -1047,6 +1048,7 @@ function makeExpandedEnemy(t,floor,kind,index=0,count=1){
 }
 const practicePresets={
  balanced:{label:'バランス型',tip:''},
+ firstBoss:{label:'10F入門装備',tip:'炎を帯びた剣となべのふた、ポーション2個。巻物とガードも使って、ボスを練習できます。'},
  blade:{label:'剣技型',tip:'ガードの次は、侍の「返し刃」で攻撃。'},
  scroll:{label:'巻物型',tip:'ウォーターシールドで守って、次のターンにファイア。魔術師の「元素連鎖」でMPを節約できます。'},
  replay:{label:'ボス再現',tip:''},
@@ -3554,6 +3556,19 @@ function equipDepthTrial(s,floor){
  const a=stats(s);s.hp=a.hp;s.sp=a.sp;s.mp=a.mp;
 }
 function applyTrialPreset(s,floor,preset){
+ if(preset==='firstBoss'&&floor===10){
+  s.practicePreset=preset;
+  // Stable attainable-style early gear, not the high-floor pre-grown trial kit.
+  for(const [id,power] of Object.entries({sword:4,cloak:3,charm:2,lid:2,gloves:2,boots:2})){
+   const def=gearDefs[id],item={id,name:def.name,slot:def.slot,stat:def.stat,stars:1,power};
+   if(id==='sword')Object.assign(item,{spCost:2,accuracy:98,bonus:null,element:'fire',skill:'smash'});
+   s.gear[def.slot]=item;
+  }
+  s.potions=2;
+  s.quickSpells=['water1','fire1'];
+  const a=stats(s);s.hp=a.hp;s.sp=a.sp;s.mp=a.mp;
+  return;
+ }
  if(!['balanced','blade','scroll','merchant','support'].includes(preset))preset='balanced';
  if(preset==='balanced')return;
  s.practicePreset=preset;
@@ -4398,6 +4413,9 @@ $('monsterTrialForm').addEventListener('submit',event=>{
 });
 function updateDebugBoss(){
  const floor=Number($('debugFloor').value),row=$('debugBossRow'),select=$('debugBoss');
+ const first=$('debugFirstBoss'),isFirst=floor===10;
+ first.hidden=!isFirst;first.disabled=!isFirst;
+ if(!isFirst&&$('debugPreset').value==='firstBoss')$('debugPreset').value='balanced';
  if(row.dataset.floor===String(floor))return;
  row.dataset.floor=String(floor);
  select.replaceChildren();
