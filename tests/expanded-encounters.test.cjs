@@ -219,7 +219,7 @@ test('the clockwork beetle uses its redrawn art in battle and guide without repl
  const art='assets/visual/expanded/gearStag-ink.webp';
  const old='assets/visual/expanded/gearStag.webp';
  assert.equal(drive.art,art);assert.equal(drive.male,true);
- assert.equal(ally.art,'assets/visual/expanded/brassGolem.webp');
+ assert.equal(ally.species,'brassGolem');assert.equal(ally.art,g.expandedEnemies.brassGolem.art);
  const image=require('node:fs').readFileSync(art);
  assert.equal(image.toString('ascii',8,12),'WEBP');assert.ok(image.length<120000);
  drive.art=old;g.save();
