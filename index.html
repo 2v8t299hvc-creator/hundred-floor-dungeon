@@ -1234,7 +1234,7 @@ const jobTechniques={
  performer:['応援の合図','敵の大技に合わせて身を守り、同行中の仲間に支援を頼む。',r=>'SP'+(7-r)+'を使い、そのターンの被ダメージを半減し、最後に仲間の支援を発動（SP回復なし）。各戦闘1回。'],
  minstrel:['アンコール','もう一度、仲間に出番をつくる。',r=>'応援の合図が各戦闘2回になる。旅芸人★1以上が必要。'],
  thief:['煙幕','報酬を諦めて、消耗した状態での遭遇を切り抜ける。',r=>'各階1回、通常戦闘の最初のターンにSP'+(8-r)+'で、敵が動く前に離脱。強敵・レア・ボスには使えない。'],
- seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
+ seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階'+(r+1)+'回まで、手で開けた石版に隣接する未知の石版を1枚見抜く。未知の隣がなければ回数を使わない。'],
  archaeologist:['石版の測量','先読み任せにせず、気になる分かれ道を自分で確かめる。',r=>'各階1回、SP'+(6-r)+'で、いま開けられる石版から選んだ1枚の中身を知る。開放・戦闘はしない。ボス階では使えない。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
@@ -1246,7 +1246,7 @@ const jobTechniques={
  holyBlade:['聖盾の一撃','防御に残すか、無属性のスマッシュを光に変えるかを選ぶ。',r=>'無属性のスマッシュが命中すると、盾'+(7-r)+'を消費し光属性にする。通常攻撃・属性つきの攻撃・外れた時は盾を温存。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
- wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'各階で石版を見抜ける期間が'+r*2+'枚ぶん増える。'],
+ wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'先読みが各階'+r*2+'回増える。実際に未知の石版を見抜いたときだけ回数を使う。'],
  spiritKing:['精霊の残響','守ったり回復した後でも、連鎖へ戻れる。',r=>'単独でも元素連鎖が使え、対応巻物の間に1ターン挟める。軽減はさらに'+r*5+'%相当（最大45%）。'],
 };
 const jobOffensiveSpells=new Set(['fire1','fire4','water5','wind3','dark1','dark3','light5']);
@@ -1254,13 +1254,17 @@ const jobWeaveSpells=new Set(['fire1','fire4','water1','water5','wind3']);
 const jobWeaveElements=new Set(['fire','water','wind']);
 function jobRank(id,s=state){const j=jobs[id];return s?.jobs?.[j.tree]?.find(n=>n.id===id)?.rank||0;}
 function jobSalePrice(){return 1+jobRank('peddler')*2+jobRank('tradeKing')*2;}
+function jobProbeCap(){
+ const r=jobRank('seeker');return (r?r+1:0)+2*jobRank('wayfarer');
+}
+function jobProbeRemaining(cap=jobProbeCap()){
+ return Math.max(0,cap-state.cells.filter(c=>c.scoutedByJob).length);
+}
 function jobProbe(i){
- const r=jobRank('seeker'),cap=(r?r+1:0)+2*jobRank('wayfarer');
- if(!cap||state.cells.filter(c=>c.scoutedByJob).length>=cap)return false;
- state.cells[i].scoutedByJob=true;
- const near=state.cells.map((c,j)=>({c,j})).filter(({c,j})=>!c.open&&!c.known&&Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)===1);
- if(!near.length)return false;
- near[0].c.known=true;return true;
+ if(!jobProbeRemaining()||state.cells[i].scoutedByJob)return false;
+ const near=state.cells.find((c,j)=>!c.open&&!c.known&&Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)===1);
+ if(!near)return false;
+ near.known=true;state.cells[i].scoutedByJob=true;return true;
 }
 function jobElementLabel(key){return elements.find(([e])=>e===key)?.[1]||key;}
 function jobLastCast(b=state?.battle){const t=b?.jobTactics;return t&&t.castTurn<b.turn?t:null;}
@@ -3928,6 +3932,11 @@ function drawMapWayfinding(){
      const name=definitions[c.type].name, b=button(controls,name+' '+mapCoordinate(i),()=>state===floorView&&locateKnownTile(i),false,true);
      b.classList.add('map-checkpoint');
    }
+ }
+ const probeCap=jobProbeCap();
+ if(probeCap&&state.floor%10!==0){
+   const remaining=jobProbeRemaining(probeCap);
+   text(root,'先読み：'+(remaining?'この階であと'+remaining+'回（未知の隣を見抜いたときだけ消費）':'この階では使用済み'),'p','survey-notes scout-probe-note');
  }
  drawRecoveryWaypoints(root,floorView);
  drawSurveyWaypoints(root,floorView);
