@@ -422,3 +422,18 @@ test('normal forge blocks unequipped, capped and refined gear, and confirmation 
  assert.ok(btn('basicForgePick','body').disabled);
  assert.ok(n().some(x=>x.textContent.includes('この装備は「精製と精錬」')));
 });
+test('forge filter includes immediately actionable and affordably smelted gear, retaining receipts',()=>{
+ const h=game(),s=stage(h.g,40);s.ore=3;s.dust=2;s.refinedSteel=1;
+ openForge(h);const list=()=>nodes(h.elements.get('crafting'));
+ const btn=(name,key)=>list().find(n=>key===undefined?n.dataset[name]:n.dataset[name]===key);
+ const toggle=()=>btn('forgeReadyFilter').listeners.click();
+ assert(btn('refinePick','hearth'));toggle();
+ assert(!btn('refinePick','hearth'));assert(btn('refineShortcut','scrollRing'));assert(!btn('refinePick','temperScrollRing'));
+ const material=[s.ore,s.dust,s.refinedSteel];
+ toggle();assert(btn('refinePick','hearth'));assert.deepEqual([s.ore,s.dust,s.refinedSteel],material);
+ toggle();btn('refineShortcut','scrollRing').listeners.click();btn('refineConfirm','refine').listeners.click();
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[0,0,2]);
+ btn('refinePick','scrollRing').listeners.click();btn('refineConfirm','scrollRing').listeners.click();
+ assert.equal(s.refinedSteel,0);assert(btn('forgeReceipt','scrollRing'));
+ assert(!btn('refinePick','hearth'));assert(s.equipmentBag.some(x=>x.id==='scrollRing'));
+});

@@ -3257,7 +3257,7 @@ const refinedPlans={
  temperFoil:{label:'細剣を精錬',cost:'薄明鋼1',result:'装備中の疾風の細剣を強化',temper:'galeFoil'},
  temperBracelet:{label:'腕輪を精錬',cost:'薄明鋼1',result:'装備中の残火の腕輪を強化',temper:'emberBracelet'}
 };
-let forgePending=null,forgeReceipt=null,forgeRevision=0,forgeReclaimOpen=false,forgeRefineQty=1;
+let forgePending=null,forgeReceipt=null,forgeRevision=0,forgeReclaimOpen=false,forgeRefineQty=1,forgeReadyOnly=false;
 const steelRecipe={ore:3,dust:2,cap:99};
 function steelBatchLimit(){
  const {ore,dust,cap}=steelRecipe;
@@ -3277,7 +3277,7 @@ function forgeRecipeBlock(r){
 }
 function forgeSteelShortage(r){return Math.max(0,forgeSteelCost(r)-(state.refinedSteel||0));}
 function focusForgeControl(selector){
- const control=$('crafting').querySelector(selector);
+ const panel=$('crafting'),control=panel.querySelector(selector)||(forgeReadyOnly?panel.querySelector('[data-forge-ready-filter]'):null);
  (control?.disabled?control.closest('.forge-recipe'):control)?.scrollIntoView?.({block:'center'});
  if(!control?.disabled)control?.focus({preventScroll:true});
 }
@@ -3420,12 +3420,26 @@ function drawForgeSteelHelp(row,id,r,revision){
  },false,true);
  pick.dataset.refineShortcut=id;
 }
+function forgeCanPrepare(r){
+ return !forgeRecipeBlock(r)&&forgeSteelShortage(r)<=steelBatchLimit();
+}
 function drawRefinedForge(root){
  const panel=text(root,'','section','refined-forge');
  text(panel,'精製と精錬','h4');
  text(panel,'鉱石 '+state.ore+' ／ 魔素 '+state.dust+' ／ 薄明鋼 '+(state.refinedSteel||0),'p','forge-stock');
- const revision=forgeRevision;
- for(const [id,r] of Object.entries(refinedPlans)){
+ const revision=forgeRevision,plans=Object.entries(refinedPlans);
+ const canPrepare=plans.filter(([id,r])=>id!=='refine'&&forgeCanPrepare(r));
+ const toggle=button(panel,'今作れる・精錬できる装備だけ（'+canPrepare.length+'）',()=>{
+  if(revision!==forgeRevision||!forgeIsOpen())return;
+  forgeReadyOnly=!forgeReadyOnly;draw();focusForgeControl('[data-forge-ready-filter]');
+ },false,true);
+ toggle.dataset.forgeReadyFilter='true';toggle.setAttribute('aria-pressed',String(forgeReadyOnly));
+ text(panel,'手持ち素材から薄明鋼を精製すれば作れるものも含みます。','p','forge-preview');
+ if(forgeReadyOnly&&!canPrepare.length)text(panel,'作成・精錬できる装備はありません。絞り込みを解除すると必要な素材を確認できます。','p','forge-preview');
+ for(const [id,r] of plans){
+  const receipt=forgeReceipt;
+  const keepReceipt=receipt?.id===id&&receipt.owner===state&&receipt.pos===state.pos&&state.equipmentBag.includes(receipt.item);
+  if(forgeReadyOnly&&id!=='refine'&&forgePending?.id!==id&&!keepReceipt&&!forgeCanPrepare(r))continue;
   const row=text(panel,'','div','forge-recipe');
   if(id==='refine'){drawSteelBatch(row,revision);continue;}
   const block=refinedForgeBlock(id);
@@ -3434,8 +3448,7 @@ function drawRefinedForge(root){
   text(row,r.label,'strong');
   text(row,r.cost+'　→　'+forecast,'p','forge-preview');
   if(block)text(row,block,'small','forge-block');
-  const receipt=forgeReceipt;
-  if(receipt?.id===id&&receipt.owner===state&&receipt.pos===state.pos&&state.equipmentBag.includes(receipt.item)){
+  if(keepReceipt){
    text(row,receipt.item.name+'が完成。装備袋に入りました。','p','forge-preview').setAttribute('role','status');
    const review=button(row,'作った装備を見る',()=>showForgedItem(receipt,revision),false,true);
    review.dataset.forgeReceipt=id;
@@ -3557,7 +3570,7 @@ function applyTrialPreset(s,floor,preset){
  }
  const a=stats(s);s.hp=a.hp;s.mp=a.mp;s.sp=a.sp;
 }
-function resetStartView(){mapWaypointsOpen=false;gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';craftingOpen=false;attuneExpanded=false;forgePending=null;forgeReceipt=null;forgeReclaimOpen=false;exploreOpen=false;skillsOpen=false;targetSpell=null;selectedSpell=null;notice='';closeOverlays();}
+function resetStartView(){forgeReadyOnly=false;mapWaypointsOpen=false;gearFilter='all';gearSelection={slot:'weapon'};jobDetailOpen=false;selectedJobTree='adventure';selectedJob='adventurer';craftingOpen=false;attuneExpanded=false;forgePending=null;forgeReceipt=null;forgeReclaimOpen=false;exploreOpen=false;skillsOpen=false;targetSpell=null;selectedSpell=null;notice='';closeOverlays();}
 function normalTrialSource(){
  if(state&&!state.practice&&validSaved(state))return state;
  try{
