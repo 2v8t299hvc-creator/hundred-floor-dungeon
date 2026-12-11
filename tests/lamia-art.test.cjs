@@ -1,0 +1,22 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const {game}=require('./rpg-harness.cjs');
+const wide='assets/visual/expanded/lamia-ink-wide.webp';
+const nodes=n=>[n,...n.children.flatMap(nodes)];
+test('10F Lamia is wide in its own battle and guide, keeping previous saved battles compatible',()=>{
+ const {g,elements,data,math}=game();math.random=()=>.99;
+ assert(fs.existsSync('assets/visual/boss-lamia.webp'));
+ assert.equal(fs.readFileSync(wide).toString('ascii',8,12),'WEBP');assert(fs.statSync(wide).size<170000);
+ g.startNew(true,10,'balanced',2);g.step(6);g.state.activeAlly=null;
+ const img=()=>nodes(elements.get('combatants')).find(n=>n.src===wide);
+ const phase=()=>nodes(elements.get('combatants')).find(n=>n.dataset.lamiaMagic==='ready');
+ assert(img());assert(!phase());assert.equal(g.state.battle.enemies[0].species,'lamia');
+ g.resolveTurn({type:'guard'});g.resolveTurn({type:'guard'});assert(phase());
+ g.state.battle.enemies[0].effects.stun={remaining:1,max:1};g.drawBattle();assert(!phase());
+ delete g.state.battle.enemies[0].effects.stun;
+ g.save();const resumed=game(Object.fromEntries(data));resumed.elements.get('practice').listeners.click();assert(resumed.g.validSaved(resumed.g.state));
+ assert(nodes(resumed.elements.get('combatants')).some(n=>n.src===wide));
+ g.resolveTurn({type:'guard'});assert(!phase());
+ assert.match(g.state.battle.log.join(' '),/蛇王の魔光/);
+ assert(g.state.battle.enemies[0].effects.exposed);
+ g.drawFieldGuide();assert(nodes(elements.get('fieldGuideContent')).some(n=>n.src===wide&&n.alt.includes('ラーミア')));
+});

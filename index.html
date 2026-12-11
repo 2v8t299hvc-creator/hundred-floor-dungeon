@@ -287,6 +287,8 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{display:block;width:100%;height:auto!important;aspect-ratio:2;max-height:min(45dvh,380px);object-fit:contain;object-position:center}
 :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-target{inset:0;min-height:44px}
 :is(.boss-panorama,.elite-panorama) .enemy-nameplate{margin-top:4px}
+.boss-panorama[data-lamia-magic="ready"] .enemy-art{filter:drop-shadow(0 0 11px #b96ff1c7) drop-shadow(0 5px 8px #221137aa)}
+.boss-panorama[data-lamia-magic="ready"] .enemy-nameplate{border-color:#dfacf7}
 .boss-panorama[data-guard="mirror"] .enemy-art{filter:drop-shadow(0 0 9px #74f3e9b8) drop-shadow(0 5px 8px #051b23b3)}
 .boss-panorama[data-guard="mirror"] .enemy-nameplate{border-color:#9dfaf2}
 .boss-panorama[data-guard="mirror"] .enemy-intent{color:#bbfff7;font-weight:700}
@@ -2593,7 +2595,7 @@ const classicGuide={
  goblin:['いたずらゴブリン','goblin-flat'],goblinScout:['ゴブリン斥候','goblin-scout-flat'],goblinMage:['ゴブリン見習い術師','goblin-mage-flat'],
  undine:['ウンディーネ','undine-flat','強敵'],salamander:['サラマンダー','salamander-flat','強敵'],
  dryad:['ドリアード','dryad-flat','強敵'],wisp:['銀のウィスプ','wisp-flat','レア'],
- slimeKing:['スライムキング','boss-slime-king','ボス'],lamia:['ラーミア','boss-lamia','ボス'],
+ slimeKing:['スライムキング','boss-slime-king','ボス'],lamia:['ラーミア','expanded/lamia-ink-wide','ボス'],
  goblinFamily:['ゴブリンファミリー','family-chief-ink','ボス']
 };
 const guideProfileElement={dart:'wind',heavy:'earth',snare:'water',leech:'dark',rush:'wind',hex:'fire',weak:'earth',bait:'earth',poison:'dark',ward:'light',brace:'earth',sap:'time',recover:'light',rollguard:'earth',punchcoil:'water',lanternVeil:'light'};
@@ -4059,8 +4061,8 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink']]);
-const panoramicBosses=new Set(['slimeKing','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink']]);
+const panoramicBosses=new Set(['slimeKing','lamia','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function battleTargetAction(b,selection,index){
  const turn=b.turn,e=b.enemies[index],reason=spells[selection]?canCast(selection,index):'';
  const act=()=>{
@@ -4122,6 +4124,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>heroInitiative(b)?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
+   if(wideArt&&species==='lamia'&&!stopped&&b.turn%3===0)card.dataset.lamiaMagic='ready';
    if(species==='forgeRhino'){
      const n=forgeRivets(e);text(plate,'鎧の鋲 '+n+'/2。'+(n?'主人公の武器・攻撃巻物のダメージ40%減。一撃ごとに1本外れる。':'鋲なし。今は軽減されない。'),'p','enemy-rivets');
    }
