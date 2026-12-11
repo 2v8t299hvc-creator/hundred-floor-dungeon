@@ -291,3 +291,39 @@ test('Quartz Pangolin uses the new bracing portrait in battle and guide while ke
  g.resolveTurn({type:'attack',target:0});
  assert.match(labels(elements.get('combatants').children),/鱗のすき間|殻がほどけた/);
 });
+
+test('water on the gear stag before its ally lands a hit removes only the bonus',()=>{
+ const run=(element,target=0,late=false,chance=100,turn=2)=>{
+   const h=gearPair(turn),{g,math,s,drive,ally,b,elements}=h;
+   s.gear.weapon={...g.makeGear('sword'),element,accuracy:chance,spCost:1,power:1};
+   drive.hp=drive.maxHp=5000;ally.hp=ally.maxHp=5000;
+   if(late)ally.speed=1000;
+   math.random=()=>.6;g.drawBattle();
+   const hint=labels(elements.get('combatants').children),hp=s.hp;
+   assert.ok(g.resolveTurn({type:'attack',target}));
+   return {lost:hp-s.hp,log:b.log.join(' '),hint,alive:drive.hp>0&&ally.hp>0};
+ };
+ const water=run('water'),plain=run(null),earth=run('earth');
+ assert(water.alive&&water.lost>0&&water.lost<plain.lost);
+ assert.equal(earth.lost,plain.lost);
+ assert.match(water.hint,/クワガタに先に水属性攻撃/);
+ assert.match(water.log,/ぜんまいが水で止まった/);
+ assert.doesNotMatch(water.log,/加速した/);
+ assert.match(plain.log,/加速した/);
+ const wrong=run('water',1),late=run('water',0,true),miss=run('water',0,false,1),off=run('water',0,false,100,3);
+ for(const x of [wrong,late,miss]){assert.doesNotMatch(x.log,/水で止まった/);assert.match(x.log,/加速した/);}
+ assert.match(late.hint,/今は相方が先手/);
+ assert.doesNotMatch(off.log,/水で止まった|加速した/);
+});
+
+test('damaging water scroll works on both enemies, while a water shield is not a hit',()=>{
+ const a=gearPair(),slow=gearPair(),def=gearPair();
+ for(const x of [a,slow,def]){x.drive.hp=x.drive.maxHp=2500;x.ally.hp=x.ally.maxHp=2500;}
+ slow.ally.speed=1000;
+ const n=a.s.scrolls.water5,mp=a.s.mp;
+ assert.ok(a.g.cast('water5'));assert.equal(a.s.scrolls.water5,n-1);assert(a.s.mp<mp);
+ assert.match(a.b.log.join(' '),/ぜんまいが水で止まった/);assert(a.drive.hp<2500&&a.ally.hp<2500);
+ assert.ok(a.g.validSaved(a.s));
+ assert.ok(slow.g.cast('water5'));assert.match(slow.b.log.join(' '),/加速した/);assert.doesNotMatch(slow.b.log.join(' '),/水で止まった/);
+ assert.ok(def.g.cast('water1'));assert.match(def.b.log.join(' '),/加速した/);assert.doesNotMatch(def.b.log.join(' '),/水で止まった/);
+});

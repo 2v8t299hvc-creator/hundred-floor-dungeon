@@ -1752,7 +1752,11 @@ function expandedIntent(e,b=state?.battle){
  }
  if(p==='gearDrive'){
   const partner=drivePartner(e,b);
-  return partner?cue('gearDrive',partner.name+'の一撃を強化する。クワガタを止めるかガードしよう。'):null;
+  if(!partner)return null;
+  const wet=heroInitiative(b)>=enemyInitiative(partner,b)
+   ?'クワガタに先に水属性攻撃を当てれば、強化を外せる。'
+   :'今は相方が先手。水属性で止めるには、相方の攻撃より先に当てる必要がある。';
+  return cue('gearDrive',partner.name+'の一撃を強化する。'+wet+' ガードなら強い一撃も軽減できる。');
  }
  if(p==='rollguard'){
   if(turn%4===signatureTurn)return cue('rollguard','武器ダメージを軽減する。今は巻物・回復・ガードが有効。');
@@ -2231,7 +2235,10 @@ function enemyAction(e,guard,chosenEcho=null,atlasShelter=false,heroAction){cons
 }
 function expandedStrike(e,magicAttack,guard,mult=1,override=null,style='received'){
  const b=state.battle,a=stats();
- const driver=override===null&&style==='received'&&driveSource(e,b);
+ const source=override===null&&style==='received'&&driveSource(e,b);
+ const wet=source&&directHeroImpact(source,b)?.element==='water';
+ if(wet){log(source.name+'のぜんまいが水で止まった！ '+e.name+'は通常の威力で攻撃する。');rememberMonsterMove(source,source.move);}
+ const driver=source&&!wet;
  if(driver){log(driver.name+'のぜんまいが'+e.name+'の一撃を加速した！');rememberMonsterMove(driver,driver.move);}
  let raw=override??(magicAttack?damage(e.magic,a.resist,mult):damage(e.attack,a.defense,mult));if(driver)raw=Math.ceil(raw*1.45);if(e.effects.powerEnemy)raw=Math.round(raw*1.5);if(guard)raw=Math.floor(raw*(.5-Math.min(.25,(jobBonus().guard||0)*.01)));if(state.buffs.iron)raw=Math.floor(raw*.5);let reflect=0;if(state.buffs.barrier){reflect=raw-Math.floor(raw*.5);raw-=reflect;}
  const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw,style);if(reflect){const previous=activeImpact;activeImpact='barrier-reflect';log('火炎の障壁で反射！');hurtEnemy(e,reflect,false,'fire');activeImpact=previous;}
