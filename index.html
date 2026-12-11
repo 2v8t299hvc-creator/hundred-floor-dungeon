@@ -2151,7 +2151,10 @@ function directHeroImpact(e,b){
  const target=b.enemies.indexOf(e);
  return pendingImpacts.find(x=>x.target===target&&x.amount>0&&(['attack','smash'].includes(x.style)||x.style.startsWith('spell-')));
 }
+function lamiaBurstReady(e,b){return e.species==='lamia'&&b.turn%3===0;}
 function enemyInitiative(e,b){
+ // Charging the magic light leaves time for even a slow weapon to interrupt.
+ if(lamiaBurstReady(e,b))return 0;
  const code=expandedIntent(e,b)?.code;
  if(code==='kiteGlide')return kiteGlideSpeed;
  if(code==='kiteLift'||['mantaDial','mantaGale','mantaBolt','mantaCalm'].includes(code))return 0;
@@ -2429,12 +2432,19 @@ function enemyAction(e,guard,chosenEcho=null,atlasShelter=false,heroAction){cons
    return;
  }
  if(e.species==='dryad'&&b.turn%3===0){const n=Math.min(e.maxHp-e.hp,Math.ceil(e.maxHp*.08));e.hp+=n;if(n)log(e.name+'は芽吹きの力でHP'+n+'回復！');}if(b.turn%5===0&&activeAlly()&&!(e.species==='lamia'&&b.turn%3===0)){const ally=activeAlly(),n=damage(e.attack,4);ally.hp=Math.max(0,ally.hp-n);log(e.name+'が'+ally.name+'を攻撃！ '+n+'ダメージ。'+(ally.hp===0?' 仲間が倒れた！':''));return;}
- const magicAttack=['pixie','undine','salamander','goblinMage','lamia'].includes(e.species)||(!['goblin','goblinScout'].includes(e.species)&&b.turn%3===0);if(e.species==='goblin')log(e.name+'が棍棒を振り下ろした！');if(e.species==='goblinScout')log(e.name+'が短剣で素早く斬りつけた！');if(e.species==='goblinMage')log(e.name+'が小さな炎を放った！');if(e.species==='pixie')log(e.name+'が妖精の光を放った！');if(e.species==='undine')log(e.name+'が水流の魔法を放った！');if(e.species==='salamander')log(e.name+'が灼熱の炎を放った！');if(e.species==='dryad')log(e.name+'が蔓を振るった！');const serpentBurst=e.species==='lamia'&&b.turn%3===0;
+ const magicAttack=['pixie','undine','salamander','goblinMage','lamia'].includes(e.species)||(!['goblin','goblinScout'].includes(e.species)&&b.turn%3===0);if(e.species==='goblin')log(e.name+'が棍棒を振り下ろした！');if(e.species==='goblinScout')log(e.name+'が短剣で素早く斬りつけた！');if(e.species==='goblinMage')log(e.name+'が小さな炎を放った！');if(e.species==='pixie')log(e.name+'が妖精の光を放った！');if(e.species==='undine')log(e.name+'が水流の魔法を放った！');if(e.species==='salamander')log(e.name+'が灼熱の炎を放った！');if(e.species==='dryad')log(e.name+'が蔓を振るった！');const serpentBurst=lamiaBurstReady(e,b);
  if(serpentBurst){
-   log('ラーミアが蛇王の魔光を放った！ 次のターンは守りが薄い。');
-   effect(e.effects,'exposed',2);
+   rememberMonsterMove(e,'蛇王の魔光');
+   const broken=directHeroImpact(e,b)?.style==='smash';
+   if(broken)log('スマッシュで魔光を散らした！ 一撃は弱まるが、守りの隙はできない。');
+   else{
+     log('ラーミアが蛇王の魔光を放った！ 次のターンは守りが薄い。');
+     effect(e.effects,'exposed',2);
+   }
+   expandedStrike(e,true,guard,broken?.48:1.48);
+   return;
  }
- expandedStrike(e,magicAttack,guard,serpentBurst?1.35:1);
+ expandedStrike(e,magicAttack,guard);
 }
 function expandedStrike(e,magicAttack,guard,mult=1,override=null,style='received'){
  const b=state.battle,a=stats();
@@ -4161,7 +4171,11 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(stopped)timing.dataset.blocked='true';
    const healPreview=stopped?'':goblinHealPreview(e,b);
    if(healPreview)text(plate,healPreview,'p','enemy-intent');
-   if(wideArt&&species==='lamia'&&!stopped&&b.turn%3===0)card.dataset.lamiaMagic='ready';
+   if(wideArt&&lamiaBurstReady(e,b)&&!stopped){
+     card.dataset.lamiaMagic='ready';
+     const smash=weaponInfo().skill==='smash';
+     text(plate,'魔光の予兆：'+(smash&&state.sp>=4?'先にスマッシュ（SP4）が当たれば弱まる。':'スマッシュ（SP4）は'+(smash?'SP不足。':'装備していない。'))+' ガードで受けると次のターンに隙ができる。','p','enemy-intent');
+   }
    if(species==='forgeRhino'){
      const n=forgeRivets(e);text(plate,'鎧の鋲 '+n+'/2。'+(n?'主人公の武器・攻撃巻物のダメージ40%減。一撃ごとに1本外れる。':'鋲なし。今は軽減されない。'),'p','enemy-rivets');
    }
@@ -4310,8 +4324,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
  }if(b.golem)text(cards,'◆ ゴーレム HP '+b.golem.hp+'/'+b.golem.maxHp,'div','golem-badge');const living=b.status==='active'?aliveEnemies():[];
  const bossHint=living.some(e=>e.species==='slimeKing')?'無属性半減。属性武器や巻物が有効。':
    isGoblinFamily(b)&&living.length>0?'斥候は親分を守り、術師は仲間を回復する。':
-   living.some(e=>e.species==='lamia'&&e.effects.exposed)?'魔光を放った直後だ。今が攻め時！':
-   b.turn%3===0&&living.some(e=>e.species==='lamia'&&!enemyInactiveReason(e,b))?'ラーミアが魔光をためている！':'';
+   living.some(e=>e.species==='lamia'&&e.effects.exposed)?'魔光を放った直後だ。今が攻め時！':'';
 
  $('battleCaption').textContent=battleCaptionText(b)+(bossHint?'　'+bossHint:'');if(lastVisualTurn!==b.turn){$('battle').classList.remove('turn-pulse');void $('battle').offsetWidth;$('battle').classList.add('turn-pulse');lastVisualTurn=b.turn;}drawJobBattleHint(b);const commands=$('commands');commands.replaceChildren();commands.classList.toggle('hide',skillSheet);commands.inert=skillSheet;const detail=$('skillMenu');detail.replaceChildren();$('battleActions').replaceChildren();if(!targeting&&b.status==='active'){button(commands,'攻撃（SP'+weaponInfo().spCost+'）',()=>chooseAttack('attack'),state.sp<weaponInfo().spCost).dataset.battleAttack='true';button(commands,'ガード',()=>resolveTurn({type:'guard'})).dataset.battleGuard='true';if(jobRank('performer')){
  const block=rallyBlock(b),label='応援の合図（SP'+rallyCost()+'）',ally=activeAlly();
