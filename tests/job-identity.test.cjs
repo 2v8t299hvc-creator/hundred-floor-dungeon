@@ -159,3 +159,34 @@ test('Thief smoke trades SP and rewards for one initiative-free opening escape p
  resumed.state.battle.turn=1;resumed.state.jobs.adventure.at(-1).rank=3;
  assert.equal(cmd(resumed,'smoke'),true);assert.equal(resumed.state.sp,15);
 });
+
+test('Archaeologist can survey a chosen reachable tile without opening it, spending once per floor',()=>{
+ const {g,elements,data}=game();g.startNew(false);
+ const control=()=>elements.get('mapWayfinding');
+ const drawState=()=>{
+  g.state.jobs.adventure=path('adventurer','seeker','explorer','archaeologist');
+  g.state.cells=Array.from({length:30},(_,i)=>({type:i===1?'strong':i===5?'hp':'empty',open:i===0,used:i===0}));
+  g.state.pos=0;g.state.sp=9;g.drawMap();
+ };
+ drawState();const before={hp:g.state.hp,pos:g.state.pos,items:g.state.ore};
+ assert.equal(find(control(),'1行2列').length,1);
+ assert.equal(find(control(),'2行1列').length,1);
+ assert.equal(find(control(),'4行1列').length,0);
+ const stale=find(control(),'2行1列')[0];find(control(),'1行2列')[0].listeners.click();
+ assert.equal(g.state.sp,4);assert.equal(g.state.battle,null);assert.equal(g.state.pos,before.pos);
+ assert.equal(g.state.hp,before.hp);assert.equal(g.state.ore,before.items);
+ assert.deepEqual({...g.state.cells[1]},{type:'strong',open:false,used:false,known:true,surveyedByJob:true});
+ stale.listeners.click();assert.equal(g.state.sp,4);assert.equal(g.state.cells[5].known,undefined);
+ assert.equal(g.validSaved(g.state),true);
+ const resumed=game(Object.fromEntries(data));
+ assert.equal(resumed.g.state.cells[1].surveyedByJob,true);
+ resumed.g.drawMap();assert.ok(find(resumed.elements.get('mapWayfinding'),'この階では測量済み').length);
+ const malformed=JSON.parse(JSON.stringify(g.state));malformed.cells[5].surveyedByJob=true;malformed.cells[5].known=true;
+ assert.equal(g.validSaved(malformed),false);
+ drawState();const noSp=find(control(),'2行1列')[0];g.state.sp=4;noSp.listeners.click();
+ assert.equal(g.state.sp,4);assert.equal(g.state.cells[5].known,undefined);
+ g.state.jobs.adventure[3].rank=3;g.drawMap();find(control(),'2行1列')[0].listeners.click();
+ assert.equal(g.state.sp,1);assert.equal(g.state.cells[5].known,true);assert.equal(g.state.cells[5].open,false);
+ g.startNew(true,10);g.state.jobs.adventure=path('adventurer','seeker','explorer','archaeologist');g.drawMap();
+ assert.equal(find(control(),'石版の測量').length,0);
+});

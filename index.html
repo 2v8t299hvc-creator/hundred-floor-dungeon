@@ -174,6 +174,7 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .map-wayfinding details{margin-top:4px;font-size:12px}
 .map-wayfinding summary{cursor:pointer;padding:5px 0;color:#ffdfa0}
 .map-waypoints{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+.survey-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px;max-height:min(160px,36vh);overflow:auto;padding:2px}.survey-choices button{min-height:44px}.survey-notes{margin-top:4px}
 .tile.map-located{outline:3px solid #ffe182!important;outline-offset:-3px;box-shadow:0 0 10px #f6c66b95;z-index:2}
 .spell-fx-host {position:relative}
 .cast-fx {
@@ -1201,6 +1202,7 @@ const jobTechniques={
  minstrel:['アンコール','もう一度、仲間に出番をつくる。',r=>'応援の合図が各戦闘2回になる。旅芸人★1以上が必要。'],
  thief:['煙幕','報酬を諦めて、消耗した状態での遭遇を切り抜ける。',r=>'各階1回、通常戦闘の最初のターンにSP'+(8-r)+'で、敵が動く前に離脱。強敵・レア・ボスには使えない。'],
  seeker:['先読み','危険や宝箱を見抜き、進む道を選ぶ。',r=>'各階で最初の'+(r+1)+'枚を手で開く間、近くの石版を1枚ずつ見抜く。'],
+ archaeologist:['石版の測量','先読み任せにせず、気になる分かれ道を自分で確かめる。',r=>'各階1回、SP'+(6-r)+'で、いま開けられる石版から選んだ1枚の中身を知る。開放・戦闘はしない。ボス階では使えない。'],
  samurai:['返し刃','守った次の手で大きく斬り返す。',r=>'ガードの次のターン、武器の主攻撃が'+(18+r*7)+'%強くなる。'],
  spellblade:['帯魔の一太刀','巻物から剣へつなぎ、敵の守りを崩す。',r=>'攻撃巻物を使った後'+(r>=3?'2':'1')+'ターン、次の武器攻撃に同じ属性を宿す。'],
  runeKnight:['魔力還流','攻撃巻物から武器へつなぎ、使った魔力の一部を取り戻す。',r=>'魔剣士を経由しなくても帯魔が使える。帯魔の一撃でダメージを与えるとMP最大'+(r+1)+'回復（元の巻物の実消費−1まで）。'],
@@ -1432,6 +1434,8 @@ function validJobTactics(t,turn){
 function validSaved(s){
  try{if(!validJobs(s))return false;if(!s||s.version!==3||typeof s.practice!=='boolean'||!integer(s.floor,1,100)||!integer(s.generation,1)||!integer(s.pos,0,29)||!Array.isArray(s.cells)||s.cells.length!==30||!s.cells.every(c=>c&&Object.hasOwn(definitions,c.type)&&typeof c.open==='boolean'&&typeof c.used==='boolean'&&(!c.used||c.open)&&(!c.facility||Object.hasOwn(facilities,c.facility))&&(!c.preDamage||integer(c.preDamage))&&(!c.preStun||integer(c.preStun,1,1)))||!s.cells[s.pos].open)return false;
  if(!validExpedition(s))return false;
+ const surveyed=s.cells.filter(c=>c.surveyedByJob!==undefined);
+ if(surveyed.length&&(surveyed.length!==1||surveyed[0].surveyedByJob!==true||surveyed[0].known!==true||!jobRank('archaeologist',s)||s.floor%10===0))return false;
  if(s.smokedFloors!==undefined&&(!Array.isArray(s.smokedFloors)||s.smokedFloors.length>90||new Set(s.smokedFloors).size!==s.smokedFloors.length||s.smokedFloors.some(f=>!integer(f,1,99)||f%10===0)))return false;
  if(s.camps!==undefined&&(!Array.isArray(s.camps)||s.camps.length>realms.length||new Set(s.camps).size!==s.camps.length||s.camps.some(n=>!integer(n,0,realms.length-1))))return false;
  if(s.quickSpells!==undefined&&(!Array.isArray(s.quickSpells)||s.quickSpells.length!==2||s.quickSpells.some(x=>x!==null&&!shortcutSpell(x))||(s.quickSpells[0]&&s.quickSpells[0]===s.quickSpells[1])))return false;
@@ -3589,6 +3593,35 @@ function drawRecoveryWaypoints(root,floorView){
    b.classList.add('map-checkpoint');
  }
 }
+function surveyMapBlock(i){
+ if(!state||!jobRank('archaeologist')||state.battle||state.dead||state.complete||state.transition||state.loot||targetSpell||$('crossroadDialog').open||state.floor%10===0)return '今は測量できません';
+ if(state.cells.some(c=>c.surveyedByJob))return 'この階では測量済み';
+ if(state.sp<6-jobRank('archaeologist'))return 'SPが足りません';
+ if(i!==undefined&&(!integer(i,0,29)||knownTile(state.cells[i])||!adjacent(i)))return '今開けられる未調査の石版を選んでください';
+ return '';
+}
+function surveyMapTile(i){
+ if(surveyMapBlock(i))return false;
+ const c=state.cells[i];state.sp-=6-jobRank('archaeologist');c.known=true;c.surveyedByJob=true;
+ say('石版の測量：'+mapCoordinate(i)+'に'+definitions[c.type].name+'がある。石版はまだ閉じている。');
+ save();draw();locateKnownTile(i);return true;
+}
+function drawSurveyWaypoints(root,floorView){
+ const rank=jobRank('archaeologist');if(!rank||state.floor%10===0)return;
+ const blocked=surveyMapBlock();
+ if(blocked){text(root,'石版の測量：'+blocked,'p','survey-notes');return;}
+ const legal=state.cells.flatMap((c,i)=>!knownTile(c)&&adjacent(i)?[i]:[]);
+ if(!legal.length)return;
+ const box=text(root,'','details');
+ text(box,'遺跡探検家：石版の測量（SP'+(6-rank)+'・各階1回）','summary');
+ text(box,'調べたい座標を1つ選ぶ。中身だけが分かり、石版は開かない。','p');
+ const controls=text(box,'','div','survey-choices');
+ for(const i of legal){
+   const tile=state.cells[i],b=button(controls,mapCoordinate(i),()=>state===floorView&&state.cells[i]===tile&&surveyMapTile(i),false,true);
+   b.addEventListener('focus',()=>{const selected=Array.from($('map').children).find(n=>n.dataset.tileIndex===String(i));if(!selected)return;for(const n of $('map').children)n.classList.remove('map-located');selected.classList.add('map-located');});
+   b.setAttribute('aria-label',mapCoordinate(i)+'を測量、SP'+(6-rank));
+ }
+}
 function drawMapWayfinding(){
  const root=$('mapWayfinding');
  const previous=Array.from(root.children).find(n=>n.className==='recovery-waypoints');
@@ -3627,6 +3660,7 @@ function drawMapWayfinding(){
    }
  }
  drawRecoveryWaypoints(root,floorView);
+ drawSurveyWaypoints(root,floorView);
 }
 function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$('message').textContent=state.msg;$('progress').textContent='開放 '+state.cells.filter(c=>c.open).length+'/30';const arena=state.cells[bossArenaAnchor]?.type==='bossArena';
  root.classList.toggle('boss-board',arena);
