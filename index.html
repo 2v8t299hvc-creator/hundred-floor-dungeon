@@ -1233,6 +1233,7 @@ const jobTechniques={
  prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
  priest:['浄めのキュア','毒を受けても、少ない魔力で立て直す。',()=> '戦闘中、毒のときにキュアを使うと毒も治す（各戦闘1回）。毒以外はフルウォッシュで。'],
  juggernaut:['甲砕きの呼吸','休憩で息を整え、次のスマッシュで甲殻や装甲を突き崩す。',r=>'休憩の次のターン、スマッシュは甲殻・装甲による軽減を'+(25+r*25)+'%無視。盾・魔法障壁・味方のかばいは残る。'],
+ holyBlade:['聖盾の一撃','防御に残すか、無属性のスマッシュを光に変えるかを選ぶ。',r=>'無属性のスマッシュが命中すると、盾'+(7-r)+'を消費し光属性にする。通常攻撃・属性つきの攻撃・外れた時は盾を温存。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'各階で石版を見抜ける期間が'+r*2+'枚ぶん増える。'],
@@ -1267,6 +1268,10 @@ function heavyArmorMultiplier(code,element,weapon){
  if((code==='carapace'||code==='eliteArmor')&&!element||code==='rollguard'&&weapon)return .55;
  if(code==='brace')return .69;
  return 1;
+}
+function jobHolySmashCost(b=state?.battle,w=weaponInfo()){
+ const rank=jobRank('holyBlade'),cost=7-rank;
+ return b?.status==='active'&&rank&&w.skill==='smash'&&!w.element&&!jobAffinity(b)&&state.shield>=cost?cost:0;
 }
 function jobSamuraiReady(b=state?.battle){return b?.jobTactics?.guardTurn===b?.turn-1?jobRank('samurai'):0;}
 function jobShield(amount,name){
@@ -1343,6 +1348,7 @@ function drawJobBattleHint(b){
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
   const heavy=jobHeavyReady(b);
   if(heavy)hints.push('甲砕きの呼吸：今だけスマッシュが甲殻・装甲の軽減を'+(25+heavy*25)+'%無視');
+  const holy=jobHolySmashCost(b);if(holy)hints.push('聖盾の一撃：スマッシュ命中で盾'+holy+'を光に。通常攻撃なら温存');
   const affinity=jobAffinity(b);
   if(affinity){
     const mp=jobRuneRefund(b);
@@ -2461,7 +2467,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
 
  const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false,rested=false,spent=0;
- function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const emptiedSP=state.sp===0,w=weaponInfo(),affinity=jobAffinity(b),weaponElement=affinity||w.element;if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
+ function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const emptiedSP=state.sp===0,w=weaponInfo(),affinity=jobAffinity(b),holyCost=action.type==='smash'?jobHolySmashCost(b,w):0,weaponElement=affinity||w.element||(holyCost?'light':null);if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}if(holyCost){state.shield-=holyCost;log('聖盾の一撃！ 盾'+holyCost+'を光に変えた。');}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
  const beforeHit=en.hp;
  hurtEnemy(en,dealt,true,weaponElement);
  if(emptiedSP&&en.hp<beforeHit&&!state.dead&&state.gear.neck?.id==='lastSparkCharm'&&!b.lastSparkUsed){
@@ -3961,7 +3967,11 @@ function drawBattleSkillSheet(detail){
  if(canRest&&state.gear.neck?.id==='hearthCharm'&&!b.hearthUsed&&state.shield<hearthShield)
    text(detail,'火守りの首飾り：休憩した時点で盾を'+hearthShield+'まで張る。相手が先に動いた場合、その攻撃は防げません。','p','section-sub');
  button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
- if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
+ if(weaponInfo().skill==='smash'){
+   const holy=jobHolySmashCost(b);
+   button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
+   if(holy)text(detail,'聖盾の一撃：命中時に盾'+holy+'を光に変えます。先手の敵に盾を削られると通常のスマッシュです。','p','section-sub');
+ }
  if(jobRank('thief')&&b.kind==='battle'&&state.floor%10!==0&&!bossFleeLocked(b)){
   const blocked=smokeBlock(b),label='煙幕（SP'+smokeCost()+'）';
   const action=button(detail,label,()=>resolveTurn({type:'smoke'}),!!blocked,true);
