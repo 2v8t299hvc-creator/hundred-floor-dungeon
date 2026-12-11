@@ -287,6 +287,8 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-art{display:block;width:100%;height:auto!important;aspect-ratio:2;max-height:min(45dvh,380px);object-fit:contain;object-position:center}
 :is(.boss-panorama,.elite-panorama) .boss-art-frame .enemy-target{inset:0;min-height:44px}
 :is(.boss-panorama,.elite-panorama) .enemy-nameplate{margin-top:4px}
+.enemy-figure[data-ram-armor="ready"] .enemy-art{filter:drop-shadow(0 0 7px #f7748fb2) drop-shadow(0 3px 5px #2b1720aa)}
+.enemy-figure[data-ram-armor="ready"] .enemy-nameplate{border-color:#ee9dae}
 .boss-panorama[data-lamia-magic="ready"] .enemy-art{filter:drop-shadow(0 0 11px #b96ff1c7) drop-shadow(0 5px 8px #221137aa)}
 .boss-panorama[data-lamia-magic="ready"] .enemy-nameplate{border-color:#dfacf7}
 .boss-panorama[data-guard="mirror"] .enemy-art{filter:drop-shadow(0 0 9px #74f3e9b8) drop-shadow(0 5px 8px #051b23b3)}
@@ -948,6 +950,7 @@ const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
+expandedEnemies.prismRam.art='assets/visual/expanded/prismRam-ink.webp';
 expandedEnemies.cryptKnight.art='assets/visual/expanded/cryptKnight-ink.webp';
 expandedEnemies.tombHyena.art='assets/visual/expanded/tombHyena-ink.webp';
 expandedEnemies.starGlassSlug.art='assets/visual/expanded/starGlassSlug-ink.webp';
@@ -4169,6 +4172,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const stopped=enemyInactiveReason(e,b),intent=expandedEnemies[e.species]?expandedIntent(e,b):null;
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>heroInitiative(b)?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
+   if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    const healPreview=stopped?'':goblinHealPreview(e,b);
    if(healPreview)text(plate,healPreview,'p','enemy-intent');
    if(wideArt&&lamiaBurstReady(e,b)&&!stopped){
