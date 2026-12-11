@@ -982,7 +982,7 @@ const alternateArenaBosses={
  40:{4:{species:'bellHound',name:'雨鈴の番犬バロウ',profile:'houndHunt',move:'手負い狩り',
    plan:['鈴を構えた次のターン、主人公のHPが半分未満だと、手負い狩りの威力が上がる。','攻撃は遅い。同じターンでもポーションやキュアで半分以上まで回復すれば威力を抑えられる。回復できなければガード。']},
      5:{species:'mooncapSage',name:'月茸導師オルム',profile:'mooncapBloom',move:'茸月の開花',
-       plan:['胞子が舞うターンはガードで毒を防げる。','茸月の開花は毒を吸い取って強くなる。先にフルウォッシュで毒を消すか、ガードで強い一撃を受けよう。']}},
+       plan:['ガードで毒を防いでSPを回復。火炎の障壁ならMPと巻物を使う代わりに、毒を防ぎながら胞子の一撃を反射する。','茸月の開花は毒を吸い取って強くなる。先にフルウォッシュや神官の浄めのキュアで毒を消すか、ガードで強い一撃を受けよう。']}},
  50:{4:{species:'orreryOwl',name:'星盤梟セレス',profile:'orreryRead',move:'星読みの結界',
    plan:['星盤が動くターンに主人公の武器か巻物でダメージを当てると、次のターンは同じ種類を軽減する。','違う種類の攻撃は強く通る。武器だけで戦うなら、星を読むターンはガードや回復に回してもいい。']},
      5:{species:'eclipseAtlas',name:'夜環甲カロン',profile:'atlasLantern',move:'夜渡りの灯波',
@@ -1988,7 +1988,7 @@ function expandedIntent(e,b=state?.battle){
    }
  }
  if(p==='mooncapBloom'){
-   if(turn%5===2)return cue('sageSpore','ガードで毒を防げる。そのまま受けると後の開花が強くなる。','月茸の胞子');
+   if(turn%5===2)return cue('sageSpore','ガードで毒を防ぐか、火炎の障壁で毒を防いで反射。毒が残ると開花が強くなる。','月茸の胞子');
    if(turn%5===4)return cue('sageBloom',state.debuffs.poison?'毒を吸い取って強い一撃。先にフルウォッシュで治すか、ガードで受けよう。':'毒がないので弱い開花。今は攻めやすい。');
  }
  if(p==='houndHunt'){
@@ -2175,7 +2175,7 @@ function enemyInitiative(e,b){
  if(code==='kiteLift'||['mantaDial','mantaGale','mantaBolt','mantaCalm'].includes(code))return 0;
  if(code==='ibexFirst')return Math.max(e.speed,stats().speed)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
- return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep','rhinoReforge','pandaGlassBurst'].includes(code)?0:e.speed;
+ return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageSpore','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep','rhinoReforge','pandaGlassBurst'].includes(code)?0:e.speed;
 }
 function battleTurnOrder(b){
  const heroes=[{speed:heroInitiative(b),hero:true,enemy:null,index:-1}];
@@ -2324,7 +2324,10 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  if(code==='orreryBarrier'){hit(true,.78);return;}
  if(code==='sageSpore'){
    hit(true,.78);
-   if(!guard&&!state.dead&&!state.buffs.devil){effect(state.debuffs,'poison',3);log('月茸の胞子で毒を受けた。');}
+   if(!guard&&!state.dead&&!state.buffs.devil){
+     if(state.buffs.barrier)log('火炎の障壁が月茸の胞子を焼き払い、毒を防いだ。');
+     else{effect(state.debuffs,'poison',3);log('月茸の胞子で毒を受けた。');}
+   }
    return;
  }
  if(code==='sageBloom'){

@@ -67,3 +67,27 @@ test('the third slot and loss replay use the authored species, without changing 
  const saved=data.get(core);const replay=elements.get('battleActions').children.find(n=>n.textContent==='このボスを試験で再現');
  replay.listeners.click();assert.equal(g.state.battle.enemies[0].species,id);assert.equal(g.state.cells[6].encounter,5);assert.ok(g.validSaved(g.state));assert.equal(data.get(core),saved);
 });
+test('spore turn offers an MP-and-scroll reflection or an SP-recovering guard; both keep bloom weak',()=>{
+ const f=encounter('scroll'),g=encounter('scroll'),plain=encounter('scroll');
+ for(const h of [f,g,plain]){
+   h.s.sp=0;h.e.speed=999;
+   h.s.mp=h.g.stats().mp;h.s.levels.fire=5;h.s.scrolls.fire3=8;
+ }
+ assert.match(f.g.expandedIntent(f.e,f.b).tip,/火炎の障壁/);
+ const oldMP=f.s.mp,oldE=f.e.hp;
+ assert.equal(f.g.resolveTurn({type:'spell',id:'fire3'}),true);
+ assert.equal(f.s.scrolls.fire3,7);assert.ok(f.s.mp<oldMP&&f.e.hp<oldE);
+ assert.match(logs(f.b),/火炎の障壁で反射！/);assert.match(logs(f.b),/胞子を焼き払い、毒を防いだ/);
+ assert.equal(g.g.resolveTurn(guard),true);assert.equal(g.s.mp,oldMP);assert.equal(g.s.scrolls.fire3,8);
+ assert.ok(g.s.sp>f.s.sp);assert.equal(g.e.hp,oldE);
+ assert.equal(plain.g.resolveTurn({type:'spell',id:'earth1'}),true);
+ assert.ok(plain.s.debuffs.poison);assert.doesNotMatch(logs(plain.b),/胞子を焼き払い/);
+ for(const h of [f,g]){assert.equal(h.s.debuffs.poison,undefined);h.g.resolveTurn(guard);h.g.resolveTurn(fire);assert.match(logs(h.b),/開花の光は弱い/);}
+});
+test('casting the barrier one turn early or after poison does not cleanse it',()=>{
+ const early=encounter();early.b.turn=1;early.s.levels.fire=5;early.s.scrolls.fire3=8;
+ assert.ok(early.g.resolveTurn({type:'spell',id:'fire3'}));assert.ok(!early.s.buffs.barrier);
+ early.g.resolveTurn(fire);assert.ok(early.s.debuffs.poison);
+ const late=afterSpore(fire);late.s.levels.fire=5;late.s.scrolls.fire3=8;
+ assert.ok(late.g.resolveTurn({type:'spell',id:'fire3'}));assert.match(logs(late.b),/開花が強まった/);
+});
