@@ -3647,7 +3647,42 @@ function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$(
  const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);drawArenaDepot(actions);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
  const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot);}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{craftingOpen=!craftingOpen;forgePending=null;forgeReceipt=null;forgeRefineQty=1;forgeReclaimOpen=false;draw();if(craftingOpen)$('crafting').querySelector('.overlay-heading')?.scrollIntoView({block:'nearest'});});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;forgePending=null;forgeReclaimOpen=false;draw();});drawCrafting(craftRoot,c.facility);}}
 }
-function drawCrafting(root,type){if(type==='forge'){drawRefinedForge(root);for(const [slot,label] of [['weapon','武器'],['body','身体']]){text(root,label+'：'+(state.gear[slot]?state.gear[slot].name+' ＋'+state.gear[slot].power:'なし'),'p');button(root,label+'作成（鉱石3）',()=>craft(slot==='body'?'armor':slot),state.ore<3||state.equipmentBag.length>=100);button(root,label+'強化（鉱石2）',()=>craft(slot==='body'?'armorUp':slot+'Up'),state.ore<2||!state.gear[slot]||!!gearDefs[state.gear[slot].id]?.temperStep||state.gear[slot].power>997);}drawAttunement(root);drawGearReclaim(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
+function basicForgeUpgradeBlock(slot){
+ const item=state?.gear[slot];
+ if(!item)return '装備してから強化できます';
+ if(gearDefs[item.id]?.temperStep)return 'この装備は「精製と精錬」で強化できます';
+ if(item.power>997)return 'これ以上は強化できません';
+ if(state.ore<2)return '鉱石があと'+(2-state.ore)+'個必要です';
+ return '';
+}
+function drawBasicForge(root){
+ const panel=text(root,'','section','refined-forge');
+ text(panel,'武器・身体の鍛冶','h4');
+ const revision=forgeRevision;
+ for(const [slot,label,kind] of [['weapon','武器','weapon'],['body','身体','armor']]){
+  const item=state.gear[slot],id='basic-up-'+slot,row=text(panel,'','div','forge-recipe');
+  text(row,label+'：'+(item?.name||'装備なし'),'strong');
+  const block=basicForgeUpgradeBlock(slot);
+  if(item&&!gearDefs[item.id]?.temperStep&&item.power<=997)text(row,statNames[item.stat]+' '+item.power+' → '+(item.power+2)+' ／ 鉱石2','p','forge-preview');
+  if(block)text(row,block,'small','forge-block');
+  if(forgePending?.id===id&&forgePending.item===item&&!block){
+   const confirm=button(row,label+'の強化を実行',()=>{
+    if(revision!==forgeRevision||forgePending?.id!==id||forgePending.item!==item||state.gear[slot]!==item||!forgeIsOpen()||basicForgeUpgradeBlock(slot))return;
+    forgePending=null;craft(kind+'Up');focusForgeControl('[data-basic-forge-pick="'+slot+'"]');
+   });
+   confirm.dataset.basicForgeConfirm=slot;
+   button(row,'やめる',()=>{if(revision!==forgeRevision)return;forgePending=null;draw();focusForgeControl('[data-basic-forge-pick="'+slot+'"]');},false,true);
+  }else{
+   const pick=button(row,label+'の強化を確認',()=>{
+    if(revision!==forgeRevision||!forgeIsOpen()||basicForgeUpgradeBlock(slot))return;
+    forgePending={id,item};draw();focusForgeControl('[data-basic-forge-confirm="'+slot+'"]');
+   },!!block,true);
+   pick.dataset.basicForgePick=slot;
+   button(row,label+'作成（鉱石3）',()=>{if(revision===forgeRevision&&forgeIsOpen()){forgePending=null;craft(kind);}},state.ore<3||state.equipmentBag.length>=100,true);
+  }
+ }
+}
+function drawCrafting(root,type){if(type==='forge'){drawRefinedForge(root);drawBasicForge(root);drawAttunement(root);drawGearReclaim(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
 function chooseAttack(type){
  if(type==='attack'&&state.battle?.status==='active'){
    const live=aliveEnemies();

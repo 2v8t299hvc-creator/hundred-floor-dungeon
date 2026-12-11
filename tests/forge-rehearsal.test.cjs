@@ -133,7 +133,7 @@ test('the 30F foil trades power for guaranteed low-SP hits and acts before a nea
  }
  assert.equal(s.gear.weapon.refinedRank,3);assert.ok(forgeUI(h,'temperFoil').pick().disabled);
  s.ore=5;s.dust=5;
- const basic=recipe.n().find(x=>x.textContent==='武器強化（鉱石2）');
+ const basic=recipe.n().find(x=>x.dataset.basicForgePick==='weapon');
  assert.ok(basic.disabled);basic.listeners.click();assert.equal(s.gear.weapon.power,8);assert.equal(s.ore,5);
  assert.ok(g.attuneWeapon('fire'));assert.equal(g.weaponInfo().element,'fire');
  g.startBattle('battle');const e=s.battle.enemies[0];e.speed=oldSpeed+3;
@@ -386,4 +386,39 @@ test('60F earth hammer is a costly heavier alternative, crafts exactly once, and
  h.g.startBattle('strong');s.battle.enemies[0].hp=s.battle.enemies[0].maxHp=1000;h.math.random=()=>.08;
  const sp=s.sp;assert.ok(h.g.resolveTurn({type:'smash',target:0}));
  assert.equal(s.sp,sp-4);assert.match(s.battle.log.join(' '),/土属性の追撃/);
+});
+
+test('normal forge previews exact primary stats and prevents cancelling or stale buttons from spending',()=>{
+ const h=game(),s=stage(h.g,20);s.ore=4;s.gear.body=h.g.makeGear('cloak');
+ s.gear.weapon.power=15;s.gear.body.power=8;openForge(h);
+ const n=()=>nodes(h.elements.get('crafting')),btn=(key,slot)=>n().find(x=>x.dataset[key]===slot);
+ assert.ok(n().some(x=>x.textContent==='攻撃 15 → 17 ／ 鉱石2'));
+ assert.ok(n().some(x=>x.textContent==='防御 8 → 10 ／ 鉱石2'));
+ btn('basicForgePick','weapon').listeners.click();
+ const stale=btn('basicForgeConfirm','weapon');
+ assert.equal(s.ore,4);assert.equal(s.gear.weapon.power,15);
+ n().find(x=>x.textContent==='やめる').listeners.click();stale.listeners.click();assert.equal(s.ore,4);
+ btn('basicForgePick','weapon').listeners.click();
+ const executed=btn('basicForgeConfirm','weapon');executed.listeners.click();executed.listeners.click();
+ assert.equal(s.gear.weapon.power,17);assert.equal(s.ore,2);assert.equal(s.gear.body.power,8);
+ assert.ok(n().some(x=>x.textContent==='攻撃 17 → 19 ／ 鉱石2'));
+ btn('basicForgePick','body').listeners.click();btn('basicForgeConfirm','body').listeners.click();
+ assert.equal(s.gear.body.power,10);assert.equal(s.ore,0);
+ assert.equal(btn('basicForgePick','weapon').disabled,true);
+ assert.ok(n().some(x=>x.textContent==='鉱石があと2個必要です'));
+ const saved=game(Object.fromEntries(h.data)).g.state;
+ assert.deepEqual([saved.ore,saved.gear.weapon.power,saved.gear.body.power],[0,17,10]);
+});
+test('normal forge blocks unequipped, capped and refined gear, and confirmation cannot transfer to a replacement item',()=>{
+ const h=game(),s=stage(h.g,20);s.ore=4;s.gear.body=null;s.gear.weapon.power=998;openForge(h);
+ const n=()=>nodes(h.elements.get('crafting')),btn=(key,slot)=>n().find(x=>x.dataset[key]===slot);
+ assert.ok(btn('basicForgePick','weapon').disabled&&btn('basicForgePick','body').disabled);
+ assert.ok(n().some(x=>x.textContent==='これ以上は強化できません'));
+ assert.ok(n().some(x=>x.textContent==='装備してから強化できます'));
+ s.gear.weapon=h.g.makeGear('sword');openForge(h);btn('basicForgePick','weapon').listeners.click();
+ const stale=btn('basicForgeConfirm','weapon');s.gear.weapon=h.g.makeGear('sword');
+ stale.listeners.click();assert.equal(s.ore,4);
+ s.gear.body=h.g.makeGear('twilightMantle');openForge(h);
+ assert.ok(btn('basicForgePick','body').disabled);
+ assert.ok(n().some(x=>x.textContent.includes('この装備は「精製と精錬」')));
 });
