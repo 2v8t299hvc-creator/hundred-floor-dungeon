@@ -327,3 +327,18 @@ test('damaging water scroll works on both enemies, while a water shield is not a
  assert.ok(slow.g.cast('water5'));assert.match(slow.b.log.join(' '),/加速した/);assert.doesNotMatch(slow.b.log.join(' '),/水で止まった/);
  assert.ok(def.g.cast('water1'));assert.match(def.b.log.join(' '),/加速した/);assert.doesNotMatch(def.b.log.join(' '),/水で止まった/);
 });
+
+test('Echo Mole keeps his rhythm cue and historic name, with matching new battle and guide portraits',()=>{
+ const {g,s,b,e,elements}=ready(21,1),p=g.expandedEnemies.echoMole,next='assets/visual/expanded/echoMole-ink.webp';
+ assert.equal(e.species,'echoMole');assert.equal(p.name,'音叉モグラ');assert.equal(p.male,true);
+ assert.equal(p.art,next);assert.equal(p.profile,'echoBeat');
+ assert.ok(require('node:fs').existsSync(next));
+ assert.ok(require('node:fs').existsSync('assets/visual/expanded/echoMole.webp'));
+ g.drawBattle();
+ assert.ok(elements.get('combatants').children[0].children.some(n=>n.src===next));
+ g.drawFieldGuide();
+ const all=n=>[n,...n.children.flatMap(all)];
+ assert.equal(all(elements.get('fieldGuideContent')).find(n=>n.alt==='音叉モグラの立ち絵')?.src,next);
+ assert.ok(g.resolveTurn({type:'attack',target:0}));
+ assert.equal(b.turn,2);assert.equal(b.lastEcho,'weapon');assert.match(g.expandedIntent(e).tip,/同じ「武器」/);assert(g.validSaved(s));
+});
