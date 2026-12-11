@@ -62,3 +62,19 @@ test('real loss replay retains the exact new 40F boss',()=>{
  elements.get('battleActions').children.find(n=>n.textContent==='このボスを試験で再現').listeners.click();
  assert.equal(g.state.battle.enemies[0].species,id);assert.equal(g.state.cells[6].encounter,4);assert.ok(g.validSaved(g.state));assert.equal(data.get(core),saved);
 });
+test('new rainbell hound art follows the same warning and is shared with the guide',()=>{
+ const fs=require('node:fs'),path='assets/visual/expanded/bellHound-ink-wide.webp';
+ assert(fs.existsSync('assets/visual/expanded/bellHound-wide.webp'));
+ assert.equal(fs.readFileSync(path).toString('ascii',8,12),'WEBP');
+ assert(fs.statSync(path).size<180000);
+ const {g,b,s,e,elements}=fight();
+ const walk=n=>[n,...n.children.flatMap(walk)];
+ s.hp=95;g.drawBattle();
+ const drawn=()=>walk(elements.get('combatants'));
+ assert(drawn().some(n=>n.src===path));
+ assert(drawn().some(n=>n.dataset.houndPhase==='hunt'));
+ g.effect(e.effects,'stun',1);g.drawBattle();assert(!drawn().some(n=>n.dataset.houndPhase));
+ s.hp=Math.ceil(g.stats().hp/2);
+ delete e.effects.stun;g.drawBattle();assert(drawn().some(n=>n.dataset.houndPhase==='soft'));
+ g.drawFieldGuide();assert(walk(elements.get('fieldGuideContent')).some(n=>n.src===path&&n.alt.includes('バロウ')));
+});

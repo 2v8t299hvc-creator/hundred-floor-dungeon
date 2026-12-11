@@ -424,12 +424,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @media(prefers-reduced-motion:reduce){.boss-mooncap-pollen::before,.boss-panorama[data-sage-phase="infused"] .boss-mooncap-pollen::before{animation:none}}
 .boss-hound-bell{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-hound-bell::before{content:"";position:absolute;inset:0;background:
- radial-gradient(ellipse 12% 23% at 55% 77%,transparent 47%,#b3ffe193 61%,transparent 79%),
- radial-gradient(ellipse 29% 19% at 52% 89%,transparent 66%,#99e6a765 77%,transparent 91%);
+ radial-gradient(ellipse 12% 23% at 50% 84%,transparent 47%,#b3ffe193 61%,transparent 79%),
+ radial-gradient(ellipse 29% 19% at 50% 89%,transparent 66%,#99e6a765 77%,transparent 91%);
  animation:hound-rain 1.65s ease-in-out infinite alternate}
 .boss-panorama[data-hound-phase="hunt"] .boss-hound-bell::before{background:
- radial-gradient(ellipse 14% 29% at 55% 77%,transparent 45%,#ffe6aacc 60%,transparent 76%),
- radial-gradient(ellipse 36% 24% at 51% 89%,transparent 62%,#ffb97b81 76%,transparent 91%);
+ radial-gradient(ellipse 14% 29% at 50% 84%,transparent 45%,#ffe6aacc 60%,transparent 76%),
+ radial-gradient(ellipse 36% 24% at 50% 89%,transparent 62%,#ffb97b81 76%,transparent 91%);
  animation:hound-hunt 1.13s ease-in-out infinite alternate}
 .boss-panorama[data-hound-phase] .enemy-nameplate{border-color:#a9e7c0}
 .boss-panorama[data-hound-phase="hunt"] .enemy-intent{color:#ffe0a5;font-weight:750}
@@ -1009,6 +1009,7 @@ for(const [floor,entries] of Object.entries(alternateArenaBosses)){
    };
  }
 }
+expandedEnemies.bellHound.art='assets/visual/expanded/bellHound-ink-wide.webp';
 function arenaChoices(floor){
  if(floor===10)return [0,1,2];
  return [3,...Object.keys(alternateArenaBosses[floor]??{}).map(Number)];
@@ -4074,7 +4075,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink']]);
+const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink'],['bellHound','bellHound-ink']]);
 const panoramicBosses=new Set(['slimeKing','lamia','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function battleTargetAction(b,selection,index){
  const turn=b.turn,e=b.enemies[index],reason=spells[selection]?canCast(selection,index):'';
