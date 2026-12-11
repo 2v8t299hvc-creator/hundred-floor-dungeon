@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+ <defs><linearGradient id="ring" x2=".72" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffe3a4"/><stop offset=".55" stop-color="#b67b50"/><stop offset="1" stop-color="#704451"/></linearGradient></defs>
+ <g stroke="#31263c" stroke-width="3" stroke-linejoin="round">
+  <path fill="url(#ring)" fill-rule="evenodd" d="M25 45c5-19 25-29 42-18 14 9 14 27 3 40C59 81 38 83 26 71c-7-7-6-16-1-26Zm13 2c-4 10-2 17 4 21 10 6 20-1 24-10 5-10 2-19-6-22-10-5-18 2-22 11Z"/>
+  <path fill="#f4d795" d="m20 32 8-13 22 4 6-3 5 14-14 1-11 11-16-4z"/>
+  <path fill="#5f8e82" d="m23 28 20 6-2 7-21-5z"/>
+  <path fill="none" stroke="#947158" stroke-width="2" d="m32 26 14 3m-11 9 4 1"/>
+ </g>
+ <path fill="#ffe8ac" d="m67 8 3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+</svg>

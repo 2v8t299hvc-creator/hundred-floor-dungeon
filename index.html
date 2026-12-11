@@ -1137,6 +1137,7 @@ gearDefs.anchorBoots={name:'踏ん張りの長靴',slot:'feet',stat:'sp',base:4,
 gearDefs.lastSparkCharm={name:'底力の護符',slot:'neck',stat:'defense',base:4,stars:2,exclusive:true,artFile:'lastSparkCharm.svg',temperStep:1};
 gearDefs.seismicHammer={name:'地鳴りの槌',slot:'weapon',stat:'attack',base:12,stars:2,exclusive:true,artFile:'seismicHammer.svg',temperStep:1};
 gearDefs.shieldClasp={name:'波返しの留め金',slot:'other',stat:'hp',base:10,stars:2,exclusive:true,artFile:'shieldClasp.svg',temperStep:2};
+gearDefs.scrollRing={name:'余白の指輪',slot:'hands',stat:'mp',base:6,stars:2,exclusive:true,artFile:'scrollRing.svg',temperStep:2};
 gearDefs.hearthCharm={name:'火守りの首飾り',slot:'neck',stat:'hp',base:8,stars:2,exclusive:true,artFile:'hearthCharm.svg',temperStep:2};
 const emberGuardMP=5,lastSparkCap=3,shieldClaspCap=4,hearthShield=14;
 const gearSetNames={traveler:'旅人セット',mage:'魔術師セット'};
@@ -1163,7 +1164,7 @@ function equipGear(i){if(!state||state.battle||state.dead||state.complete||!inte
 function removeGear(slot){if(!state||state.battle||state.dead||state.complete||!Object.hasOwn(gearSlots,slot)||!state.gear[slot]||state.equipmentBag.length>=100)return;state.equipmentBag.push({...state.gear[slot],slot,stars:state.gear[slot].stars||1});state.gear[slot]=null;clampVitals();save();draw();}
 function gearBonus(g,slot){return g?{stat:g.stat||(slot==='weapon'?'attack':'defense'),power:g.power}:null;}
 let gearSelection={slot:'weapon'},gearFilter='all';
-const gearDescriptions={hearthCharm:'戦闘中の休憩でSPが回復したとき、盾が'+hearthShield+'未満ならその値まで張る。1戦闘に1回。',shieldClasp:'敵の攻撃で盾が使い切られたとき、減っているSPを最大'+shieldClaspCap+'取り戻す。1戦闘に1回。SPが満タンなら温存します。',seismicHammer:'土を刻んだ重槌。通常攻撃はSP3、スマッシュはSP4。先手を取れる装備なら風盗りモモンガの横風から強化を守れる。属性は鍛冶台で変更可。',lastSparkCharm:'武器の攻撃でSPを使い切って敵にダメージを与えると、この一撃の消費SPを最大'+lastSparkCap+'取り戻す。1戦闘に1回。外れたとき、敵にSPを減らされたときは発動しない。',anchorBoots:'敵の技でSPが減るとき、戦闘ごとに最初の1回だけ減少を防ぐ。HPダメージや技に使うSPは変わりません。',emberBracelet:'ガード後、減っているMPを最大'+emberGuardMP+'回復。1戦闘に1回。MPが満タンなら温存します。手袋の攻撃補正やセット効果の代わりに、少し長く巻物を使える装備。',galeFoil:'先手を取って確実に刺すための細剣。大技は持たないが、通常攻撃はSP1・命中100％。',twilightMantle:'薄明鋼の留め具と糸で仕立てる反魔法の外套。普通の防具と違い、魔防と最大HPを上げる。',sword:'旅立ちの日から頼りになる、素朴で扱いやすい剣。',circlet:'小さな石がきらり。魔法の練習をそっと助ける。',cloak:'裾はほつれているけれど、まだまだ旅の相棒。',charm:'ぬくもりのある木彫り。無事に帰れるおまじない。',gloves:'手になじむやわらかな皮。剣を握る手を守る。',boots:'歩きやすさがいちばん。次の階への一歩も軽く。',lid:'お鍋から冒険へ転職。小さくても立派な守り。'};
+const gearDescriptions={scrollRing:'最後のファイアかダークウェーブで敵を倒すと、その巻物を1枚取り戻す。MP消費はそのまま。1戦闘に1回。',hearthCharm:'戦闘中の休憩でSPが回復したとき、盾が'+hearthShield+'未満ならその値まで張る。1戦闘に1回。',shieldClasp:'敵の攻撃で盾が使い切られたとき、減っているSPを最大'+shieldClaspCap+'取り戻す。1戦闘に1回。SPが満タンなら温存します。',seismicHammer:'土を刻んだ重槌。通常攻撃はSP3、スマッシュはSP4。先手を取れる装備なら風盗りモモンガの横風から強化を守れる。属性は鍛冶台で変更可。',lastSparkCharm:'武器の攻撃でSPを使い切って敵にダメージを与えると、この一撃の消費SPを最大'+lastSparkCap+'取り戻す。1戦闘に1回。外れたとき、敵にSPを減らされたときは発動しない。',anchorBoots:'敵の技でSPが減るとき、戦闘ごとに最初の1回だけ減少を防ぐ。HPダメージや技に使うSPは変わりません。',emberBracelet:'ガード後、減っているMPを最大'+emberGuardMP+'回復。1戦闘に1回。MPが満タンなら温存します。手袋の攻撃補正やセット効果の代わりに、少し長く巻物を使える装備。',galeFoil:'先手を取って確実に刺すための細剣。大技は持たないが、通常攻撃はSP1・命中100％。',twilightMantle:'薄明鋼の留め具と糸で仕立てる反魔法の外套。普通の防具と違い、魔防と最大HPを上げる。',sword:'旅立ちの日から頼りになる、素朴で扱いやすい剣。',circlet:'小さな石がきらり。魔法の練習をそっと助ける。',cloak:'裾はほつれているけれど、まだまだ旅の相棒。',charm:'ぬくもりのある木彫り。無事に帰れるおまじない。',gloves:'手になじむやわらかな皮。剣を握る手を守る。',boots:'歩きやすさがいちばん。次の階への一歩も軽く。',lid:'お鍋から冒険へ転職。小さくても立派な守り。'};
 Object.assign(gearDescriptions,{"travelerDagger": "軽く取り回しのよい短剣。少ないSPで正確に斬り込める。", "travelerHat": "羽根が風を受ける旅帽子。長旅の体力と軽やかな足取りを支える。", "travelerCoat": "青緑の裏地を備えた丈夫なコート。防御と生命力を補う。", "travelerCharm": "無事な旅路を願う木彫りのお守り。HPとSPを支える。", "travelerGloves": "手になじむ旅人の革手袋。武器を握る力と命中を補う。", "travelerBoots": "遠くまで歩ける丈夫なブーツ。SPと素早さを補う。", "travelerFlask": "旅の必需品の革水筒。装備中は最大HP・SPが上がる。", "mageStaff": "魔晶石を抱く木の杖。攻撃力より魔力とMPを重視した武器。", "mageHat": "魔力を整えるとんがり帽子。MPと魔力を補う。", "mageRobe": "金の縁取りがある紫のローブ。魔法への守りとMPを補う。", "magePendant": "澄んだ魔晶石のペンダント。魔法の源となる魔力を高める。", "mageGloves": "魔力を伝える柔らかな手袋。魔力とMPを補う。", "mageShoes": "軽い布仕立ての魔術師の靴。MPと魔法への守りを補う。", "mageGrimoire": "魔晶石の留め具を備えた魔導書。魔力とMPを補う。"});
 function gearArt(root,item,slot){const id=item?.id||Object.keys(gearDefs).find(k=>gearDefs[k].slot===slot);const image=document.createElement('img');image.src='assets/equipment/'+(gearDefs[id]?.artFile||((gearDefs[id]?.art||id)+'.webp'));image.alt='';image.width=96;image.height=96;image.draggable=false;root.append(image);return image;}
 function gearExtras(root,item){if(item.extra)text(root,'追加補正：'+Object.entries(item.extra).map(([k,v])=>statNames[k]+'＋'+v).join(' ／ '),'p','gear-extra');if(item.aim)text(root,'命中率＋'+item.aim+'%','p','gear-extra');}
@@ -1284,6 +1285,14 @@ function jobRuneRefund(b){
  const rank=jobRank('runeKnight');
  return rank?Math.max(0,Math.min(rank+1,(b?.jobTactics?.castPaid||0)-1,stats().mp-state.mp)):0;
 }
+function scrollRingTargets(id,b){
+ return state.gear.hands?.id==='scrollRing'&&!b.scrollRingUsed&&state.scrolls[id]===1&&['fire1','dark1'].includes(id)?aliveEnemies():null;
+}
+function recoverLastScroll(id,b,targets){
+ if(!state.dead&&targets?.some(e=>e.hp===0&&!e.escaped)){
+   state.scrolls[id]++;b.scrollRingUsed=true;log('余白の指輪：'+spells[id].name+'の巻物を1枚取り戻した。');
+ }
+}
 function jobAfterSpell(id,b,paidMP){
  if(state.dead)return;
  if(jobOffensiveSpells.has(id)&&(jobRank('spellblade')||jobRank('runeKnight'))){
@@ -1338,6 +1347,7 @@ function drawJobBattleHint(b){
  const box=$('jobBattleHint'),hints=[];
  if(b.status==='active'){
   const forecast=allyForecast(b);if(forecast)hints.push(forecast);
+  if(state.gear.hands?.id==='scrollRing')hints.push('余白の指輪：'+(b.scrollRingUsed?'使用済み':'最後のファイアかダークウェーブで倒すと回収（1回）'));
   if(state.gear.hands?.id==='emberBracelet'){
     const missing=stats().mp-state.mp;
     hints.push('残火の腕輪：'+(b.emberGuardUsed?'使用済み':missing>0?'ガードでMP最大'+emberGuardMP+'回復（残り1回）':'MP満タン・温存中'));
@@ -1521,6 +1531,7 @@ function validSaved(s){
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
  if(b.priestCureUsed!==undefined&&(b.priestCureUsed!==true||!jobRank('priest',s)))return false;
+ if(b.scrollRingUsed!==undefined&&(b.scrollRingUsed!==true||s.gear.hands?.id!=='scrollRing'))return false;
  if(b.hearthUsed!==undefined&&(b.hearthUsed!==true||s.gear.neck?.id!=='hearthCharm'))return false;
  if(b.lastSparkUsed!==undefined&&(b.lastSparkUsed!==true||s.gear.neck?.id!=='lastSparkCharm'))return false;
  if(b.shieldClaspUsed!==undefined&&(b.shieldClaspUsed!==true||s.gear.other?.id!=='shieldClasp'))return false;
@@ -2481,7 +2492,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
    if(mp){state.mp+=mp;log('魔力還流：MP'+mp+'回復。');}
  }
  if(jb.execute&&en.hp>0&&en.hp/en.maxHp<=Math.min(.12,jb.execute*.01)){hurtEnemy(en,en.boss?Math.ceil(en.maxHp*Math.min(.05,jb.execute*.01)):en.hp,false);log('とどめの剣！');}if(weaponElement&&pendingImpacts.length)pendingImpacts[pendingImpacts.length-1].element=weaponElement;activeImpact='impact';}
- else if(action.type==='spell'){state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);spent=spellCost(action.id);state.mp-=spent;if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';jobAfterSpell(action.id,b,spent);}
+ else if(action.type==='spell'){const ringTargets=scrollRingTargets(action.id,b);state.scrolls[action.id]--;const savedMP=weaveSavings(action.id);spent=spellCost(action.id);state.mp-=spent;if(savedMP)log('元素連鎖！ MP消費を'+savedMP+'軽減。');paid=true;log(spells[action.id].name+'を発動。');activeImpact='spell-'+spells[action.id].element;queueSpellVisual(action.id,action.target);enemyImpactArea=spells[action.id].target==='all';try{spellEffect(action.id,action.target);}finally{enemyImpactArea=false;}activeImpact='impact';recoverLastScroll(action.id,b,ringTargets);jobAfterSpell(action.id,b,spent);}
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
@@ -3225,7 +3236,9 @@ const refinedPlans={
  boots:{label:'踏ん張りの長靴を作る',cost:'薄明鋼2',result:'足 ★★ ／ 最大SP＋4・敵の技によるSP減少を1戦闘に1回防ぐ',gear:'anchorBoots',floor:30},
  sparkCharm:{label:'底力の護符を作る',cost:'薄明鋼2',result:'首 ★★ ／ 防御＋4・SPを使い切った武器攻撃が通ると、その消費SPを最大'+lastSparkCap+'回復（1戦闘1回）',gear:'lastSparkCharm',floor:50},
  clasp:{label:'波返しの留め金を作る',cost:'薄明鋼2',result:'その他 ★★ ／ 最大HP＋10・敵の攻撃で盾が尽きるとSP最大'+shieldClaspCap+'回復（1戦闘1回）',gear:'shieldClasp',floor:60},
+ scrollRing:{label:'余白の指輪を作る',cost:'薄明鋼2',result:'手 ★★ ／ 最大MP＋6・最後のファイア／ダークウェーブで倒すと巻物を回収（1戦闘1回）',gear:'scrollRing',floor:40},
  hearth:{label:'火守りの首飾りを作る',cost:'薄明鋼2',result:'首 ★★ ／ 最大HP＋8・SPが回復する休憩で盾'+hearthShield+'まで（1戦闘1回）',gear:'hearthCharm',floor:50},
+ temperScrollRing:{label:'余白の指輪を精錬',cost:'薄明鋼1',result:'装備中の余白の指輪を強化',temper:'scrollRing'},
  temperHearth:{label:'火守りの首飾りを精錬',cost:'薄明鋼1',result:'装備中の火守りの首飾りを強化',temper:'hearthCharm'},
  temperClasp:{label:'留め金を精錬',cost:'薄明鋼1',result:'装備中の波返しの留め金を強化',temper:'shieldClasp'},
  temperSparkCharm:{label:'護符を精錬',cost:'薄明鋼1',result:'装備中の底力の護符を強化',temper:'lastSparkCharm'},
