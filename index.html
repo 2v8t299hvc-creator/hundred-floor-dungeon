@@ -1223,6 +1223,7 @@ const jobTechniques={
  magician:['元素連鎖','異なる元素をつなぎ、MPを節約する。',r=>'炎・水・風の対応巻物を別属性でつなぐと、次の巻物のMPが'+(15+r*5)+'%軽くなる（最低1MP）。★1でウォーターシールドを2枚入手。'],
  prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
  priest:['浄めのキュア','毒を受けても、少ない魔力で立て直す。',()=> '戦闘中、毒のときにキュアを使うと毒も治す（各戦闘1回）。毒以外はフルウォッシュで。'],
+ juggernaut:['甲砕きの呼吸','休憩で息を整え、次のスマッシュで甲殻や装甲を突き崩す。',r=>'休憩の次のターン、スマッシュは甲殻・装甲による軽減を'+(25+r*25)+'%無視。盾・魔法障壁・味方のかばいは残る。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'各階で石版を見抜ける期間が'+r*2+'枚ぶん増える。'],
@@ -1250,6 +1251,14 @@ function jobWeave(id,b=state?.battle){
  return (rank||higher)&&prev&&b.turn-prev.castTurn<=(higher?2:1)&&jobWeaveElements.has(prev.element)&&jobWeaveElements.has(element)&&prev.element!==element?Math.min(.45,(15+rank*5+higher*5)/100):0;
 }
 function jobAffinity(b=state?.battle){const rank=Math.max(jobRank('spellblade'),jobRank('runeKnight')?1:0),prev=jobLastCast(b);return rank&&prev&&b.turn-prev.castTurn<=(rank>=3?2:1)&&prev.castTurn!==prev.usedCastTurn?prev.element:null;}
+function jobHeavyReady(b=state?.battle){
+ return b?.status==='active'&&b.jobTactics?.heavyRestTurn===b.turn-1?jobRank('juggernaut'):0;
+}
+function heavyArmorMultiplier(code,element,weapon){
+ if((code==='carapace'||code==='eliteArmor')&&!element||code==='rollguard'&&weapon)return .55;
+ if(code==='brace')return .69;
+ return 1;
+}
 function jobSamuraiReady(b=state?.battle){return b?.jobTactics?.guardTurn===b?.turn-1?jobRank('samurai'):0;}
 function jobShield(amount,name){
  if(state.shield>=amount)return;
@@ -1321,6 +1330,8 @@ function drawJobBattleHint(b){
   if(state.gear.feet?.id==='anchorBoots')hints.push('踏ん張りの長靴：'+(b.anchorBootsUsed?'使用済み':'敵のSP減少を防ぐ（残り1回）'));
   if(jobRank('priest')&&state.debuffs.poison)hints.push('浄めのキュア：'+(b.priestCureUsed?'使用済み':canCast('light1')?'キュアが使えれば毒も治せる':'キュアで毒も治す（残り1回）'));
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
+  const heavy=jobHeavyReady(b);
+  if(heavy)hints.push('甲砕きの呼吸：今だけスマッシュが甲殻・装甲の軽減を'+(25+heavy*25)+'%無視');
   const affinity=jobAffinity(b);
   if(affinity){
     const mp=jobRuneRefund(b);
@@ -1438,6 +1449,7 @@ function validJobTactics(t,turn){
  if(t===undefined)return true;
  if(!t||typeof t!=='object'||Array.isArray(t))return false;
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
+ if(t.heavyRestTurn!==undefined&&!integer(t.heavyRestTurn,1,turn))return false;
  if(t.castTurn!==undefined&&(!integer(t.castTurn,1,turn)||!elements.some(([e])=>e===t.element)))return false;
  if(t.castPaid!==undefined&&(!integer(t.castPaid,1,Math.max(...Object.values(spells).map(s=>s.cost)))||!integer(t.castTurn,1,turn)))return false;
  if(t.weaveTurn!==undefined&&(!integer(t.weaveTurn,1,turn)||!jobWeaveElements.has(t.weaveElement)))return false;
@@ -1630,7 +1642,7 @@ function hurtEnemy(e,amount,drain=true,element=activeImpact.startsWith('spell-')
  }
  const riveted=e.species==='forgeRhino'&&forgeRivets(e)>0&&drain&&!bypassRivet&&amount>0&&(['attack','smash'].includes(activeImpact)||activeImpact.startsWith('spell-'));
  if(riveted)amount*=.60;
- amount=expandedCounter(e,amount,element);
+ amount=expandedCounter(e,amount,element,drain);
  if(state.dead)return;
  if(e.effects?.exposed)amount*=1.35;
  if(e.effects?.slow)amount*=1+(jobBonus().slow||0)*.04;
@@ -2012,7 +2024,7 @@ function expandedIntent(e,b=state?.battle){
 }
 let enemyImpactArea=false;
 function counterReady(e,b){return !e.effects.stun&&!e.effects.freeze&&!b.stop&&e.counterTurn!==b.turn;}
-function expandedCounter(e,amount,element){
+function expandedCounter(e,amount,element,direct){
  if(!expandedEnemies[e.species]||!state.battle||amount<=0)return amount;
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  const weapon=activeImpact==='attack'||activeImpact==='smash';
@@ -2046,11 +2058,16 @@ function expandedCounter(e,amount,element){
  let mult=1;
  const protector=b.enemies.find(a=>a!==e&&a.hp>0&&!a.escaped&&coverPartner(a,b)===e&&expandedIntent(a,b)?.code==='duoCover');
  if(protector&&(weapon||spell)&&!enemyImpactArea){mult*=.65;log(protector.name+'が'+e.name+'をかばった！');}
- if((code==='carapace'||code==='eliteArmor')&&!element)mult*=.55;
+ const armor=heavyArmorMultiplier(code,element,weapon);
+ if(armor<1){
+   const heavy=direct&&activeImpact==='smash'?jobHeavyReady(b):0;
+   if(heavy){
+     mult*=1-(1-armor)*(1-(25+heavy*25)/100);
+     log('甲砕きの呼吸：'+e.name+'の甲殻・装甲を突き崩した！');
+   }else mult*=armor;
+ }
  if(code==='eliteWard'&&spell)mult*=.55;
  if(element==='fire'&&['eliteForge','eliteBite'].includes(code))mult*=.48;
- if(code==='brace')mult=.69;
- if(code==='rollguard'&&weapon)mult*=.55;
  if(code==='lampVeil'&&(weapon||spell)){
    e.veilBrokenTurn=b.turn;
    log(e.name+'の灯の幕が破れた！ 一撃を軽減したが、次の閃光は不発。');
@@ -2410,7 +2427,12 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
- else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){rested=true;log('ひと息ついてSP'+recoverSP(.3)+'回復。');}else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
+ else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){
+   rested=true;log('ひと息ついてSP'+recoverSP(.3)+'回復。');
+   if(jobRank('juggernaut')&&weaponInfo().skill==='smash'){
+     (b.jobTactics??={}).heavyRestTurn=b.turn;log('甲砕きの呼吸を整えた。次のスマッシュが装甲に有効。');
+   }
+ }else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
  const actors=[{speed:heroInitiative(b),hero:true,run:hero},...aliveEnemies().map(e=>({speed:enemyInitiative(e,b),hero:false,run:()=>{if(e.hp>0&&!e.escaped){if(b.stop>0)log('時間停止中：'+e.name+'は動けない。');else enemyAction(e,guard,chosenEcho,action.type==='atlasShelter',{paidRank:paid?spells[action.id].rank:0,rested,spent});}}}))].sort((x,y)=>y.speed-x.speed||Number(y.hero)-Number(x.hero));
  for(const actor of actors){if(state.dead||b.status!=='active')break;actor.run();if(!aliveEnemies().length){finishBattle();break;}}
  if(b.status==='active'&&!state.dead){if(action.type==='guard'){jobAfterGuard(b);emberGuard(b);}if(b.golem&&aliveEnemies().length){log('ゴーレムの攻撃！');hurtEnemy(aliveEnemies()[0],damage(b.golem.attack,aliveEnemies()[0].defense),false);}allyAction(urged);if(b.stop>0){b.stop--;for(const trap of b.traps)delete trap.new;}else{for(const t of b.traps){if(t.new){delete t.new;continue;}t.left--;}for(const t of b.traps.filter(t=>t.left===0)){log('トラップが発動！');for(const e of aliveEnemies())hurtEnemy(e,damage(t.power,e.resist),false,'earth');}b.traps=b.traps.filter(t=>t.left>0);if(state.debuffs.poison)hurtHero(5);tick(state.buffs);tick(state.debuffs);for(const e of b.enemies)advanceEnemy(e);}
@@ -3866,6 +3888,8 @@ function drawBattleSkillSheet(detail){
  const b=state.battle,maxSP=stats().sp,canRest=state.sp<maxSP;
  const sweeping=b.enemies.some(e=>e.hp>0&&!e.escaped&&e.species==='belfryGargoyle'&&!enemyInactiveReason(e,b)&&expandedIntent(e,b)?.code==='belfrySweep');
  text(detail,sweeping?(canRest?'今なら休憩で大鐘の横薙ぎを回避できます。':'SP満タンで休憩できません。横薙ぎはガードで半減できます。'):'休憩は防御の軽減なしで1ターン使います。','p','section-sub');
+ if(canRest&&jobRank('juggernaut')&&weaponInfo().skill==='smash')
+   text(detail,'重戦士の休憩：次のターンのスマッシュが甲殻・装甲に有効。','p','section-sub');
  button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
  if(weaponInfo().skill==='smash')button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
  if(jobRank('thief')&&b.kind==='battle'&&state.floor%10!==0&&!bossFleeLocked(b)){
