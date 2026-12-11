@@ -711,10 +711,13 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   body.in-game .game-nav,body.in-game:not(.in-battle) .game-nav {grid-column:1/-1;grid-row:3}
   body.in-game:not(.in-battle) .board-frame {max-width:420px}
 }
+#adventureBackup button,.base-actions .action{min-height:44px}
+#adventureBackupMessage{min-height:1.5em;overflow-wrap:anywhere}
+#adventureBackup button[hidden]{display:none!important}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
-<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button><button class="action subtle" id="monsterTrialOpen">魔物と試し戦闘</button><button class="action secondary hide" id="bossReplayResume">ボス再現の続きへ</button><button class="action secondary hide" id="bossReplayOpen">負けたボスを試験で再現</button><button class="action secondary hide" id="lastExpedition">前回の踏破記録</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
+<section id="base" class="base"><div class="base-emblem" aria-hidden="true">✦</div><p class="chapter-kicker">石版の向こうに、まだ見ぬ冒険。</p><h2>さあ、扉の先へ。</h2><p class="base-description">巻物をひらき、仲間と出会い、<br>あなただけの力で100層の遺跡へ。</p><p id="resumeNote" class="resume-note"></p><div class="base-actions"><button class="action" id="depart">冒険を始める</button><button class="action secondary" id="restart">新しい冒険</button><button class="action subtle" id="adventureBackupOpen">セーブの引き継ぎ</button><button class="action subtle" id="practice">魔法試験モード</button><button class="action subtle" id="debugFloorOpen">階を指定して試験</button><button class="action subtle" id="monsterTrialOpen">魔物と試し戦闘</button><button class="action secondary hide" id="bossReplayResume">ボス再現の続きへ</button><button class="action secondary hide" id="bossReplayOpen">負けたボスを試験で再現</button><button class="action secondary hide" id="lastExpedition">前回の踏破記録</button></div><p id="storageWarning" class="notice hide" role="status"></p><p id="record" class="record"></p><span class="base-footnote">魔法試験は通常の冒険と別に保存されます</span></section>
 <div id="game" class="hide">
 <section id="heroEffects" class="hero-hud" aria-label="主人公の状態"><div class="hero-seal" aria-hidden="true">⚔</div><div class="hero-body"><div class="hero-top"><h2>冒険者</h2><span class="xp" id="xpBadge"></span></div><div id="vitals" class="sr-only"></div><div class="hud-gauges"><div class="gauge"><label id="hpLabel">HP</label><div class="meter"><span id="hpBar"></span></div></div><div class="gauge"><label id="mpLabel">MP</label><div class="meter mp"><span id="spBar"></span></div></div><span id="spLabel" class="sp-badge"></span></div><div id="statusChips" class="status-chips"></div></div><div id="supportBadge" class="support-badge"></div></section>
 <div class="realm-heading"><span class="realm-line"></span><div><p class="eyebrow" id="realmRange">地下1–10F</p><h2 id="realmName">木漏れ日の古代回廊</h2></div><span class="realm-line"></span></div>
@@ -780,6 +783,14 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
    <button type="submit" class="action" id="monsterTrialStart">戦闘へ</button>
   </div>
  </form>
+</dialog>
+<dialog id="adventureBackup" aria-labelledby="adventureBackupTitle">
+ <h2 id="adventureBackupTitle">通常冒険のセーブ引き継ぎ</h2>
+ <p>進行中の階・戦闘・装備などをファイルに保存します。魔法試験・再現試験・図鑑・別に保存された記録は含みません。サーバーへの送信はありません。</p>
+ <div class="actions"><button type="button" class="action" id="adventureBackupExport">通常冒険を書き出す</button><button type="button" class="action secondary" id="adventureBackupPick">引き継ぎファイルを開く</button></div>
+ <input type="file" id="adventureBackupFile" accept=".json,application/json" hidden>
+ <p id="adventureBackupMessage" role="status"></p>
+ <div class="actions"><button type="button" class="action" id="adventureBackupApply" hidden>このファイルから復元する</button><button type="button" class="action secondary" id="adventureBackupClose">閉じる</button></div>
 </dialog>
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
 <dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><p class="eyebrow">A LITTLE LUCK ON YOUR JOURNEY</p><h2 id="lootTitle">宝箱を開けた！</h2><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="金色の光がこぼれる開いた宝箱" width="180" height="180"></div></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button></dialog>
@@ -1485,8 +1496,97 @@ function validSaved(s){
 }
 function migrate(old){if(!old||old.version!==2||!Array.isArray(old.cells)||old.cells.length!==30||!integer(old.floor,1,100)||!integer(old.pos,0,29)||!old.tree)return null;const s=fresh();Object.assign(s,{floor:old.floor,cells:old.cells,pos:old.pos,generation:1,xp:Math.max(0,old.xp||0),gold:Math.max(0,old.gold||0),dead:!!old.dead,complete:!!old.complete,log:['v0.2から成長と探索を引き継いだ。進行中の敵は再戦可能。'],msg:'巻物・MPを使う魔法の冒険に更新された。'});s.growth.attack=old.tree.valor>=1?1:0;s.growth.hp=old.tree.valor>=2?1:0;s.growth.magic=old.tree.arcane>=2?1:0;s.growth.mp=old.tree.arcane>=3?1:0;const a=stats(s);s.hp=Math.min(a.hp,Math.max(0,old.hp));s.sp=Math.min(a.sp,Math.max(0,old.sp));if(old.tree.valor>=3)s.xp+=30;if(old.tree.arcane>=1)s.xp+=10;if(old.tree.grace)s.xp+=[0,10,30,60][old.tree.grace]||0;if(old.battle&&old.battle.status==='active')s.cells[s.pos].used=false;const upgraded=upgradeCampaignSave(s);return validSaved(upgraded)?upgraded:null;}
 try{highest=Math.max(0,Math.min(100,Number(localStorage.getItem(RECORD))||0));const raw=localStorage.getItem(KEY);if(raw){const s=upgradeGearSave(JSON.parse(raw));if(validSaved(s))state=s;else notice='保存データを読み込めませんでした。新しい冒険を始めてください。';}else{const rawOld=localStorage.getItem(OLD);if(rawOld){state=migrate(JSON.parse(rawOld));if(state)notice='前の冒険の成長・探索を引き継ぎました。変更した能力の経験値は返還済みです。';}}}catch{notice='保存データを読み込めませんでした。';}
+if(state&&!state.practice)highest=Math.max(highest,state.floor);
 let expeditionCleared=false;
 try{expeditionCleared=localStorage.getItem(CLEARED)==='1'||!!(state&&!state.practice&&state.complete&&state.floor===100);}catch{}
+const adventureBackupFormat='hundred-floor-dungeon-adventure',adventureBackupMax=262144;
+function parseAdventureJSON(raw){
+ if(typeof raw!=='string'||raw.length===0||raw.length>adventureBackupMax)return null;
+ try{
+  const value=JSON.parse(raw),stack=[[value,0]];let nodes=0;
+  while(stack.length){
+   const [v,depth]=stack.pop();if(depth>48||++nodes>32768)return null;
+   if(v&&typeof v==='object'){
+    for(const k of Object.keys(v)){
+     if(['__proto__','constructor','prototype'].includes(k))return null;
+     stack.push([v[k],depth+1]);
+    }
+   }else if(typeof v==='number'&&!Number.isFinite(v))return null;
+  }
+  return value;
+ }catch{return null;}
+}
+function backupNormal(value){
+ try{const s=upgradeGearSave(value);return s?.practice===false&&validSaved(s)?s:null;}catch{return null;}
+}
+function packAdventure(s){
+ if(s?.practice!==false||!validSaved(s))return null;
+ const text=JSON.stringify({format:adventureBackupFormat,version:1,adventure:s});
+ return new Blob([text]).size<=adventureBackupMax&&parseAdventureJSON(text)?text:null;
+}
+function unpackAdventure(raw){
+ const env=parseAdventureJSON(raw);
+ return env?.format===adventureBackupFormat&&env.version===1&&env.adventure?.version===3?backupNormal(env.adventure):null;
+}
+function backupCurrentNormal(){
+ const raw=localStorage.getItem(KEY),legacy=raw===null?localStorage.getItem(OLD):null;
+ return {raw,legacy,current:raw!==null?backupNormal(parseAdventureJSON(raw)):legacy!==null&&state?.practice===false&&validSaved(state)?state:null};
+}
+function adventureDescription(s){return '地下'+s.floor+'F'+(s.complete?'・踏破済み':s.dead?'・冒険終了':s.battle?.status==='active'?'・戦闘中（ターン'+s.battle.turn+'）':'・探索中');}
+let adventureBackupTicket=0,adventureBackupPending=null;
+function clearAdventureBackup(message=''){
+ adventureBackupTicket++;adventureBackupPending=null;$('adventureBackupApply').hidden=true;$('adventureBackupMessage').textContent=message;
+}
+function adventureBackupOpen(){
+ if(!$('game').classList.contains('hide')||$('adventureBackup').open)return;
+ let current=null,available=true;
+ try{current=backupCurrentNormal().current;}catch{available=false;}
+ $('adventureBackupExport').disabled=!current;
+ clearAdventureBackup(!available?'端末の保存領域を読み取れません。':current?'現在の通常冒険：'+adventureDescription(current)+'。':'書き出せる通常冒険はありません。');
+ $('adventureBackup').showModal();
+}
+function adventureBackupDownload(){
+ if(!$('adventureBackup').open)return;
+ try{
+  const current=backupCurrentNormal().current,payload=packAdventure(current);
+  if(payload===null){clearAdventureBackup('書き出せる通常冒険がありません。');return;}
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([payload],{type:'application/json'}));
+  a.href=url;a.download='dungeon-adventure-'+current.floor+'F-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  clearAdventureBackup('書き出しました。ダウンロード先を確認してください。');
+ }catch{clearAdventureBackup('書き出せませんでした。元の保存は変更していません。');}
+}
+async function previewAdventureBackup(){
+ const input=$('adventureBackupFile'),file=input.files?.[0];input.value='';
+ if(!file||!$('adventureBackup').open)return;
+ clearAdventureBackup('ファイルを確認しています。');const ticket=adventureBackupTicket;
+ try{
+  const next=file.size>adventureBackupMax?null:unpackAdventure(await file.text());
+  if(ticket!==adventureBackupTicket||!$('adventureBackup').open)return;
+  if(!next){clearAdventureBackup('このゲームの通常冒険ファイルとして読み取れません。元の保存はそのままです。');return;}
+  const prior=backupCurrentNormal();
+  adventureBackupPending={next,raw:prior.raw,legacy:prior.legacy};$('adventureBackupApply').hidden=false;
+  const previous=prior.current?'現在：'+adventureDescription(prior.current)+'。':(prior.raw!==null||prior.legacy!==null)?'この端末に既存の保存データがあります。':'';
+  $('adventureBackupMessage').textContent='ファイル：'+adventureDescription(next)+'。'+previous+
+   ((prior.raw!==null||prior.legacy!==null)?'復元すると通常冒険だけが置き換わります。先に今の冒険を書き出せます。':'この端末に通常冒険を復元します。');
+ }catch{if(ticket===adventureBackupTicket&&$('adventureBackup').open)clearAdventureBackup('ファイルまたは端末の保存を読み取れません。');}
+}
+function restoreAdventureBackup(){
+ if(!adventureBackupPending||!$('adventureBackup').open||!$('game').classList.contains('hide'))return false;
+ const {next,raw,legacy}=adventureBackupPending;
+ try{
+  const current=localStorage.getItem(KEY);
+  if(current!==raw||(current===null&&localStorage.getItem(OLD)!==legacy)){
+   clearAdventureBackup('確認中に保存が変わりました。もう一度ファイルを選んでください。');return false;
+  }
+  // A single storage write; never touch practice, replay, guide or record keys.
+  localStorage.setItem(KEY,JSON.stringify(next));
+ }catch{clearAdventureBackup('端末に保存できませんでした。元の保存はそのままです。ファイルは残しておいてください。');return false;}
+ state=next;highest=Math.max(highest,next.floor);expeditionCleared||=next.complete&&next.floor===100;
+ resetStartView();saveFailed=false;base();$('adventureBackupExport').disabled=false;
+ clearAdventureBackup(adventureDescription(next)+'を復元しました。閉じて通常の冒険へ進めます。');
+ return true;
+}
 function save(){if(monsterTrial)return;try{localStorage.setItem(state.practicePreset==='replay'?REPLAY_KEY:state.practice?PKEY:KEY,JSON.stringify(state));if(!state.practice){highest=Math.max(highest,state.floor);if(state.complete&&state.floor===100)expeditionCleared=true;if(expeditionCleared)localStorage.setItem(CLEARED,'1');}if(state.practicePreset!=='replay')localStorage.setItem(RECORD,String(highest));saveFailed=false;}catch{saveFailed=true;}saveFieldGuide();}
 function say(text){state.msg=text;state.log.unshift(text);state.log=state.log.slice(0,40);}
 function log(text){if(state.battle){state.battle.log.push(text);state.battle.log=state.battle.log.slice(-60);}else say(text);}
@@ -4148,6 +4248,13 @@ $('debugFloorForm').addEventListener('submit',event=>{
  const bossChoice=$('debugBossRow').hidden?null:Number($('debugBoss').value);
  if(preset==='copy')startCopiedTrial(floor,from,bossChoice);else startNew(true,floor,preset,bossChoice);
 });
+$('adventureBackupOpen').addEventListener('click',adventureBackupOpen);
+$('adventureBackupExport').addEventListener('click',adventureBackupDownload);
+$('adventureBackupPick').addEventListener('click',()=>{if($('adventureBackup').open)$('adventureBackupFile').click();});
+$('adventureBackupFile').addEventListener('change',previewAdventureBackup);
+$('adventureBackupApply').addEventListener('click',restoreAdventureBackup);
+$('adventureBackupClose').addEventListener('click',()=>{clearAdventureBackup();$('adventureBackup').close();});
+$('adventureBackup').addEventListener('close',()=>{if(!$('adventureBackup').open)clearAdventureBackup();});
 $('depart').addEventListener('click',()=>{if(state?.practice){let normal=null;try{normal=upgradeGearSave(JSON.parse(localStorage.getItem(KEY)));}catch{}state=validSaved(normal)?normal:null;if(state?.dead||state?.complete)return base();}if(!state||state.dead||state.complete)startNew();else draw();});$('pause').addEventListener('click',()=>{save();base();});$('toggleTree').addEventListener('click',()=>{if(state?.battle)return;toggleOverlay('tree');});$('restart').addEventListener('click',()=>{$('confirmRestart').dataset.mode=state?.practice?'practice':'normal';$('confirmRestart').showModal();});$('practice').addEventListener('click',()=>{if(state&&!state.practice)save();let test=null;try{test=upgradeGearSave(JSON.parse(localStorage.getItem(PKEY)));}catch{}if(validSaved(test)&&!test.dead&&!test.complete){state=test;draw();}else startNew(true);});$('cancelRestart').addEventListener('click',()=>$('confirmRestart').close());$('acceptRestart').addEventListener('click',()=>{const practice=$('confirmRestart').dataset.mode==='practice';$('confirmRestart').close();startNew(practice);});Object.values(definitions).forEach(d=>text($('legend'),d.icon+' '+d.name,'span'));base();
 })();
 
