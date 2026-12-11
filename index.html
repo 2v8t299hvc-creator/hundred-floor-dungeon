@@ -2018,6 +2018,10 @@ function expandedIntent(e,b=state?.battle){
  }
  const slot=e.slot||0;
  if(e.role==='normal'&&turn%4===(slot===0?3:0)){
+  if(e.species==='voidLynx'){
+    const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
+    return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
+  }
   const hints={brace:'甲殻で攻撃を軽減。回復やガードを挟む手も。',bait:'近接攻撃に一度だけ反撃。巻物やガードが安全。',heavy:'重い一撃。ガードで受ける。',dart:'身軽な連撃。',sap:'ガードでMP減少を防ぐ。',weak:'ガードで弱体を防ぐ。',poison:'ガードで毒を防ぐ。',snare:'ガードでSP減少を防ぐ。',leech:'与えたダメージの一部を回復する。',hex:'魔法攻撃。魔防が有効。',rush:'連続攻撃。ガードで受ける。',ward:'そのターンの属性ダメージを軽減する。',recover:'攻撃の手を止めて少し回復する。'};
   return cue(p,hints[p]);
  }
@@ -2299,7 +2303,16 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  }
  if(code==='starfall'||code==='moonBurst'){hit(true,code==='starfall'?1.68:1.55);return;}
  if(code==='hammer'||code==='charge'||code==='heavy'){hit(false,({hammer:1.56,charge:1.51,heavy:1.36})[code]);return;}
- if(code==='leech'){const before=state.hp;hit(false,.93);const received=Math.max(0,before-state.hp);if(received>0)mend(.12,Math.floor(received*.6));return;}
+ if(code==='leech'){
+   const impact=e.species==='voidLynx'?directHeroImpact(e,b):null;
+   const lit=impact?.element==='light'&&['attack','smash'].includes(impact.style);
+   const before=state.hp;hit(false,.93);const received=Math.max(0,before-state.hp);
+   if(received>0){
+     if(lit)log(e.name+'の爪に光が残り、HPの吸収を防いだ！');
+     else mend(.12,Math.floor(received*.6));
+   }
+   return;
+ }
  if(code==='seal'||code==='weak'||code==='sap'||code==='snare'||code==='poison'){
    const burnt=code==='snare'&&coralLinkedSnare(e,b)&&directHeroImpact(e,b)?.element==='fire';
    if(burnt)log('炎の一撃で珊瑚縄を焼き、SP減少を防いだ！');
