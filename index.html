@@ -2185,6 +2185,7 @@ function expandedIntent(e,b=state?.battle){
     const first=heroInitiative(b)>=e.speed;
     return cue('ravenSeal',first?'こちらが先手。巻物の後だと札が反応し、MPを追加で4失う。武器ならMPを守れ、ガードなら被害も軽減。':'カラスが先手。札より後に巻物を使えばMPの追加減少はない。');
   }
+  if(e.species==='ruinMimic')return cue('bait','普通の武器攻撃には反撃する。巻物には反撃しない。スマッシュ付きの武器なら、SP4で蝶番を叩いて反撃を止められる。');
   if(e.species==='lunarBat')return cue('leech','HPまで攻撃が通ると回復する。先にウォーターシールドを張り、盾で全部受け切れば回復させずに済む。ガードでも受けるダメージを減らせる。');
   if(e.species==='voidLynx'){
     const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
@@ -2234,7 +2235,10 @@ function expandedCounter(e,amount,element,direct){
  }
  const canCounter=counterReady(e,b)&&e.hp>Math.floor(amount);
  // Reflect/automatic hits never recursively trigger reactions.
- if(canCounter&&((code==='mirror'&&(weapon||spell))||(['bait','counter'].includes(code)&&weapon))){
+ if(canCounter&&code==='bait'&&e.species==='ruinMimic'&&activeImpact==='smash'&&direct&&!enemyImpactArea){
+   e.counterTurn=b.turn;
+   log(e.name+'の蝶番をスマッシュで押さえた！ 宝箱の罠は不発。');
+ }else if(canCounter&&((code==='mirror'&&(weapon||spell))||(['bait','counter'].includes(code)&&weapon))){
    e.counterTurn=b.turn;rememberMonsterMove(e,intent.label);
    const raw=Math.min(Math.ceil(e.attack*.38),Math.ceil(amount*.26));
    log(e.name+'の'+intent.label+'！');
@@ -2331,6 +2335,9 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
      expandedStrike(e,true,guard,1.38);
    }else log(e.name+'は間合いを見張った。'+intent.label+'は来ない。');
    return;
+ }
+ if(e.species==='ruinMimic'&&code==='bait'){
+   rememberMonsterMove(e,intent.label);log(e.name+'が宝箱の蓋で打ちつけた。');expandedStrike(e,false,guard);return;
  }
  if(intent&&code!=='mossOpening'){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
  const interrupted=e.interruptTurn===b.turn;
@@ -3897,7 +3904,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','ruinMimic'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3907,6 +3914,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ ruinMimic:'最初の2ターンはガード。宝箱の罠の予兆が出たら、普通の攻撃・ファイア・スマッシュを比べてみよう。',
  lunarBat:'まず一撃当ててから、2ターン目にウォーターシールド。月の弧が光ったら、盾で吸血を受ける場合とガードだけの場合を比べよう。',
  cloudGoat:'まず一撃当てて、ガードで3ターン目まで待とう。HPが減った雲跳びヤギが「雲綿のひと息」で回復するとき、足元に薄い雲が出ます。',
  thunderEagle:'1ターン目にショートカットの「スロウ」、2ターン目はガード。3ターン目はワシが動けるけれど、弱い雷羽を受けつつ攻撃できます。スロウなしで攻撃するかガードする場合と比べてみよう。',
@@ -3944,6 +3952,7 @@ function startMonsterTrial(id){
  }
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
+ if(id==='ruinMimic'){state.gear.weapon={...state.gear.weapon,skill:'smash',accuracy:100};state.quickSpells=['fire1','water1'];}
  if(id==='lunarBat')state.quickSpells=['water1','fire1'];
  if(id==='cinderPig'){state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:9};}
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
