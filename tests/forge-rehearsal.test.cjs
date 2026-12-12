@@ -501,3 +501,31 @@ test('combined temper stops if stock, exact equipment or previewed power changes
   assert.deepEqual(balance(),b);assert.equal(data.get(KEY),raw);assert.equal(s.gear.feet.power,p);assert.equal(s.gear.feet.refinedRank,r);
  }
 });
+
+test('newly forged gear can be compared then optionally worn at the forge, retaining previous gear',()=>{
+ for(const steel of [0,2]){
+  const h=shortageForge({steel}),{s,by,data,all,balance}=h;
+  const old=h.g.makeGear('boots');s.gear.feet=old;
+  by('forgeReadyFilter','true').listeners.click();
+  if(steel){by('refinePick','boots').listeners.click();by('refineConfirm','boots').listeners.click();}
+  else{by('forgeMaterials','boots').listeners.click();by('forgeMaterialsConfirm','boots').listeners.click();}
+  const crafted=s.equipmentBag[0],stock=balance(),wear=by('forgeEquip','boots');
+  assert.equal(s.gear.feet,old);
+  assert.ok(all().some(n=>n.textContent.startsWith('持ち替え：'+old.name+' → '+crafted.name)));
+  wear.listeners.click();wear.listeners.click();
+  assert.equal(s.gear.feet,crafted);assert.deepEqual(balance(),stock);
+  assert.equal(s.equipmentBag.length,1);assert.deepEqual(s.equipmentBag[0],old);
+  assert.ok(by('forgeWorn','boots'));assert.ok(by('forgeMaterials','temperBoots'));
+  assert.equal(game(Object.fromEntries(data)).g.state.gear.feet.id,'anchorBoots');
+ }
+});
+test('forge wear does not change a replacement item, a removed recipe output or an item at another location',()=>{
+ for(const action of [
+  (h)=>{h.s.gear.feet=h.g.makeGear('boots');},
+  (h)=>{h.s.equipmentBag[0]=h.g.makeGear('boots');},
+  (h)=>{h.g.step(27);}
+ ]){
+  const h=shortageForge({steel:2});forgeUI(h,'boots').run();const wear=h.by('forgeEquip','boots');
+  action(h);const before=JSON.stringify(h.s);wear.listeners.click();assert.equal(JSON.stringify(h.s),before);
+ }
+});

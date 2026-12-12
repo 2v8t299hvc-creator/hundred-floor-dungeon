@@ -3590,9 +3590,20 @@ function drawForgeComparison(row,item){
    text(row,info(before)+' → '+info(after),'p','forge-preview');
  }
 }
+function forgeReceiptIndex(receipt,revision){
+ if(revision!==forgeRevision||receipt!==forgeReceipt||!forgeIsOpen()||receipt.owner!==state||state.pos!==receipt.pos)return -1;
+ return state.equipmentBag.indexOf(receipt.item);
+}
+function wearForgedItem(receipt,revision,shownGear){
+ const i=forgeReceiptIndex(receipt,revision);
+ if(i<0||state.gear[receipt.item.slot]!==shownGear)return;
+ forgePending=null;
+ equipGear(i);
+ const heading=$('crafting').querySelector('[data-forge-worn="'+receipt.id+'"]');
+ heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'nearest'});
+}
 function showForgedItem(receipt,revision){
- if(revision!==forgeRevision||receipt!==forgeReceipt||!forgeIsOpen()||receipt.owner!==state||state.pos!==receipt.pos)return;
- const i=state.equipmentBag.indexOf(receipt.item);
+ const i=forgeReceiptIndex(receipt,revision);
  if(i<0)return;
  forgeReceipt=null;craftingOpen=false;forgePending=null;draw();
  chooseGear({index:i});closeOverlays();toggleOverlay('bagPanel');
@@ -3619,7 +3630,7 @@ function refinedForgeCommit(id,qty=1,fromStock=null,temperSnapshot=null){
   const item=refinedForgeItem(r);
   state.refinedSteel-=forgeSteelCost(r);
   state.equipmentBag.push(item);forgeReceipt={id,item,owner:state,pos:state.pos};
-  say(item.name+'を作成。鍛冶台から装備を確認できます。');
+  say(item.name+'を作成。鍛冶台で持ち替えもできます。');
  }else{
   state.refinedSteel-=forgeSteelCost(r);
   const w=refinedWorn(r),d=gearDefs[w.id];w.refinedRank=(w.refinedRank||0)+1;w.power+=d.temperStep;
@@ -3627,7 +3638,7 @@ function refinedForgeCommit(id,qty=1,fromStock=null,temperSnapshot=null){
  }
  forgePending=null;
  save();draw();
- if(r.gear)focusForgeControl('[data-forge-receipt="'+id+'"]');
+ if(r.gear)focusForgeControl('[data-forge-equip="'+id+'"]');
  else focusForgeControl('[data-refine-pick="'+id+'"]');
  return true;
 }
@@ -3759,7 +3770,9 @@ function drawRefinedForge(root){
  if(forgeReadyOnly&&!canPrepare.length)text(panel,'作成・精錬できる装備はありません。絞り込みを解除すると必要な素材を確認できます。','p','forge-preview');
  for(const [id,r] of plans){
   const receipt=forgeReceipt;
-  const keepReceipt=receipt?.id===id&&receipt.owner===state&&receipt.pos===state.pos&&state.equipmentBag.includes(receipt.item);
+  const onReceipt=receipt?.id===id&&receipt.owner===state&&receipt.pos===state.pos,
+    wornReceipt=onReceipt&&state.gear[receipt.item.slot]===receipt.item,
+    keepReceipt=wornReceipt||onReceipt&&state.equipmentBag.includes(receipt.item);
   if(forgeReadyOnly&&id!=='refine'&&forgePending?.id!==id&&!keepReceipt&&!forgeCanPrepare(r))continue;
   const row=text(panel,'','div','forge-recipe');
   if(id==='refine'){drawSteelBatch(row,revision);continue;}
@@ -3769,8 +3782,15 @@ function drawRefinedForge(root){
   text(row,r.label,'strong');
   text(row,r.cost+'　→　'+forecast,'p','forge-preview');
   if(block)text(row,block,'small','forge-block');
-  if(keepReceipt){
+  if(wornReceipt){
+   const worn=text(row,receipt.item.name+'を装備中。','p','forge-preview');
+   worn.dataset.forgeWorn=id;worn.setAttribute('role','status');worn.setAttribute('tabindex','-1');
+  }else if(keepReceipt){
+   const current=state.gear[receipt.item.slot];
    text(row,receipt.item.name+'が完成。装備袋に入りました。','p','forge-preview').setAttribute('role','status');
+   text(row,'持ち替え：'+(current?.name||'装備なし')+' → '+receipt.item.name+' ／ '+gearComparison(receipt.item),'p','forge-preview');
+   const equip=button(row,'ここで装備する',()=>wearForgedItem(receipt,revision,current));
+   equip.dataset.forgeEquip=id;equip.setAttribute('aria-label',receipt.item.name+'をここで装備する');
    const review=button(row,'作った装備を見る',()=>showForgedItem(receipt,revision),false,true);
    review.dataset.forgeReceipt=id;
   }
