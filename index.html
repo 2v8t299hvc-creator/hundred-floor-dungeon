@@ -1328,6 +1328,7 @@ const jobTechniques={
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'先読みが各階'+r*2+'回増える。実際に未知の石版を見抜いたときだけ回数を使う。'],
+ netherKing:['冥火の護り','弱った敵を闇で仕留め、残った敵の一手に備える。',r=>'ダークウェーブかデスクラウドで敵を倒し、まだ敵が残ると盾を最低'+(10+4*r)+'にする。各戦闘1回。盾が足りていれば温存。'],
  chrono:['時差の先読み','少し速い敵の一手へ、スロウを先に差し込む。',r=>'スロウを使うときだけ素早さ＋'+(4+4*r)+'で先手にできる敵に割り込む。各戦闘1回。元から先手・行動不能の敵・必ず先制する技には温存。'],
  spiritKing:['精霊の残響','守ったり回復した後でも、連鎖へ戻れる。',r=>'単独でも元素連鎖が使え、対応巻物の間に1ターン挟める。軽減はさらに'+r*5+'%相当（最大45%）。'],
 };
@@ -1386,8 +1387,18 @@ function recoverLastScroll(id,b,targets){
    state.scrolls[id]++;b.scrollRingUsed=true;log('余白の指輪：'+spells[id].name+'の巻物を1枚取り戻した。');
  }
 }
+function jobNetherVeil(b,id){
+ const rank=jobRank('netherKing'),cap=10+4*rank;
+ if(!rank||b.jobTactics?.netherVeilTurn||!['dark1','dark3'].includes(id)||state.shield>=cap||
+   !b.enemies.some(e=>e.hp>0&&!e.escaped))return;
+ const killed=pendingImpacts.some(x=>x.style==='spell-dark'&&x.amount>0&&b.enemies[x.target]?.hp===0&&!b.enemies[x.target].escaped);
+ if(!killed)return;
+ (b.jobTactics??={}).netherVeilTurn=b.turn;
+ jobShield(cap,'冥火の護り');
+}
 function jobAfterSpell(id,b,paidMP){
  if(state.dead)return;
+ jobNetherVeil(b,id);
  if(jobOffensiveSpells.has(id)&&(jobRank('spellblade')||jobRank('runeKnight'))){
    const tactics=b.jobTactics??={};
    Object.assign(tactics,{castTurn:b.turn,element:spells[id].element});
@@ -1464,6 +1475,7 @@ function drawJobBattleHint(b){
     hints.push('澄鐘の根付：'+(b.clearBellUsed?'使用済み':status?'ガード時、今なら'+clearBellLabels[status]+'を治してSP最大'+clearBellSP+'回復（残り1回）':'弱体・鈍足・毒がなければ温存'));
   }
   if(state.gear.other?.id==='shieldClasp')hints.push('波返しの留め金：'+(b.shieldClaspUsed?'使用済み':state.sp>=stats().sp?'SP満タン・温存中':'敵の攻撃で盾が尽きるとSP最大'+shieldClaspCap+'回復（残り1回）'));
+  if(jobRank('netherKing'))hints.push('冥火の護り：'+(b.jobTactics?.netherVeilTurn?'使用済み':state.shield>=10+4*jobRank('netherKing')?'盾が十分・温存中':'闇の攻撃巻物で敵を倒すと、敵が残る場合だけ盾を'+(10+4*jobRank('netherKing'))+'まで張る（残り1回）'));
   if(jobRank('chrono')){
     if(b.jobTactics?.chronoTurn)hints.push('時差の先読み：使用済み');
     else if(b.enemies.some((_,i)=>!canCast('time1',i)&&chronoLead(b,i)))hints.push('時差の先読み：スロウで先手を取れる敵あり（残り1回）');
@@ -1589,6 +1601,7 @@ const floorEvents={landingRest:{title:'階段の踊り場で、ひと息。',bod
 function validJobTactics(t,turn){
  if(t===undefined)return true;
  if(!t||typeof t!=='object'||Array.isArray(t))return false;
+ if(t.netherVeilTurn!==undefined&&!integer(t.netherVeilTurn,1,turn))return false;
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
  if(t.chronoTurn!==undefined&&!integer(t.chronoTurn,1,turn))return false;
  if(t.heavyRestTurn!==undefined&&!integer(t.heavyRestTurn,1,turn))return false;
@@ -1635,6 +1648,7 @@ function validSaved(s){
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.jobTactics?.netherVeilTurn!==undefined&&!jobRank('netherKing',s))return false;
  if(b.enemies.some(e=>e.octoChart!==undefined&&(!e.octoChart||e.species!=='octopusCartographer'||!integer(e.octoChart.turn,2,b.turn)||e.octoChart.turn%5!==2||
    (e.octoChart.ally!==null&&!s.allies.some(a=>a.id===e.octoChart.ally)))))return false;
  if(b.enemies.some(e=>e.mantaNeedle!==undefined&&(!e.mantaNeedle||e.species!=='compassManta'||!integer(e.mantaNeedle.turn,2,b.turn)||e.mantaNeedle.turn%5!==2||!['weapon','scroll','calm'].includes(e.mantaNeedle.kind))))return false;
