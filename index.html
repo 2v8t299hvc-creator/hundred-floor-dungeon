@@ -1637,6 +1637,8 @@ function validSaved(s){
  if(b.enemies.some(e=>e.forgeRivets!==undefined&&(e.species!=='forgeRhino'||!integer(e.forgeRivets,0,2))))return false;
  if(b.enemies.some(e=>e.hammerGather!==undefined&&(e.species!=='hammerheadTide'||!integer(e.hammerGather,2,b.turn)||e.hammerGather%5!==2)))return false;
  if(b.enemies.some(e=>e.atlasLift!==undefined&&(e.species!=='eclipseAtlas'||!integer(e.atlasLift,2,b.turn)||e.atlasLift%5!==2)))return false;
+ if(b.enemies.some(e=>e.mossOpenTurn!==undefined&&(e.species!=='mossBoar'||!integer(e.mossOpenTurn,4,b.turn+1)||
+   e.mossOpenTurn%4!==((e.slot||0)===0?0:1))))return false;
  if(b.enemies.some(e=>e.owlSeal!==undefined&&(e.species!=='orreryOwl'||!integer(e.owlSeal.turn,2,b.turn)||e.owlSeal.turn%5!==2||!['weapon','scroll'].includes(e.owlSeal.kind))))return false;
  if(b.priestCureUsed!==undefined&&(b.priestCureUsed!==true||!jobRank('priest',s)))return false;
  if(b.scrollRingUsed!==undefined&&(b.scrollRingUsed!==true||s.gear.hands?.id!=='scrollRing'))return false;
@@ -2171,7 +2173,9 @@ function expandedIntent(e,b=state?.battle){
   return cue('charge','重い一撃。ガードで受ける。');
  }
  const slot=e.slot||0;
+ if(e.species==='mossBoar'&&e.mossOpenTurn===turn)return cue('mossOpening','今ターンの通常攻撃とスマッシュが25%強くなる。巻物は従来どおり。','前脚が浮いた');
  if(e.role==='normal'&&turn%4===(slot===0?3:0)){
+  if(e.species==='mossBoar')return cue('mossRush','ガードか応援の合図で重い突進を受け流すと、次のターンに武器で攻める隙ができる。');
   if(e.species==='runeRaven'){
     const first=heroInitiative(b)>=e.speed;
     return cue('ravenSeal',first?'こちらが先手。巻物の後だと札が反応し、MPを追加で4失う。武器ならMPを守れ、ガードなら被害も軽減。':'カラスが先手。札より後に巻物を使えばMPの追加減少はない。');
@@ -2256,6 +2260,9 @@ function expandedCounter(e,amount,element,direct){
    if(!same)log('星盤のすき間を突いた！ ダメージ増加。');
    rememberMonsterMove(e,e.move);
  }
+ if(code==='mossOpening'&&weapon&&direct&&!enemyImpactArea){
+   mult*=1.25;log('前脚が浮いた隙に、'+e.name+'への武器の一撃が強まった！');
+ }
  if(code==='unroll')mult*=1.30;
  if((code==='ward'&&element)||(code==='moonShield'&&spell)||(code==='solarShield'&&weapon))mult=.6;
  if(code==='opening'||code==='eye'||(code==='landing'&&e.landingTurn===b.turn))mult=1.35;
@@ -2319,7 +2326,7 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    }else log(e.name+'は間合いを見張った。'+intent.label+'は来ない。');
    return;
  }
- if(intent){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
+ if(intent&&code!=='mossOpening'){log(e.name+'：'+intent.label+'！');rememberMonsterMove(e,intent.label);}
  const interrupted=e.interruptTurn===b.turn;
  const hit=(magic,mult=1)=>expandedStrike(e,magic,guard,mult);
  const mend=(ratio,cap=9999)=>{const n=Math.min(cap,e.maxHp-e.hp,Math.ceil(e.maxHp*ratio));if(n>0){e.hp+=n;log(e.name+'のHPが'+n+'回復。');}};
@@ -2504,6 +2511,14 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    hit(code==='storm',({storm:1.75,triple:1.47,rush:1.34,dart:1.20})[code]);return;
  }
  if(code==='starfall'||code==='moonBurst'){hit(true,code==='starfall'?1.68:1.55);return;}
+ if(code==='mossRush'){
+   hit(false,1.36);
+   if(guard&&!state.dead&&e.hp>0){
+     e.mossOpenTurn=b.turn+1;
+     log(e.name+'の突進を受け流した！ 次のターンの武器攻撃が有効。');
+   }
+   return;
+ }
  if(code==='hammer'||code==='charge'||code==='heavy'){hit(false,({hammer:1.56,charge:1.51,heavy:1.36})[code]);return;}
  if(code==='leech'){
    const impact=e.species==='voidLynx'?directHeroImpact(e,b):null;
@@ -2562,7 +2577,7 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
   if(scattered)log('鈍足で翼の拍子がずれ、雷羽の威力が落ちた！');
   hit(true,scattered?.83:1.30);return;
  }
- if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
+ if(!code||code==='mossOpening')log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
 function goblinHealPatient(e,b){
@@ -3876,7 +3891,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
