@@ -294,6 +294,13 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-guard="mirror"] .enemy-art{filter:drop-shadow(0 0 9px #74f3e9b8) drop-shadow(0 5px 8px #051b23b3)}
 .boss-panorama[data-guard="mirror"] .enemy-nameplate{border-color:#9dfaf2}
 .boss-panorama[data-guard="mirror"] .enemy-intent{color:#bbfff7;font-weight:700}
+.field-guide-card img[src$="mirrorNaga-ink-wide.webp"]{object-fit:cover;object-position:66% 50%}
+.boss-mirror-sheen{position:absolute;left:50%;top:0;height:100%;aspect-ratio:2;max-width:100%;transform:translateX(-50%);pointer-events:none;z-index:1;overflow:hidden}
+.boss-mirror-sheen::before{content:"";position:absolute;inset:40% 6% 9% 64%;
+ clip-path:polygon(26% 14%,55% 4%,100% 43%,82% 90%,2% 100%,10% 63%);
+ background:linear-gradient(122deg,#d4fffa00 30%,#c0fff7a6 49%,#91f3f000 65%) 10% 50%/180% 100%;animation:naga-sheen 1.3s ease-in-out infinite alternate}
+@keyframes naga-sheen{to{background-position:95% 50%}}
+@media(prefers-reduced-motion:reduce){.boss-mirror-sheen::before{animation:none;background-position:54% 50%}}
 .boss-panorama[data-cast="seal"] .boss-art-frame{isolation:isolate}
 .boss-seal-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-seal-aura::before,.boss-seal-aura::after{content:"";position:absolute;pointer-events:none;border-radius:50%}
@@ -1036,6 +1043,7 @@ for(const [floor,entries] of Object.entries(alternateArenaBosses)){
    };
  }
 }
+expandedEnemies.mirrorNaga.art='assets/visual/expanded/mirrorNaga-ink-wide.webp';
 expandedEnemies.bellHound.art='assets/visual/expanded/bellHound-ink-wide.webp';
 expandedEnemies.kilnPanda.art='assets/visual/expanded/kilnPanda-ink-wide.webp';
 function arenaChoices(floor){
@@ -4248,7 +4256,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink'],['bellHound','bellHound-ink'],['kilnPanda','kilnPanda-ink']]);
+const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink'],['mirrorNaga','mirrorNaga-ink'],['bellHound','bellHound-ink'],['kilnPanda','kilnPanda-ink']]);
 const panoramicBosses=new Set(['slimeKing','lamia','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function battleTargetAction(b,selection,index){
  const turn=b.turn,e=b.enemies[index],reason=spells[selection]?canCast(selection,index):'';
@@ -4331,6 +4339,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    }
    if(intent?.code==='mirror'&&counterReady(e,b)){
      card.dataset.guard='mirror';
+     if(wideArt&&species==='mirrorNaga')text(artHost,'','span','boss-mirror-sheen').setAttribute('aria-hidden','true');
      text(plate,'反射の構え：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(intent?.code==='seal'&&!stopped&&wideArt&&species==='sealAnubis'){
      card.dataset.cast='seal';

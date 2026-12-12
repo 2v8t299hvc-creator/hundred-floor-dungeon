@@ -388,7 +388,7 @@ test('1–100F encounters use the intended bands, unique major bosses, and male 
     const enemy=g.expandedEnemies[id];
     assert.ok(enemy,id);
     assert.equal(enemy.male,true,id);
-    assert.match(enemy.art,new RegExp('^assets/visual/expanded/'+id+'(?:-ink)?[.]webp$'),id);
+    assert.match(enemy.art,new RegExp('^assets/visual/expanded/'+id+(id==='mirrorNaga'?'-ink-wide':'(?:-ink)?')+'[.]webp$'),id);
   }
   for(let floor=1;floor<=100;floor++){
     if(floor%10===0){
@@ -438,7 +438,7 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
           const card=elements.get('combatants').children[i];
           const frame=card.children.find(n=>n.className==='boss-art-frame');
           if(s.battle.enemies.length===1&&((e.boss&&['jadeWarden','crystalBasilisk','crystalChimeBat','steleLion','galeIbex','stormHarpy','briarTreant','bellHound','mooncapSage','orreryOwl','eclipseAtlas','eclipseUnicorn','mirrorNaga','hammerheadTide','octopusCartographer','ibisArchivist','belfryGargoyle','forgeRhino','kilnPanda','kiteLeopard','compassManta','sealAnubis','goldenDrake','skyDragon','originDragon'].includes(e.species))||(e.species==='tideCroc'&&e.role==='elite'))){
-            assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/'+(['originDragon','skyDragon','bellHound','kilnPanda'].includes(e.species)?e.species+'-ink':e.species)+'-wide.webp'),e.species);
+            assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/'+(['originDragon','skyDragon','bellHound','kilnPanda','mirrorNaga'].includes(e.species)?e.species+'-ink':e.species)+'-wide.webp'),e.species);
           }else{
             assert.ok(card.children.some(n=>n.src===art),e.species);
           }
