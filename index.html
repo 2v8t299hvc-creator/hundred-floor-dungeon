@@ -1208,6 +1208,8 @@ gearDefs.shieldClasp={name:'波返しの留め金',slot:'other',stat:'hp',base:1
 gearDefs.scrollRing={name:'余白の指輪',slot:'hands',stat:'mp',base:6,stars:2,exclusive:true,artFile:'scrollRing.svg',temperStep:2};
 gearDefs.hearthCharm={name:'火守りの首飾り',slot:'neck',stat:'hp',base:8,stars:2,exclusive:true,artFile:'hearthCharm.svg',temperStep:2};
 gearDefs.breezeTabi={name:'風結びの足袋',slot:'feet',stat:'resist',base:6,stars:2,exclusive:true,artFile:'breezeTabi.svg',temperStep:1};
+gearDefs.echoGauntlet={name:'返響の籠手',slot:'hands',stat:'magic',base:4,stars:2,exclusive:true,artFile:'echoGauntlet.svg',temperStep:1};
+const echoGauntletShield=16;
 gearDefs.clearBell={name:'澄鐘の根付',slot:'other',stat:'resist',base:5,stars:2,exclusive:true,artFile:'clearBell.svg',temperStep:1};
 const clearBellSP=4,clearBellLabels={weak:'弱体',slow:'鈍足',poison:'毒'};
 const breezeTabiSpeed=8;
@@ -1236,7 +1238,7 @@ function equipGear(i){if(!state||state.battle||state.dead||state.complete||!inte
 function removeGear(slot){if(!state||state.battle||state.dead||state.complete||!Object.hasOwn(gearSlots,slot)||!state.gear[slot]||state.equipmentBag.length>=100)return;state.equipmentBag.push({...state.gear[slot],slot,stars:state.gear[slot].stars||1});state.gear[slot]=null;clampVitals();save();draw();}
 function gearBonus(g,slot){return g?{stat:g.stat||(slot==='weapon'?'attack':'defense'),power:g.power}:null;}
 let gearSelection={slot:'weapon'},gearFilter='all';
-const gearDescriptions={clearBell:'ガードを行う瞬間に、弱体・鈍足・毒の順でかかっているものを1つ治し、さらにSPを最大4回復。各戦闘1回。何もなければ温存。先にガードしたあとに受けた状態異常は防げません。',breezeTabi:'戦闘中に休憩でSPを回復すると、次のターンの行動順だけ素早さ＋'+breezeTabiSpeed+'。各戦闘1回。踏ん張りの長靴とは同時に装備できません。',scrollRing:'最後のファイアかダークウェーブで敵を倒すと、その巻物を1枚取り戻す。MP消費はそのまま。1戦闘に1回。',hearthCharm:'戦闘中の休憩でSPが回復したとき、盾が'+hearthShield+'未満ならその値まで張る。1戦闘に1回。',shieldClasp:'敵の攻撃で盾が使い切られたとき、減っているSPを最大'+shieldClaspCap+'取り戻す。1戦闘に1回。SPが満タンなら温存します。',seismicHammer:'土を刻んだ重槌。通常攻撃はSP3、スマッシュはSP4。先手を取れる装備なら風盗りモモンガの横風から強化を守れる。属性は鍛冶台で変更可。',lastSparkCharm:'武器の攻撃でSPを使い切って敵にダメージを与えると、この一撃の消費SPを最大'+lastSparkCap+'取り戻す。1戦闘に1回。外れたとき、敵にSPを減らされたときは発動しない。',anchorBoots:'敵の技でSPが減るとき、戦闘ごとに最初の1回だけ減少を防ぐ。HPダメージや技に使うSPは変わりません。',emberBracelet:'ガード後、減っているMPを最大'+emberGuardMP+'回復。1戦闘に1回。MPが満タンなら温存します。手袋の攻撃補正やセット効果の代わりに、少し長く巻物を使える装備。',galeFoil:'先手を取って確実に刺すための細剣。大技は持たないが、通常攻撃はSP1・命中100％。',twilightMantle:'薄明鋼の留め具と糸で仕立てる反魔法の外套。普通の防具と違い、魔防と最大HPを上げる。',sword:'旅立ちの日から頼りになる、素朴で扱いやすい剣。',circlet:'小さな石がきらり。魔法の練習をそっと助ける。',cloak:'裾はほつれているけれど、まだまだ旅の相棒。',charm:'ぬくもりのある木彫り。無事に帰れるおまじない。',gloves:'手になじむやわらかな皮。剣を握る手を守る。',boots:'歩きやすさがいちばん。次の階への一歩も軽く。',lid:'お鍋から冒険へ転職。小さくても立派な守り。'};
+const gearDescriptions={echoGauntlet:'ガード・応援中に敵の魔法でHPを失うと残響が宿る。次のターンだけ、武器の通常攻撃を当てると盾を最低16まで補う。残響は各戦闘1回。物理・毒・盾で受け切った魔法では宿らない。',clearBell:'ガードを行う瞬間に、弱体・鈍足・毒の順でかかっているものを1つ治し、さらにSPを最大4回復。各戦闘1回。何もなければ温存。先にガードしたあとに受けた状態異常は防げません。',breezeTabi:'戦闘中に休憩でSPを回復すると、次のターンの行動順だけ素早さ＋'+breezeTabiSpeed+'。各戦闘1回。踏ん張りの長靴とは同時に装備できません。',scrollRing:'最後のファイアかダークウェーブで敵を倒すと、その巻物を1枚取り戻す。MP消費はそのまま。1戦闘に1回。',hearthCharm:'戦闘中の休憩でSPが回復したとき、盾が'+hearthShield+'未満ならその値まで張る。1戦闘に1回。',shieldClasp:'敵の攻撃で盾が使い切られたとき、減っているSPを最大'+shieldClaspCap+'取り戻す。1戦闘に1回。SPが満タンなら温存します。',seismicHammer:'土を刻んだ重槌。通常攻撃はSP3、スマッシュはSP4。先手を取れる装備なら風盗りモモンガの横風から強化を守れる。属性は鍛冶台で変更可。',lastSparkCharm:'武器の攻撃でSPを使い切って敵にダメージを与えると、この一撃の消費SPを最大'+lastSparkCap+'取り戻す。1戦闘に1回。外れたとき、敵にSPを減らされたときは発動しない。',anchorBoots:'敵の技でSPが減るとき、戦闘ごとに最初の1回だけ減少を防ぐ。HPダメージや技に使うSPは変わりません。',emberBracelet:'ガード後、減っているMPを最大'+emberGuardMP+'回復。1戦闘に1回。MPが満タンなら温存します。手袋の攻撃補正やセット効果の代わりに、少し長く巻物を使える装備。',galeFoil:'先手を取って確実に刺すための細剣。大技は持たないが、通常攻撃はSP1・命中100％。',twilightMantle:'薄明鋼の留め具と糸で仕立てる反魔法の外套。普通の防具と違い、魔防と最大HPを上げる。',sword:'旅立ちの日から頼りになる、素朴で扱いやすい剣。',circlet:'小さな石がきらり。魔法の練習をそっと助ける。',cloak:'裾はほつれているけれど、まだまだ旅の相棒。',charm:'ぬくもりのある木彫り。無事に帰れるおまじない。',gloves:'手になじむやわらかな皮。剣を握る手を守る。',boots:'歩きやすさがいちばん。次の階への一歩も軽く。',lid:'お鍋から冒険へ転職。小さくても立派な守り。'};
 Object.assign(gearDescriptions,{"travelerDagger": "軽く取り回しのよい短剣。少ないSPで正確に斬り込める。", "travelerHat": "羽根が風を受ける旅帽子。長旅の体力と軽やかな足取りを支える。", "travelerCoat": "青緑の裏地を備えた丈夫なコート。防御と生命力を補う。", "travelerCharm": "無事な旅路を願う木彫りのお守り。HPとSPを支える。", "travelerGloves": "手になじむ旅人の革手袋。武器を握る力と命中を補う。", "travelerBoots": "遠くまで歩ける丈夫なブーツ。SPと素早さを補う。", "travelerFlask": "旅の必需品の革水筒。装備中は最大HP・SPが上がる。", "mageStaff": "魔晶石を抱く木の杖。攻撃力より魔力とMPを重視した武器。", "mageHat": "魔力を整えるとんがり帽子。MPと魔力を補う。", "mageRobe": "金の縁取りがある紫のローブ。魔法への守りとMPを補う。", "magePendant": "澄んだ魔晶石のペンダント。魔法の源となる魔力を高める。", "mageGloves": "魔力を伝える柔らかな手袋。魔力とMPを補う。", "mageShoes": "軽い布仕立ての魔術師の靴。MPと魔法への守りを補う。", "mageGrimoire": "魔晶石の留め具を備えた魔導書。魔力とMPを補う。"});
 function gearArt(root,item,slot){const id=item?.id||Object.keys(gearDefs).find(k=>gearDefs[k].slot===slot);const image=document.createElement('img');image.src='assets/equipment/'+(gearDefs[id]?.artFile||((gearDefs[id]?.art||id)+'.webp'));image.alt='';image.width=96;image.height=96;image.draggable=false;root.append(image);return image;}
 function gearExtras(root,item){if(item.extra)text(root,'追加補正：'+Object.entries(item.extra).map(([k,v])=>statNames[k]+'＋'+v).join(' ／ '),'p','gear-extra');if(item.aim)text(root,'命中率＋'+item.aim+'%','p','gear-extra');}
@@ -1430,6 +1432,10 @@ function drawJobBattleHint(b){
  const box=$('jobBattleHint'),hints=[];
  if(b.status==='active'){
   const forecast=allyForecast(b);if(forecast)hints.push(forecast);
+  if(state.gear.hands?.id==='echoGauntlet'){
+    const saved=b.echoGuardTurn;
+    hints.push('返響の籠手：'+(saved===b.turn-1?'今ターンの通常攻撃が当たれば盾を'+echoGauntletShield+'まで補う':saved?'残響終了':'魔法をガード・応援で受けてHPが減ると残響（1回）'));
+  }
   if(state.gear.hands?.id==='scrollRing')hints.push('余白の指輪：'+(b.scrollRingUsed?'使用済み':'最後のファイアかダークウェーブで倒すと回収（1回）'));
   if(state.gear.hands?.id==='emberBracelet'){
     const missing=stats().mp-state.mp;
@@ -1628,6 +1634,7 @@ function validSaved(s){
  if(b.hearthUsed!==undefined&&(b.hearthUsed!==true||s.gear.neck?.id!=='hearthCharm'))return false;
  if(b.lastSparkUsed!==undefined&&(b.lastSparkUsed!==true||s.gear.neck?.id!=='lastSparkCharm'))return false;
  if(b.shieldClaspUsed!==undefined&&(b.shieldClaspUsed!==true||s.gear.other?.id!=='shieldClasp'))return false;
+ if(b.echoGuardTurn!==undefined&&(s.gear.hands?.id!=='echoGauntlet'||!integer(b.echoGuardTurn,1,b.turn)))return false;
  if(b.clearBellUsed!==undefined&&(b.clearBellUsed!==true||s.gear.other?.id!=='clearBell'))return false;
  if(b.breezeRestTurn!==undefined&&(s.gear.feet?.id!=='breezeTabi'||!integer(b.breezeRestTurn,1,b.turn)))return false;
  if(b.anchorBootsUsed!==undefined&&(b.anchorBootsUsed!==true||s.gear.feet?.id!=='anchorBoots'))return false;
@@ -2592,7 +2599,12 @@ function expandedStrike(e,magicAttack,guard,mult=1,override=null,style='received
  const driver=source&&!wet;
  if(driver){log(driver.name+'のぜんまいが'+e.name+'の一撃を加速した！');rememberMonsterMove(driver,driver.move);}
  let raw=override??(magicAttack?damage(e.magic,a.resist,mult):damage(e.attack,a.defense,mult));if(driver)raw=Math.ceil(raw*1.45);if(e.effects.powerEnemy)raw=Math.round(raw*1.5);if(guard)raw=Math.floor(raw*(.5-Math.min(.25,(jobBonus().guard||0)*.01)));if(state.buffs.iron)raw=Math.floor(raw*.5);let reflect=0;if(state.buffs.barrier){reflect=raw-Math.floor(raw*.5);raw-=reflect;}
- const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw,style);if(reflect){const previous=activeImpact;activeImpact='barrier-reflect';log('火炎の障壁で反射！');hurtEnemy(e,reflect,false,'fire');activeImpact=previous;}
+ const hpBeforeEcho=state.hp;
+ const golem=b.golem;if(golem&&!state.buffs.devil&&Math.random()<({balanced:.4,attack:.15,guard:.85}[golem.mode])){golem.hp=Math.max(0,golem.hp-raw);log('ゴーレムがかばい、'+raw+'ダメージを受けた。');if(golem.hp===0){b.golem=null;log('ゴーレムが崩れ落ちた。');}}else hurtHero(raw,style);
+ if(magicAttack&&guard&&state.hp<hpBeforeEcho&&!state.dead&&state.gear.hands?.id==='echoGauntlet'&&!b.echoGuardTurn){
+   b.echoGuardTurn=b.turn;log('返響の籠手に魔力の残響！ 次のターンの通常攻撃で盾を補える。');
+ }
+ if(reflect){const previous=activeImpact;activeImpact='barrier-reflect';log('火炎の障壁で反射！');hurtEnemy(e,reflect,false,'fire');activeImpact=previous;}
 }
 function allyAction(urged=false){
  const ally=activeAlly(),b=state.battle;
@@ -2640,6 +2652,10 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const emptiedSP=state.sp===0,w=weaponInfo(),affinity=jobAffinity(b),holyCost=action.type==='smash'?jobHolySmashCost(b,w):0,weaponElement=affinity||w.element||(holyCost?'light':null);if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}if(holyCost){state.shield-=holyCost;log('聖盾の一撃！ 盾'+holyCost+'を光に変えた。');}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
  const beforeHit=en.hp;
  hurtEnemy(en,dealt,true,weaponElement);
+ if(action.type==='attack'&&en.hp<beforeHit&&!state.dead&&state.gear.hands?.id==='echoGauntlet'&&b.echoGuardTurn===b.turn-1&&state.shield<echoGauntletShield){
+   const extra=echoGauntletShield-state.shield;state.shield=echoGauntletShield;
+   log('返響の籠手：残響を盾に変えた！ 盾＋'+extra+'。');
+ }
  if(emptiedSP&&en.hp<beforeHit&&!state.dead&&state.gear.neck?.id==='lastSparkCharm'&&!b.lastSparkUsed){
    const restored=Math.min(lastSparkCap,spent,stats().sp-state.sp);
    if(restored>0){state.sp+=restored;b.lastSparkUsed=true;log('底力の護符：SP'+restored+'回復。');}
@@ -3405,6 +3421,8 @@ const refinedPlans={
  hearth:{label:'火守りの首飾りを作る',cost:'薄明鋼2',result:'首 ★★ ／ 最大HP＋8・SPが回復する休憩で盾'+hearthShield+'まで（1戦闘1回）',gear:'hearthCharm',floor:50},
  temperScrollRing:{label:'余白の指輪を精錬',cost:'薄明鋼1',result:'装備中の余白の指輪を強化',temper:'scrollRing'},
  temperHearth:{label:'火守りの首飾りを精錬',cost:'薄明鋼1',result:'装備中の火守りの首飾りを強化',temper:'hearthCharm'},
+ echoGauntlet:{label:'返響の籠手を作る',cost:'薄明鋼2',result:'手 ★★ ／ 魔力＋4・魔法をガード・応援で受けてHPが減った次のターンに、通常攻撃を当てると盾を16まで補う（1戦闘1回）',gear:'echoGauntlet',floor:80},
+ temperEchoGauntlet:{label:'返響の籠手を精錬',cost:'薄明鋼1',result:'装備中の返響の籠手を強化',temper:'echoGauntlet'},
  clearBell:{label:'澄鐘の根付を作る',cost:'薄明鋼2',result:'その他 ★★ ／ 魔防＋5・ガードで弱体・鈍足・毒を1つ治し、SP最大4回復（1戦闘1回）',gear:'clearBell',floor:70},
  temperClearBell:{label:'澄鐘の根付を精錬',cost:'薄明鋼1',result:'装備中の澄鐘の根付を強化',temper:'clearBell'},
  temperClasp:{label:'留め金を精錬',cost:'薄明鋼1',result:'装備中の波返しの留め金を強化',temper:'shieldClasp'},
