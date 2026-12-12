@@ -633,6 +633,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .thunder-feather-arc::after{inset:49% 6% 12% 74%;transform:rotate(-22deg);opacity:.61;animation-delay:.35s}
 @keyframes thunder-feather-pulse{0%,100%{opacity:.64}50%{opacity:.96}}
 @media(prefers-reduced-motion:reduce){.cinder-hammer-sparks::before,.thunder-feather-arc::before,.thunder-feather-arc::after{animation:none}}
+/* Clouds sit over the artwork only; the recovery cue never covers the commands. */
+.enemy-figure[data-cloud-rest]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-cloud-rest]>.enemy-art,.enemy-figure[data-cloud-rest]>.cloud-rest-mist{grid-area:1/1}
+.enemy-figure[data-cloud-rest]>.enemy-nameplate{grid-area:2/1}
+.cloud-rest-mist{position:relative;align-self:stretch;justify-self:stretch;overflow:hidden;pointer-events:none}
+.cloud-rest-mist::before,.cloud-rest-mist::after{content:"";position:absolute;bottom:1%;left:12%;width:42%;height:25%;pointer-events:none;background:radial-gradient(ellipse at 52% 80%,#e6fff3c9 0%,#93e4d39e 28%,transparent 65%);border-radius:50%;animation:cloud-rest-rise 1.6s ease-out infinite}
+.cloud-rest-mist::after{left:62%;width:28%;animation-delay:.5s;opacity:.7}
+@keyframes cloud-rest-rise{0%{transform:translateY(3%);opacity:.68}70%{opacity:.52}100%{transform:translateY(-28%);opacity:.16}}
+@media(prefers-reduced-motion:reduce){.cloud-rest-mist::before,.cloud-rest-mist::after{animation:none}}
 /* Short screens must scroll in document order rather than letting commands,
    art and the adventure menu compete for a fixed-height grid cell. */
 @media(max-width:600px), (max-width:1024px) and (max-height:520px) {
@@ -996,6 +1005,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
+expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
 expandedEnemies.prismRam.art='assets/visual/expanded/prismRam-ink.webp';
 expandedEnemies.cryptKnight.art='assets/visual/expanded/cryptKnight-ink.webp';
 expandedEnemies.tombHyena.art='assets/visual/expanded/tombHyena-ink.webp';
@@ -3839,7 +3849,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3849,6 +3859,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ cloudGoat:'まず一撃当てて、ガードで3ターン目まで待とう。HPが減った雲跳びヤギが「雲綿のひと息」で回復するとき、足元に薄い雲が出ます。',
  thunderEagle:'1ターン目にショートカットの「スロウ」、2ターン目はガード。3ターン目はワシが動けるけれど、弱い雷羽を受けつつ攻撃できます。スロウなしで攻撃するかガードする場合と比べてみよう。',
  cinderPig:'最初の2ターンはガード。火粉の予兆が出たら、風の武器でイノシシを攻撃した時とガードした時を比べよう。',
  starGlassSlug:'最初はガード。星硝子が光ったら「ファイア」でウミウシを狙うと、光がヤマネコにも届きます。'
@@ -4373,6 +4384,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='cinderPig'&&intent?.code==='cinderScatter'&&!stopped){
      card.dataset.cinderReady='true';text(artHost,'','span','cinder-hammer-sparks').setAttribute('aria-hidden','true');
+   }
+   if(species==='cloudGoat'&&intent?.code==='recover'&&!stopped&&e.hp<e.maxHp){
+     card.dataset.cloudRest='true';text(artHost,'','span','cloud-rest-mist').setAttribute('aria-hidden','true');
    }
    if(species==='thunderEagle'&&intent?.code==='hex'&&!stopped){
      card.dataset.thunderReady='true';text(artHost,'','span','thunder-feather-arc').setAttribute('aria-hidden','true');
