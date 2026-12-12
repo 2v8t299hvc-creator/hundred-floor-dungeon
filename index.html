@@ -703,6 +703,18 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   .command-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .command-grid .action {min-height:52px}
 }
+/* The goblin chief leads the formation; supports keep their own hit areas and labels. */
+#combatants[data-family-formation="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:6px}
+#combatants[data-family-formation="true"]>.enemy-figure{width:100%;max-width:none;min-width:0}
+#combatants[data-family-formation="true"]>.family-chief{grid-column:1/-1;justify-self:center;max-width:360px}
+#combatants[data-family-formation="true"] .enemy-art{display:block;width:auto;max-width:100%;height:auto!important;max-height:min(20dvh,112px);margin-inline:auto;aspect-ratio:auto;object-fit:contain}
+#combatants[data-family-formation="true"]>.family-chief .enemy-art{max-height:min(36dvh,250px)}
+#combatants[data-family-formation="true"] .enemy-nameplate{margin-top:2px}
+@media(orientation:landscape){
+ #combatants[data-family-formation="true"]{grid-template-columns:minmax(0,1.55fr) repeat(2,minmax(0,1fr));align-items:end}
+ #combatants[data-family-formation="true"]>.family-chief{grid-column:auto;max-width:none}
+ #combatants[data-family-formation="true"]>.family-chief .enemy-art{max-height:min(43dvh,275px)}
+}
 @media(min-width:601px) and (max-width:1024px) and (max-height:520px) {
   body.in-game #game,body.in-game:not(.in-battle) #game {
     display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,auto);
@@ -4179,7 +4191,7 @@ function drawTurnOrder(b){
  });
  root.title='現在の状態での行動順です。先に倒したり、状態を変えたりすると変わります。';
 }
-function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);
+function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').textContent=(monsterTrial?{active:'試し戦闘',won:'勝利',lost:'試し戦闘終了',escaped:'離脱'}:{active:'戦闘',won:'勝利',lost:'冒険終了',escaped:'離脱'})[b.status];$('turnBadge').textContent='ターン'+b.turn+(b.stop?' 時間停止'+b.stop:'');const cards=$('combatants');cards.replaceChildren();cards.dataset.enemyCount=String(b.enemies.length);const family=isGoblinFamily(b);cards.dataset.familyFormation=String(family);
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
  drawQuickCasts(b,targeting||skillSheet);
@@ -4202,11 +4214,12 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    }
  }
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief-ink',goblinScout:'family-scout',goblinMage:'family-mage'};
+ if(family&&species==='goblin')card.classList.add('family-chief');
  const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
  const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+(panoramicArtVersions.get(species)||species)+'-wide.webp':'';
  const artHost=wideArt?text(card,'','div','boss-art-frame'):card;
  if(wideArt){card.classList.add(tidePanorama?'elite-panorama':'boss-panorama');card.dataset.bossSpecies=species;}
- const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(isGoblinFamily(b)&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
+ const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(family&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
    if(!wideArt)card.dataset.artTarget='true';
    const {reason,act,label}=battleTargetAction(b,selectedSpell,index);

@@ -16,11 +16,18 @@ test('50F boss uses the wide game image and the image itself can be tapped for a
  assert.ok(clicked&&!clicked.disabled);clicked.listeners.click();
  assert.equal(g.state.battle.turn,2);
 });
-test('the 10F goblin group keeps its old portrait cards',()=>{
- const h=game(),{g}=h;g.startNew(true,10);g.state.cells[6].encounter=0;g.step(6);
- const cards=h.elements.get('combatants').children;
- assert.equal(cards.length,3);
- assert.ok(cards.every(x=>!x.classList.contains('boss-panorama')));
+test('10F goblin formation emphasizes the chief without removing independent targets',()=>{
+ const h=game(),{g}=h;g.startNew(true,10,'balanced',0);g.step(6);
+ const stage=h.elements.get('combatants'),cards=stage.children;
+ assert.equal(cards.length,3);assert.equal(stage.dataset.enemyCount,'3');assert.equal(stage.dataset.familyFormation,'true');
+ assert.equal(cards.filter(x=>x.classList.contains('family-chief')).length,1);
+ assert(cards[0].classList.contains('family-chief'));assert.ok(cards.every(x=>!x.classList.contains('boss-panorama')));
+ assert.equal(cards[0].children.find(x=>x.className==='enemy-art').src,'assets/visual/family-chief-ink.webp');
+ const attack=h.elements.get('commands').children.find(x=>x.dataset.battleAttack!==undefined);attack.listeners.click();
+ const name=h.elements.get('battleTargets').children.flatMap(x=>x.children).find(x=>x.dataset.targetName==='1');
+ assert.ok(name);name.listeners.click();assert.equal(g.state.battle.turn,2);
+ g.startNew(true,10,'balanced',1);g.step(6);
+ assert.equal(stage.dataset.familyFormation,'false');assert(stage.children[0].classList.contains('boss-panorama'));
 });
 
 test('60F uses the new panoramic Naga battle sprite without changing the guide portrait',()=>{
