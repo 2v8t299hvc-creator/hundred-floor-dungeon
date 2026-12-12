@@ -1017,6 +1017,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
+expandedEnemies.windHawk.art='assets/visual/expanded/windHawk-ink.webp';
 expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
 expandedEnemies.lunarBat.art='assets/visual/expanded/lunarBat-ink.webp';
 expandedEnemies.sporeNewt.art='assets/visual/expanded/sporeNewt-ink.webp';
@@ -3918,7 +3919,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','ruinMimic'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','ruinMimic','windHawk'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3928,6 +3929,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ windHawk:'赤い翼の素早い剣士。連撃の予兆が見えたら、ガードで受けてみよう。',
  ruinMimic:'最初の2ターンはガード。宝箱の罠の予兆が出たら、普通の攻撃・ファイア・スマッシュを比べてみよう。',
  lunarBat:'まず一撃当ててから、2ターン目にウォーターシールド。月の弧が光ったら、盾で吸血を受ける場合とガードだけの場合を比べよう。',
  cloudGoat:'まず一撃当てて、ガードで3ターン目まで待とう。HPが減った雲跳びヤギが「雲綿のひと息」で回復するとき、足元に薄い雲が出ます。',
