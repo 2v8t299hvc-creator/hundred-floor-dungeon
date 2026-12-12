@@ -4336,11 +4336,21 @@ function enemyInactiveReason(e,b){
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
 const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink'],['mirrorNaga','mirrorNaga-ink'],['bellHound','bellHound-ink'],['kilnPanda','kilnPanda-ink']]);
 const panoramicBosses=new Set(['slimeKing','lamia','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
+function focusAfterBattleTarget(){
+ const next=$('commands').querySelector('[data-battle-attack]:not(:disabled)')||
+   $('commands').querySelector('[data-battle-guard]:not(:disabled)')||$('battleActions').querySelector('button:not(:disabled)');
+ next?.focus({preventScroll:true});
+ next?.scrollIntoView?.({block:'center',inline:'nearest'});
+}
 function battleTargetAction(b,selection,index){
  const turn=b.turn,e=b.enemies[index],reason=spells[selection]?canCast(selection,index):'';
  const act=()=>{
    if(state?.battle!==b||b.turn!==turn||b.status!=='active'||selectedSpell!==selection||e.hp<=0||e.escaped||reason)return false;
-   return spells[selection]?cast(selection,index):resolveTurn({type:selection,target:index});
+   const fromSkills=skillsOpen;
+   const resolved=spells[selection]?cast(selection,index):resolveTurn({type:selection,target:index});
+   // Selecting a name or art removes the focused button. Restore command access on short screens.
+   if(resolved&&!fromSkills)focusAfterBattleTarget();
+   return resolved;
  };
  const lead=!reason&&selection==='time1'&&chronoLead(b,index);
  return {reason,act,lead,label:e.name+'を狙う'+(reason?'：'+reason:lead?'：時差の先読みで先手':'')};

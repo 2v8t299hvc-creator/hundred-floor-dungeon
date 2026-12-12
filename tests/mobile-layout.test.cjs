@@ -64,3 +64,9 @@ test('completing an action from skills returns focus to a live battle control',(
  assert.match(html,/const usedSkillSheet=skillsOpen;\s+skillsOpen=false;selectedSpell=null;save\(\);draw\(\);\s+if\(usedSkillSheet\)focusAfterBattleSkill\(\)/);
  assert.match(html,/function focusAfterBattleSkill\(\)\{[\s\S]*?data-battle-guard[\s\S]*?battleActions[\s\S]*?focus\(\{preventScroll:true\}\)[\s\S]*?block:'center'/);
 });
+
+test('a valid target from name or artwork returns to an enabled live control, without making a second action',()=>{
+ assert.match(html,/function focusAfterBattleTarget\(\)\s*\{[\s\S]*?data-battle-attack\]:not\(:disabled\)[\s\S]*?battleActions[\s\S]*?focus\(\{preventScroll:true\}\)[\s\S]*?block:'center'/);
+ assert.match(html,/const fromSkills=skillsOpen;\s+const resolved=spells\[selection\]\?cast\(selection,index\):resolveTurn\(\{type:selection,target:index\}\);[\s\S]*?if\(resolved&&!fromSkills\)focusAfterBattleTarget\(\);\s+return resolved;/);
+ assert.equal((html.match(/battleTargetAction\(b,selectedSpell,index\)/g)||[]).length,2);
+});
