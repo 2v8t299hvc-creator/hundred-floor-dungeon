@@ -437,3 +437,33 @@ test('forge filter includes immediately actionable and affordably smelted gear, 
  assert.equal(s.refinedSteel,0);assert(btn('forgeReceipt','scrollRing'));
  assert(!btn('refinePick','hearth'));assert(s.equipmentBag.some(x=>x.id==='scrollRing'));
 });
+
+test('direct from materials previews the net cost and delivers only one item without changing equipment',()=>{
+ for(const steel of [0,1]){
+  const h=shortageForge({steel}),{s,by,balance,data,all}=h,input=balance(),raw=data.get(KEY),gear=s.gear.feet;
+  by('forgeReadyFilter','true').listeners.click();
+  const begin=by('forgeMaterials','boots');begin.listeners.click();
+  assert.deepEqual(balance(),input);assert.equal(data.get(KEY),raw);
+  const confirmation=by('forgeMaterialsConfirm','boots');
+  assert.ok(all().some(x=>x.textContent==='鉱石 9 → '+(9-3*(2-steel))+' ／ 魔素 6 → '+(6-2*(2-steel))+' ／ 薄明鋼 '+steel+' → 0'));
+  all().find(x=>x.textContent==='やめる').listeners.click();confirmation.listeners.click();
+  assert.deepEqual(balance(),input);assert.equal(data.get(KEY),raw);
+  by('forgeMaterials','boots').listeners.click();const commit=by('forgeMaterialsConfirm','boots');commit.listeners.click();commit.listeners.click();
+  assert.deepEqual(balance(),[9-3*(2-steel),6-2*(2-steel),0]);assert.equal(s.gear.feet,gear);
+  assert.equal(s.equipmentBag.length,1);assert.equal(s.equipmentBag[0].id,'anchorBoots');
+  assert.equal(game(Object.fromEntries(data)).g.state.equipmentBag[0].id,'anchorBoots');
+  assert.ok(by('forgeReceipt','boots'));assert.equal(by('forgeMaterials','temperBoots'),undefined);
+ }
+});
+test('direct forge never uses stale balances, a full bag, or a locked recipe',()=>{
+ for(const options of [{floor:20},{fill:true},{ore:5,dust:3},{steel:2}]){
+  const h=shortageForge(options);assert.equal(h.by('forgeMaterials','boots'),undefined);
+ }
+ for(const change of [({s})=>s.ore++,({s,g})=>s.equipmentBag=Array.from({length:100},()=>g.makeGear('boots'))]){
+  const h=shortageForge({steel:1});h.by('forgeMaterials','boots').listeners.click();
+  change(h);const expected=h.balance(),length=h.s.equipmentBag.length,before=h.data.get(KEY);
+  h.by('forgeMaterialsConfirm','boots').listeners.click();
+  assert.deepEqual(h.balance(),expected);assert.equal(h.s.equipmentBag.length,length);assert.equal(h.data.get(KEY),before);
+  assert.equal(h.by('forgeMaterialsConfirm','boots'),undefined);
+ }
+});

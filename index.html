@@ -3396,15 +3396,22 @@ function showForgedItem(receipt,revision){
  const detail=$('equipment').querySelector('.gear-detail');
  detail?.setAttribute('tabindex','-1');detail?.focus({preventScroll:true});detail?.scrollIntoView({block:'start'});
 }
-function refinedForgeCommit(id,qty=1){
- if(refinedForgeBlock(id,qty))return false;
- const r=refinedPlans[id];
+function refinedForgeCommit(id,qty=1,fromStock=null){
+ const r=Object.hasOwn(refinedPlans,id)?refinedPlans[id]:null;
+ if(fromStock){
+  if(!r?.gear||!forgeIsOpen()||forgeRecipeBlock(r)||!sameSteelStock(fromStock)||
+     forgeSteelShortage(r)!==qty||refinedForgeBlock('refine',qty))return false;
+ }else if(refinedForgeBlock(id,qty))return false;
  if(id==='refine'){
   state.ore-=steelRecipe.ore*qty;state.dust-=steelRecipe.dust*qty;
   state.refinedSteel=(state.refinedSteel||0)+qty;forgeRefineQty=1;
   say('薄明鋼を'+qty+'個精製した。');
  }else if(r.gear){
   const item=refinedForgeItem(r);
+  if(fromStock){
+   state.ore-=steelRecipe.ore*qty;state.dust-=steelRecipe.dust*qty;
+   state.refinedSteel=(state.refinedSteel||0)+qty;
+  }
   state.refinedSteel-=forgeSteelCost(r);
   state.equipmentBag.push(item);forgeReceipt={id,item,owner:state,pos:state.pos};
   say(item.name+'を作成。鍛冶台から装備を確認できます。');
@@ -3497,6 +3504,32 @@ function drawForgeSteelHelp(row,id,r,revision){
    draw();focusForgeControl('[data-refine-confirm="refine"]');
  },false,true);
  pick.dataset.refineShortcut=id;
+ if(!r.gear)return;
+ const direct=button(row,'素材からまとめて作る…',()=>{
+   if(revision!==forgeRevision||!forgeIsOpen()||forgeRecipeBlock(r)||forgeSteelShortage(r)!==qty||refinedForgeBlock('refine',qty))return;
+   forgePending={id,qty,stock:steelStock(),fromMaterials:true};
+   draw();focusForgeControl('[data-forge-materials-confirm="'+id+'"]');
+ },false,true);
+ direct.dataset.forgeMaterials=id;
+ direct.setAttribute('aria-label',r.label+'を素材からまとめて作る');
+}
+function drawForgeFromMaterials(row,id,r,plan,revision){
+ const {qty,stock}=plan,[ore,dust,steel]=stock;
+ text(row,'薄明鋼を'+qty+'個だけ精製し、そのまま使って1個作成します。','p','forge-preview');
+ text(row,'鉱石 '+ore+' → '+(ore-steelRecipe.ore*qty)+' ／ 魔素 '+dust+' → '+(dust-steelRecipe.dust*qty)+' ／ 薄明鋼 '+steel+' → '+(steel+qty-forgeSteelCost(r)),'p','forge-preview');
+ drawForgeComparison(row,refinedForgeItem(r));
+ const confirm=button(row,'精製して作る',()=>{
+  if(revision!==forgeRevision||forgePending!==plan)return;
+  if(!refinedForgeCommit(id,qty,stock)){
+   forgePending=null;say('素材か装備袋が変わったため、作成しませんでした。');draw();
+   focusForgeControl('[data-forge-materials="'+id+'"]');
+  }
+ });
+ confirm.dataset.forgeMaterialsConfirm=id;
+ button(row,'やめる',()=>{
+  if(revision!==forgeRevision||forgePending!==plan)return;
+  forgePending=null;draw();focusForgeControl('[data-forge-materials="'+id+'"]');
+ },false,true);
 }
 function forgeCanPrepare(r){
  return !forgeRecipeBlock(r)&&forgeSteelShortage(r)<=steelBatchLimit();
@@ -3531,7 +3564,9 @@ function drawRefinedForge(root){
    const review=button(row,'作った装備を見る',()=>showForgedItem(receipt,revision),false,true);
    review.dataset.forgeReceipt=id;
   }
-  if(forgePending?.id===id&&(!r.temper||forgePending.item===item)&&!block){
+  if(forgePending?.id===id&&forgePending.fromMaterials&&r.gear){
+   drawForgeFromMaterials(row,id,r,forgePending,revision);
+  }else if(forgePending?.id===id&&(!r.temper||forgePending.item===item)&&!block){
    if(r.gear)drawForgeComparison(row,refinedForgeItem(r));
    const confirm=button(row,'実行する',()=>{if(revision===forgeRevision&&forgePending?.id===id&&(!r.temper||forgePending.item===refinedWorn(r)))refinedForgeCommit(id);});confirm.dataset.refineConfirm=id;
    button(row,'やめる',()=>{if(revision!==forgeRevision)return;forgePending=null;draw();focusForgeControl('[data-refine-pick="'+id+'"]');},false,true);
