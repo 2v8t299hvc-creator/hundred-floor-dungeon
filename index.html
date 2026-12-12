@@ -1902,6 +1902,7 @@ function recordChimeBeat(e,b){
  }
 }
 function houndCanHunt(){return state.hp*2<stats().hp;}
+function cinderNeighbor(e,b){return b.enemies.find(x=>x!==e&&x.hp>0&&!x.escaped)??null;}
 function coralLinkedSnare(e,b,turn=b.turn){return e.species==='coralOtter'&&turn%4===2&&b.kind==='battle'&&b.enemies.some(a=>a!==e&&a.hp>0&&!a.escaped);}
 function expandedIntent(e,b=state?.battle){
  if(!expandedEnemies[e.species]||!b)return null;
@@ -2102,6 +2103,12 @@ function expandedIntent(e,b=state?.battle){
   if(e.species==='voidLynx'){
     const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
     return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
+  }
+  if(e.species==='cinderPig'){
+    const neighbor=cinderNeighbor(e,b),tip=neighbor
+     ?heroInitiative(b)>=e.speed?'先に風属性の武器を当てると火粉の一部を'+neighbor.name+'へ飛ばせる。残りは自分にも当たる。':'敵が先手。火粉をそらすには先に風属性の武器を当てる必要がある。'
+     :'相手が一体なので、火粉をそらせない。';
+    return cue('cinderScatter','物理の火粉。'+tip+' ガードなら被害を抑え、SPも回復。');
   }
   const hints={brace:'甲殻で攻撃を軽減。回復やガードを挟む手も。',bait:'近接攻撃に一度だけ反撃。巻物やガードが安全。',heavy:'重い一撃。ガードで受ける。',dart:'身軽な連撃。',sap:'ガードでMP減少を防ぐ。',weak:'ガードで弱体を防ぐ。',poison:'ガードで毒を防ぐ。',snare:'ガードでSP減少を防ぐ。',leech:'与えたダメージの一部を回復する。',hex:'魔法攻撃。魔防が有効。',rush:'連続攻撃。ガードで受ける。',ward:'そのターンの属性ダメージを軽減する。',recover:'攻撃の手を止めて少し回復する。'};
   return cue(p,hints[p]);
@@ -2379,6 +2386,17 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
      if(state.hp<hp)drain('sp',6);
      else if(state.shield<shield)log('盾が風を受け切った。SPは減らない。');
    }
+   return;
+ }
+ if(code==='cinderScatter'){
+   const impact=directHeroImpact(e,b),other=cinderNeighbor(e,b);
+   if(other&&impact?.element==='wind'&&['attack','smash'].includes(impact.style)){
+     log('風で火粉の一部を'+other.name+'へそらした！');
+     const previous=activeImpact;activeImpact='reflected';
+     hurtEnemy(other,Math.min(22,damage(e.attack,other.defense,.55)),false,'fire');
+     activeImpact=previous;
+     hit(false,.68);
+   }else hit(false,1.20);
    return;
  }
  if(code==='graveEmber'){hit(true,1.16);return;}
@@ -3715,7 +3733,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=Object.values(expandedExtras).flat().map(([id])=>id);
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3725,6 +3743,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ cinderPig:'最初の2ターンはガード。火粉の予兆が出たら、風の武器でイノシシを攻撃した時とガードした時を比べよう。',
  starGlassSlug:'最初はガード。星硝子が光ったら「ファイア」でウミウシを狙うと、光がヤマネコにも届きます。'
 };
 function updateMonsterTrialHint(){
@@ -3757,9 +3776,10 @@ function startMonsterTrial(id){
    state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  }
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
+ if(id==='cinderPig'){state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:9};}
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
- const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:id==='starGlassSlug'?[enemy,expandedEnemies.voidLynx]:[enemy];
+ const types=id==='gearStag'?[enemy,expandedEnemies.brassGolem]:id==='tombHyena'?[enemy,expandedEnemies.duskWolf]:id==='starGlassSlug'?[enemy,expandedEnemies.voidLynx]:id==='cinderPig'?[enemy,expandedEnemies.brassGolem]:[enemy];
  startBattle('battle',undefined,types);
  state.battle.log=['試し戦闘：冒険・魔法試験・図鑑には保存されません。'];
  $('monsterTrialDialog').close();

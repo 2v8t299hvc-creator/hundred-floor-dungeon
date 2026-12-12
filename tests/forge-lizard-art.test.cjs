@@ -24,5 +24,5 @@ test('smoke is only the lizard’s actionable weak cue and guard still protects 
  assert.equal(cues(),0);b.turn=3;assert.equal(g.expandedIntent(lizard,b).code,'weak');assert.equal(cues(),1);
  g.effect(lizard.effects,'freeze',1);assert.equal(cues(),0);delete lizard.effects.freeze;
  g.resolveTurn({type:'guard'});assert.equal(cues(),0);assert(!g.state.debuffs.weak);
- b.turn=4;lizard.hp=0;assert.equal(g.expandedIntent(pig,b).code,'dart');assert.equal(cues(),0);
+ b.turn=4;lizard.hp=0;assert.equal(g.expandedIntent(pig,b).code,'cinderScatter');assert.equal(cues(),0);
 });
