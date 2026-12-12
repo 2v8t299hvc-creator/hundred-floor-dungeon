@@ -788,6 +788,8 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .forge-lizard-smoke{width:100%;height:100%;min-width:0;pointer-events:none;background:url('assets/visual/expanded/forgeLizard-smoke.svg') center/contain no-repeat}
 
 [data-hawk-ready=true] .enemy-art{filter:drop-shadow(0 0 7px #92e6db)}
+[data-moss-rush=true] .enemy-art{filter:drop-shadow(0 3px 4px #ffbd66) drop-shadow(-3px 0 6px #bd793f)}
+.moss-rush-dust{pointer-events:none;position:absolute;left:14%;right:14%;bottom:6%;height:20%;background:radial-gradient(ellipse at 28% 70%,#ffc77b80 0%,transparent 35%),radial-gradient(ellipse at 69% 56%,#d3a06477 0%,transparent 33%);z-index:1}
 [data-koi-shell=true] .enemy-art{filter:drop-shadow(2px 0 4px #f3f8ff) drop-shadow(-2px 0 7px #83e8db)}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
@@ -1021,6 +1023,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
 expandedEnemies.windHawk.art='assets/visual/expanded/windHawk-ink.webp';
 expandedEnemies.mirrorKoi.art='assets/visual/expanded/mirrorKoi-ink.webp';
+expandedEnemies.mossBoar.art='assets/visual/expanded/mossBoar-ink.webp';
 expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
 expandedEnemies.lunarBat.art='assets/visual/expanded/lunarBat-ink.webp';
 expandedEnemies.sporeNewt.art='assets/visual/expanded/sporeNewt-ink.webp';
@@ -3951,6 +3954,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ mossBoar:'足元に土煙が立ったら「苔岩突進」。ガードや応援で受け流して、次のターンに通常攻撃かスマッシュを当てよう。',
  mirrorKoi:'最初は2回ガード。鏡鱗が光ったら、無属性の武器で攻めるか、ファイアを次のターンまで待ってみよう。',
  windHawk:'連撃の予兆ではガードで受けるか、水属性の武器で先に当ててみよう。',
  ruinMimic:'最初の2ターンはガード。宝箱の罠の予兆が出たら、普通の攻撃・ファイア・スマッシュを比べてみよう。',
@@ -4534,6 +4538,10 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      card.dataset.thunderReady='true';text(artHost,'','span','thunder-feather-arc').setAttribute('aria-hidden','true');
    }
    if(species==='windHawk'&&intent?.code==='hawkFlurry'&&!stopped)card.dataset.hawkReady='true';
+   if(species==='mossBoar'&&intent?.code==='mossRush'&&!stopped){
+     card.dataset.mossRush='true';
+     text(artHost,'','span','moss-rush-dust').setAttribute('aria-hidden','true');
+   }
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
    if(species==='kirinKnight'&&intent?.code==='eliteKirin'&&!stopped)card.dataset.kirinReady='true';
    if(species==='forgeLizard'&&intent?.code==='weak'&&!stopped){
