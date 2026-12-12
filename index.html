@@ -4610,9 +4610,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const instruction=text(toolbar,'','p');instruction.id='battleTargetInstruction';instruction.setAttribute('aria-live','polite');
    text(instruction,targetName+'の対象','strong');
    const available=b.enemies.flatMap((e,i)=>e.hp>0&&!e.escaped?[i]:[]);
-   text(instruction,'敵のイラストをタップ'+(available.length>1?'、または名前を選ぶ':''),'span');
+   text(instruction,'敵のイラストをタップ、または名前を選ぶ','span');
    const stop=button(toolbar,'戻る',cancelBattleTarget,false,true);stop.setAttribute('aria-label','対象選択をやめる');
-   if(available.length>1){
+   if(available.length){
      const list=text(toolbar,'','div','target-name-list');list.setAttribute('role','group');list.setAttribute('aria-label','名前で標的を選ぶ');
      for(const index of available){
        const e=b.enemies[index],{reason,act,lead,label}=battleTargetAction(b,selectedSpell,index);

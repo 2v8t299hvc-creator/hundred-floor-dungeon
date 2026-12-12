@@ -115,3 +115,20 @@ test('compact target names mirror art eligibility and spend exactly one valid ac
  assert.equal(b.enemies[0].hp,1000);assert.ok(b.enemies[1].hp<1000);
  valid.listeners.click();assert.equal(b.turn,2);
 });
+
+test('single panoramic boss has a named target and can still be targeted by art',()=>{
+ const h=game(),{g}=h;g.startNew(true,10);g.state.cells[6].encounter=1;g.step(6);
+ const s=g.state,b=s.battle,commands=go(h,'commands'),toolbar=go(h,'battleTargets');
+ assert.equal(b.enemies.length,1);const enemy=b.enemies[0];assert.equal(enemy.species,'slimeKing');
+ s.allies=[];s.activeAlly=null;enemy.hp=enemy.maxHp=1000;g.drawBattle();
+ const openFire=()=>{commands.children.find(n=>n.dataset.battleSkills).listeners.click();read(go(h,'skillMenu')).find(n=>n.dataset.battleSpell==='fire1').listeners.click();};
+ const name=()=>read(toolbar).find(n=>n.dataset?.targetName==='0');
+ const initial=[s.mp,s.scrolls.fire1];
+ openFire();assert.equal(name().disabled,false);assert.match(text(name()),/スライムキング/);
+ const stale=name();toolbar.children.find(n=>n.textContent==='戻る').listeners.click();
+ stale.listeners.click();assert.equal(b.turn,1);assert.deepEqual([s.mp,s.scrolls.fire1],initial);
+ read(go(h,'skillMenu')).find(n=>n.dataset.battleSpell==='fire1').listeners.click();
+ name().listeners.click();assert.equal(b.turn,2);assert.equal(s.scrolls.fire1,initial[1]-1);assert.ok(enemy.hp<1000);
+ openFire();assert.ok(targets(h)[0]);targets(h)[0].listeners.click();
+ assert.equal(b.turn,3);assert.equal(s.scrolls.fire1,initial[1]-2);
+});
