@@ -467,3 +467,37 @@ test('direct forge never uses stale balances, a full bag, or a locked recipe',()
   assert.equal(h.by('forgeMaterialsConfirm','boots'),undefined);
  }
 });
+
+test('tempering with raw materials uses two actions, one steel equivalent and one rank, even with a full bag',()=>{
+ const h=shortageForge({steel:2}),{g,s,by,balance,data,all}=h;
+ forgeUI(h,'boots').run();g.equipGear(s.equipmentBag.findIndex(x=>x.id==='anchorBoots'));
+ const item=s.gear.feet,power=item.power;const bag=s.equipmentBag.length;
+ by('forgeReadyFilter','true').listeners.click();
+ const start=by('forgeMaterials','temperBoots');assert.ok(start&&!start.disabled);start.listeners.click();
+ const prior=by('forgeMaterialsConfirm','temperBoots');
+ assert.ok(all().some(n=>n.textContent.includes('精錬 ＋0 → ＋1')));
+ assert.deepEqual(balance(),[9,6,0]);assert.equal(item.refinedRank,undefined);
+ all().find(n=>n.textContent==='やめる').listeners.click();prior.listeners.click();
+ assert.deepEqual(balance(),[9,6,0]);
+ by('forgeMaterials','temperBoots').listeners.click();const finish=by('forgeMaterialsConfirm','temperBoots');
+ s.equipmentBag=Array.from({length:100},()=>g.makeGear('sword'));
+ finish.listeners.click();finish.listeners.click();
+ assert.deepEqual(balance(),[6,4,0]);assert.equal(s.gear.feet,item);
+ assert.equal(item.refinedRank,1);assert(item.power>power);assert.equal(s.equipmentBag.length,100);
+ const saved=game(Object.fromEntries(data)).g.state;assert.equal(saved.gear.feet.refinedRank,1);assert.equal(saved.gear.feet.power,item.power);
+ for(let i=1;i<3;i++){
+  by('forgeMaterials','temperBoots').listeners.click();by('forgeMaterialsConfirm','temperBoots').listeners.click();
+ }
+ assert.equal(item.refinedRank,3);assert.deepEqual(balance(),[0,0,0]);
+ assert.equal(by('forgeMaterials','temperBoots'),undefined);assert.equal(bag,0);
+});
+test('combined temper stops if stock, exact equipment or previewed power changes',()=>{
+ for(const change of [s=>s.ore--,s=>s.gear.feet={...s.gear.feet},s=>s.gear.feet.power++,s=>s.gear.feet.refinedRank=1]){
+  const h=shortageForge({steel:2}),{g,s,by,balance,data}=h;forgeUI(h,'boots').run();
+  g.equipGear(s.equipmentBag.findIndex(x=>x.id==='anchorBoots'));
+  by('forgeMaterials','temperBoots').listeners.click();change(s);
+  const b=balance(),p=s.gear.feet.power,raw=data.get(KEY),r=s.gear.feet.refinedRank;
+  by('forgeMaterialsConfirm','temperBoots').listeners.click();
+  assert.deepEqual(balance(),b);assert.equal(data.get(KEY),raw);assert.equal(s.gear.feet.power,p);assert.equal(s.gear.feet.refinedRank,r);
+ }
+});
