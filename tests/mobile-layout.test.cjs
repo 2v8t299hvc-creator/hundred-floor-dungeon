@@ -70,3 +70,10 @@ test('a valid target from name or artwork returns to an enabled live control, wi
  assert.match(html,/const fromSkills=skillsOpen;\s+const resolved=selection==='plainSmash'\?resolveTurn\(\{type:'smash',target:index,keepShield:true\}\)\s+:spells\[selection\]\?cast\(selection,index\):resolveTurn\(\{type:selection,target:index\}\);[\s\S]*?if\(resolved&&!fromSkills\)focusAfterBattleTarget\(\);\s+return resolved;/);
  assert.equal((html.match(/battleTargetAction\(b,selectedSpell,index\)/g)||[]).length,2);
 });
+
+test('a turn-ending result focuses the primary exit, never the optional boss replay',()=>{
+ assert.match(html,/else if\(b\.status!==.active.\)focusBattleExit\(\)/);
+ assert.match(html,/function focusBattleExit\(\)[\s\S]*?data-battle-exit[\s\S]*?preventScroll:true[\s\S]*?block:'nearest'/);
+ assert.match(html,/button\(result,label,leaveBattle\)\.dataset\.battleExit='true'/);
+ assert.match(html,/\.result-actions \[data-battle-exit\] \{min-height:44px/);
+});

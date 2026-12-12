@@ -701,6 +701,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   .command-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
   .command-grid .action {min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
   .command-grid .action:only-child {grid-column:1/-1}
+  .result-actions [data-battle-exit] {min-height:44px;scroll-margin-block:12px}
   .quick-casts {width:100%;flex-wrap:wrap}
   .quick-casts .action {min-width:min(104px,100%);margin:0}
   body.in-game .game-nav,body.in-game:not(.in-battle) .game-nav {
@@ -2730,6 +2731,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
   log('煙幕！ 敵が動く前に離脱した。報酬はなし。');say('煙幕で戦闘を切り抜けた。');
   const usedSkillSheet=skillsOpen;skillsOpen=false;selectedSpell=null;save();draw();
   if(usedSkillSheet)focusAfterBattleSkill();
+  else focusBattleExit();
   return true;
  }
 
@@ -2795,6 +2797,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  const usedSkillSheet=skillsOpen;
  skillsOpen=false;selectedSpell=null;save();draw();
  if(usedSkillSheet)focusAfterBattleSkill();
+ else if(b.status!=='active')focusBattleExit();
  return paid||true;}
 
 function potionPower(){return Math.max(40,Math.ceil(stats().hp*.22));}
@@ -4353,8 +4356,13 @@ function closeBattleSkills(){
  toggle?.focus({preventScroll:true});
  toggle?.scrollIntoView({block:'center',inline:'nearest'});
 }
+function focusBattleExit(){
+ const exit=$('battleActions').querySelector('[data-battle-exit]:not(:disabled)');
+ exit?.focus({preventScroll:true});
+ exit?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+}
 function focusAfterBattleSkill(){
- const next=$('commands').querySelector('[data-battle-guard]')||$('battleActions').querySelector('button');
+ const next=$('commands').querySelector('[data-battle-guard]')||$('battleActions').querySelector('[data-battle-exit]');
  next?.focus({preventScroll:true});
  next?.scrollIntoView?.({block:'center',inline:'nearest'});
 }
@@ -4473,7 +4481,7 @@ const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDra
 const panoramicBosses=new Set(['slimeKing','lamia','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function focusAfterBattleTarget(){
  const next=$('commands').querySelector('[data-battle-attack]:not(:disabled)')||
-   $('commands').querySelector('[data-battle-guard]:not(:disabled)')||$('battleActions').querySelector('button:not(:disabled)');
+   $('commands').querySelector('[data-battle-guard]:not(:disabled)')||$('battleActions').querySelector('[data-battle-exit]:not(:disabled)');
  next?.focus({preventScroll:true});
  next?.scrollIntoView?.({block:'center',inline:'nearest'});
 }
@@ -4750,7 +4758,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    button(result,'このボスを試験で再現',()=>startArenaReplay(),saveFailed,true);
    text(result,saveFailed?'保存できないため再現を開始できません。':'ボス戦直前のHP・装備・持ち物で練習。本編や通常の魔法試験はそのままです。','p','section-sub');
   }
-  button(result,label,leaveBattle);
+  button(result,label,leaveBattle).dataset.battleExit='true';
 }$('battleLog').replaceChildren();b.log.forEach(line=>text($('battleLog'),line));$('battleLog').scrollTop=$('battleLog').scrollHeight;drawImpacts(cards);}
 
 function closeOverlays(except=null){for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel'])if(id!==except)$(id).classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');}
