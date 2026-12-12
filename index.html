@@ -670,6 +670,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @media(prefers-reduced-motion:reduce){.void-claw-arc::before,.void-claw-arc::after{animation:none}}
 
 /* Footing flashes only when the wolf actually readies its rush. */
+[data-badger-shell=true]>.enemy-art{filter:drop-shadow(1px 0 3px #f8e9ff) drop-shadow(-1px 0 6px #bd90ee)}
 .enemy-figure[data-dusk-rush]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure[data-dusk-rush]>.enemy-art,.enemy-figure[data-dusk-rush]>.dusk-rush-trail{grid-area:1/1}
 .enemy-figure[data-dusk-rush]>.enemy-nameplate{grid-area:2/1}
@@ -1046,6 +1047,7 @@ const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
+expandedEnemies.quartzBadger.art='assets/visual/expanded/quartzBadger-ink.webp';
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
 expandedEnemies.windHawk.art='assets/visual/expanded/windHawk-ink.webp';
 expandedEnemies.mirrorKoi.art='assets/visual/expanded/mirrorKoi-ink.webp';
@@ -4024,8 +4026,9 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger'];
 const monsterTrialHints={
+ quartzBadger:'最初は2回ガード。肩の灰晶が光る間は攻撃が通りにくいので、ガードでSPを戻し、光が消えたら攻めてみよう。',
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
  damBeaver:'最初のターンはガード。次に風を帯びた武器で「攻撃」すると、放水をそらして水を盾にできます。',
@@ -4782,6 +4785,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(species==='quartzBadger'&&intent?.code==='brace'){
+     card.dataset.badgerShell='true';
+     text(plate,'灰晶が光る：このターンは攻撃を軽減。ガードでSPを戻し、光が消えたら攻めよう。'+(stopped?' 行動不能でも殻は残る。':''),'p','enemy-intent');
    }else if(species==='mirrorKoi'&&intent?.code==='ward'){
      card.dataset.koiShell='true';
      text(plate,'鏡鱗が光る：'+intent.tip+(stopped?' 行動不能でも鱗は属性を防ぐ。':''),'p','enemy-intent');
