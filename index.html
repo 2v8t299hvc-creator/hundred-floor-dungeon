@@ -669,6 +669,16 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes void-claw-breathe{0%,100%{opacity:.54}50%{opacity:.95}}
 @media(prefers-reduced-motion:reduce){.void-claw-arc::before,.void-claw-arc::after{animation:none}}
 
+/* Footing flashes only when the wolf actually readies its rush. */
+.enemy-figure[data-dusk-rush]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-dusk-rush]>.enemy-art,.enemy-figure[data-dusk-rush]>.dusk-rush-trail{grid-area:1/1}
+.enemy-figure[data-dusk-rush]>.enemy-nameplate{grid-area:2/1}
+.dusk-rush-trail{align-self:stretch;justify-self:stretch;min-width:0;position:relative;overflow:hidden;pointer-events:none}
+.dusk-rush-trail::before,.dusk-rush-trail::after{content:"";position:absolute;pointer-events:none;left:16%;bottom:18%;width:44%;height:5%;border-radius:60%;background:linear-gradient(90deg,transparent,#f5b96ca6,#fff1c2db,transparent);transform:rotate(-12deg);animation:dusk-rush-ready .72s ease-in-out infinite alternate}
+.dusk-rush-trail::after{left:27%;bottom:11%;width:30%;opacity:.58;animation-delay:.13s}
+@keyframes dusk-rush-ready{from{opacity:.48}to{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.dusk-rush-trail::before,.dusk-rush-trail::after{animation:none}}
+
 /* Short screens must scroll in document order rather than letting commands,
    art and the adventure menu compete for a fixed-height grid cell. */
 @media(max-width:600px), (max-width:1024px) and (max-height:520px) {
@@ -1041,6 +1051,7 @@ expandedEnemies.windHawk.art='assets/visual/expanded/windHawk-ink.webp';
 expandedEnemies.mirrorKoi.art='assets/visual/expanded/mirrorKoi-ink.webp';
 expandedEnemies.mossBoar.art='assets/visual/expanded/mossBoar-ink.webp';
 expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
+expandedEnemies.duskWolf.art='assets/visual/expanded/duskWolf-ink.webp';
 expandedEnemies.voidLynx.art='assets/visual/expanded/voidLynx-ink.webp';
 expandedEnemies.lunarBat.art='assets/visual/expanded/lunarBat-ink.webp';
 expandedEnemies.sporeNewt.art='assets/visual/expanded/sporeNewt-ink.webp';
@@ -3998,7 +4009,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','ruinMimic','windHawk','mirrorKoi'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -4588,6 +4599,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='cinderPig'&&intent?.code==='cinderScatter'&&!stopped){
      card.dataset.cinderReady='true';text(artHost,'','span','cinder-hammer-sparks').setAttribute('aria-hidden','true');
+   }
+   if(species==='duskWolf'&&intent?.code==='rush'&&!stopped){
+     card.dataset.duskRush='true';text(artHost,'','span','dusk-rush-trail').setAttribute('aria-hidden','true');
    }
    if(species==='voidLynx'&&intent?.code==='leech'&&!stopped){
      card.dataset.voidClaw='true';text(artHost,'','span','void-claw-arc').setAttribute('aria-hidden','true');
