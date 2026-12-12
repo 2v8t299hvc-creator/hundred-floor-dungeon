@@ -70,3 +70,44 @@ test('60F retains Naga and chooses the authored shark slot in new saves, trial, 
  const raw=data.get(main);elements.get('battleActions').children.find(n=>n.textContent==='このボスを試験で再現').listeners.click();
  assert.equal(g.state.battle.enemies[0].species,id);assert.equal(data.get(main),raw);
 });
+test('earth Smash trades health and SP for offense while preventing the reverse-tide heal',()=>{
+ const actionCases=[['earth','smash',100,true],['earth','attack',100,false],['fire','smash',100,false],['earth','spell',100,false],['earth','smash',0,false]];
+ for(const [element,type,accuracy,blocks] of actionCases){
+  const shielded=ready(fire,'blade'),bare=ready(fire,'blade');
+  for(const h of [shielded,bare]){
+   h.s.gear.weapon={...h.s.gear.weapon,element,accuracy:Math.max(1,accuracy)};
+   h.math.random=()=>accuracy?.2:.999;
+  }
+  shielded.s.shield=12;
+  const a=type==='spell'?{type:'spell',id:'earth3',target:0}:{type,target:0};
+  if(type==='spell')assert.match(shielded.g.expandedIntent(shielded.e,shielded.b).tip,/土のスマッシュ/);
+  else if(element==='fire')assert.doesNotMatch(shielded.g.expandedIntent(shielded.e,shielded.b).tip,/土のスマッシュ/);
+  assert.ok(shielded.g.resolveTurn(a));assert.ok(bare.g.resolveTurn(a));
+  assert.equal(shielded.e.hp-bare.e.hp,blocks?0:12,element+' '+type+' '+accuracy);
+  assert.equal(shielded.s.shield,0);
+  assert.equal(logs(shielded).includes('水の巻き戻りを断ち'),blocks);
+  assert.doesNotMatch(logs(bare),/水の巻き戻りを断ち/);
+ }
+ const offensive=ready(fire,'blade'),safe=ready(fire,'blade');
+ for(const h of [offensive,safe]){
+  h.s.gear.weapon={...h.s.gear.weapon,element:'earth',accuracy:100};
+  h.s.shield=12;h.s.sp=8;
+ }
+ const before=offensive.s.hp;
+ assert.match(offensive.g.expandedIntent(offensive.e,offensive.b).tip,/逆潮の威力はそのまま/);
+ offensive.s.sp=3;assert.doesNotMatch(offensive.g.expandedIntent(offensive.e,offensive.b).tip,/土のスマッシュ/);offensive.s.sp=8;
+ assert.ok(offensive.g.resolveTurn(smash));assert.ok(safe.g.resolveTurn(guard));
+ assert.ok(before>offensive.s.hp&&offensive.s.hp<safe.s.hp);
+ assert.ok(offensive.e.hp<safe.e.hp);
+ assert.equal(offensive.s.sp,4);
+ assert.ok(safe.s.sp>8);
+});
+test('Gald uses the actual infused element, not the weapon label',()=>{
+ const h=ready();h.s.shield=12;
+ h.s.gear.weapon={...h.s.gear.weapon,element:'earth',accuracy:100};
+ assert.doesNotMatch(h.g.expandedIntent(h.e,h.b).tip,/土のスマッシュ/);
+ assert.ok(h.g.resolveTurn(smash));
+ assert.match(logs(h),/帯魔：炎属性の追撃/);
+ assert.match(logs(h),/水を巻き取り/);
+ assert.doesNotMatch(logs(h),/水の巻き戻りを断ち/);
+});

@@ -1017,7 +1017,7 @@ const alternateArenaBosses={
      5:{species:'eclipseAtlas',name:'夜環甲カロン',profile:'atlasLantern',move:'夜渡りの灯波',
        plan:['灯籠を吊り上げた次のターンは大技が来る。「灯の陰に入る」で灯波を避け、MPを最大8取り戻せる。','陰に入ると攻撃やSP回復はできない。SPを戻すならガード、すぐ倒せそうなら攻撃しよう。']}},
  60:{4:{species:'hammerheadTide',name:'奔潮鮫ガルド',profile:'hammerheadTide',move:'逆潮の円舞',
-   plan:['水が渦を巻いた次のターン、盾が逆潮を吸収すると、ガルドは吸収した量のうち最大16だけHPを回復する。','ガードすれば盾でダメージを防ぎつつ回復を阻止。盾がないときは、先に押し切るのも手。']},
+   plan:['水が渦を巻いた次のターン、盾が逆潮を吸収すると、ガルドは吸収した量のうち最大16だけHPを回復する。','ガードなら被害を抑えてSPも回復。土属性のスマッシュを逆潮より先に当てても、ガルドの回復を止められる。ただし逆潮の威力は下がらない。盾がなければ普通に押し切るのも手。']},
      5:{species:'octopusCartographer',name:'潮図卿ネリオ',profile:'octopusChart',move:'真珠引き',
        plan:['真珠が光ると、次のターンに同行中の仲間が触腕に狙われる。','ガードか「応援の合図」を選べば、主人公がかばって軽く受ける。ひとり旅では主人公を狙う。']}},
  70:{4:{species:'ibisArchivist',name:'朱典官イザル',profile:'ibisCodex',move:'禁章の読誦',
@@ -2013,9 +2013,12 @@ function expandedIntent(e,b=state?.battle){
  }
  if(p==='hammerheadTide'){
    if(turn%5===2)return cue('hammerGather','次は逆潮。ガードせず盾で吸収すると、盾に受けた分だけガルドがHPを最大16回復。','水流が渦を巻く');
-   if(turn%5===3&&e.hammerGather===turn-1)return cue('hammerReverse',state.shield
-     ?'盾で吸収したダメージの分だけガルドがHPを最大16回復。ガードで回復を防げる。'
-     :'いま盾がないので回復されない。このターンに盾を張ると吸収した分だけ回復される。');
+   if(turn%5===3&&e.hammerGather===turn-1){
+     const armed=weaponInfo(),canGround=armed.skill==='smash'&&(jobAffinity(b)||armed.element)==='earth'&&state.sp>=4;
+     return cue('hammerReverse',state.shield
+       ?'盾で吸収した分、ガルドがHPを最大16回復。ガードで回復を防げる。'+(canGround?'土のスマッシュを先に当てても回復を阻止。逆潮の威力はそのまま。':'')
+       :'いま盾がないので回復されない。このターンに盾を張ると吸収した分だけ回復される。');
+   }
  }
  if(p==='atlasLantern'){
    if(turn%5===2)return cue('atlasLift','攻撃せず灯を吊り上げる。次のターンは「灯の陰に入る」が使える。','吊り灯籠を掲げる');
@@ -2341,12 +2344,14 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  }
  if(code==='hammerGather'){e.hammerGather=b.turn;hit(false,.70);return;}
  if(code==='hammerReverse'){
-   const shield=state.shield;
+   const shield=state.shield,impact=directHeroImpact(e,b);
+   const grounded=impact?.style==='smash'&&impact.element==='earth';
    hit(true,1.36);
    // Reuse the shield's real spend, rather than predicted damage: a golem or Devil can prevent any spend.
    const absorbed=shield-state.shield;
    if(e.hp>0&&!state.dead&&absorbed>0){
      if(guard)log('ガードで逆潮を散らし、盾を吸い上げられなかった。');
+     else if(grounded)log('土のスマッシュで水の巻き戻りを断ち、ガルドの回復を阻止した！');
      else{
        const n=Math.min(16,absorbed,e.maxHp-e.hp);
        if(n){e.hp+=n;log('ガルドは盾が吸収した水を巻き取り、HP'+n+'回復した。');}
