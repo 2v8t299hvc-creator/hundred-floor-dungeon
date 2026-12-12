@@ -787,6 +787,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .enemy-figure[data-forge-smoke]>.enemy-nameplate{grid-area:2/1}
 .forge-lizard-smoke{width:100%;height:100%;min-width:0;pointer-events:none;background:url('assets/visual/expanded/forgeLizard-smoke.svg') center/contain no-repeat}
 
+[data-hawk-ready=true] .enemy-art{filter:drop-shadow(0 0 7px #92e6db)}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -2195,6 +2196,10 @@ function expandedIntent(e,b=state?.battle){
  const slot=e.slot||0;
  if(e.species==='mossBoar'&&e.mossOpenTurn===turn)return cue('mossOpening','今ターンの通常攻撃とスマッシュが25%強くなる。巻物は従来どおり。','前脚が浮いた');
  if(e.role==='normal'&&turn%4===(slot===0?3:0)){
+  if(e.species==='windHawk'){
+    const first=heroInitiative(b)>=e.speed;
+    return cue('hawkFlurry',first?'先に水属性の武器を当てると、連撃を一振りにできる。ガードでも軽減し、SPを回復できる。':'タカが先手。今から水を当てても間に合わない。ガードで被害を抑え、SPを回復できる。');
+  }
   if(e.species==='mossBoar')return cue('mossRush','ガードか応援の合図で重い突進を受け流すと、次のターンに武器で攻める隙ができる。');
   if(e.species==='runeRaven'){
     const first=heroInitiative(b)>=e.speed;
@@ -2221,12 +2226,18 @@ function expandedIntent(e,b=state?.battle){
  return null;
 }
 let enemyImpactArea=false;
+const resolvedHawkFlurry=new WeakMap();
 function counterReady(e,b){return !e.effects.stun&&!e.effects.freeze&&!b.stop&&e.counterTurn!==b.turn;}
 function expandedCounter(e,amount,element,direct){
  if(!expandedEnemies[e.species]||!state.battle||amount<=0)return amount;
  const b=state.battle,intent=expandedIntent(e,b),code=intent?.code;
  const weapon=activeImpact==='attack'||activeImpact==='smash';
  const spell=activeImpact.startsWith('spell-');
+ if(code==='hawkFlurry'&&element==='water'&&direct&&!enemyImpactArea&&weapon&&
+    e.hp>Math.round(amount)&&!enemyInactiveReason(e,b)&&resolvedHawkFlurry.get(e)!==b.turn&&e.interruptTurn!==b.turn){
+   e.interruptTurn=b.turn;
+   log(e.name+'の羽根が濡れて動きが鈍った！ 連撃は一振りに。');
+ }
  if(code==='damRelease'&&element==='wind'&&(weapon||spell)&&!enemyInactiveReason(e,b)){
    e.interruptTurn=b.turn;
    const before=state.shield;state.shield=Math.max(before,10);
@@ -2534,6 +2545,7 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  if(code==='roots'||code==='renew'){if(!interrupted)mend(code==='roots'?.13:.10);return;}
  if(code==='forge'){hit(true,interrupted?.58:1.66);return;}
  if(code==='dive'){hit(false,1.72);if(guard)e.landingTurn=b.turn+1;return;}
+ if(code==='hawkFlurry'){resolvedHawkFlurry.set(e,b.turn);hit(false,interrupted?.68:1.20);return;}
  if(code==='storm'||code==='triple'||code==='rush'||code==='dart'){
    // Resolve in one damage packet so a single move cannot bypass a shield/phoenix.
    hit(code==='storm',({storm:1.75,triple:1.47,rush:1.34,dart:1.20})[code]);return;
@@ -3929,7 +3941,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
- windHawk:'赤い翼の素早い剣士。連撃の予兆が見えたら、ガードで受けてみよう。',
+ windHawk:'連撃の予兆ではガードで受けるか、水属性の武器で先に当ててみよう。',
  ruinMimic:'最初の2ターンはガード。宝箱の罠の予兆が出たら、普通の攻撃・ファイア・スマッシュを比べてみよう。',
  lunarBat:'まず一撃当ててから、2ターン目にウォーターシールド。月の弧が光ったら、盾で吸血を受ける場合とガードだけの場合を比べよう。',
  cloudGoat:'まず一撃当てて、ガードで3ターン目まで待とう。HPが減った雲跳びヤギが「雲綿のひと息」で回復するとき、足元に薄い雲が出ます。',
@@ -3968,6 +3980,7 @@ function startMonsterTrial(id){
  }
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
+ if(id==='windHawk'){state.gear.weapon={...state.gear.weapon,element:'water',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:8};state.quickSpells=['water1',null];}
  if(id==='ruinMimic'){state.gear.weapon={...state.gear.weapon,skill:'smash',accuracy:100};state.quickSpells=['fire1','water1'];}
  if(id==='lunarBat')state.quickSpells=['water1','fire1'];
  if(id==='cinderPig'){state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:9};}
@@ -4508,6 +4521,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(species==='thunderEagle'&&intent?.code==='hex'&&!stopped){
      card.dataset.thunderReady='true';text(artHost,'','span','thunder-feather-arc').setAttribute('aria-hidden','true');
    }
+   if(species==='windHawk'&&intent?.code==='hawkFlurry'&&!stopped)card.dataset.hawkReady='true';
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
    if(species==='kirinKnight'&&intent?.code==='eliteKirin'&&!stopped)card.dataset.kirinReady='true';
    if(species==='forgeLizard'&&intent?.code==='weak'&&!stopped){
