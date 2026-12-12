@@ -735,6 +735,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 #adventureBackupMessage{min-height:1.5em;overflow-wrap:anywhere}
 #adventureBackup button[hidden]{display:none!important}
 .enemy-figure[data-thorn-ready] .enemy-art{filter:drop-shadow(0 0 6px #b0ea69a6) drop-shadow(0 3px 5px #263821)}
+.enemy-figure[data-kirin-ready] .enemy-art{filter:drop-shadow(0 0 3px #f8dda3) drop-shadow(0 0 9px #f9d0719e) drop-shadow(0 3px 5px #554131)}
 .enemy-figure[data-forge-smoke]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure[data-forge-smoke]>.enemy-art,.enemy-figure[data-forge-smoke]>.forge-lizard-smoke{grid-area:1/1}
 .enemy-figure[data-forge-smoke]>.enemy-nameplate{grid-area:2/1}
@@ -985,6 +986,7 @@ expandedEnemies.runeRaven.art='assets/visual/expanded/runeRaven-ink.webp';
 expandedEnemies.stargazerFox.art='assets/visual/expanded/stargazerFox-ink.webp';
 expandedEnemies.thornHare.art='assets/visual/expanded/thornHare-ink.webp';
 expandedEnemies.forgeLizard.art='assets/visual/expanded/forgeLizard-ink.webp';
+expandedEnemies.kirinKnight.art='assets/visual/expanded/kirinKnight-ink.webp';
 expandedEnemies.echoMole.art='assets/visual/expanded/echoMole-ink.webp';
 expandedEnemies.shadowJackal.art='assets/visual/expanded/shadowJackal-ink.webp';
 expandedEnemies.candleCat.art='assets/visual/expanded/candleCat-ink.webp';
@@ -4241,6 +4243,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(stopped)timing.dataset.blocked='true';
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
+   if(species==='kirinKnight'&&intent?.code==='eliteKirin'&&!stopped)card.dataset.kirinReady='true';
    if(species==='forgeLizard'&&intent?.code==='weak'&&!stopped){
      card.dataset.forgeSmoke='true';text(artHost,'','span','forge-lizard-smoke').setAttribute('aria-hidden','true');
    }
