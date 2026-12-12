@@ -1331,7 +1331,7 @@ const jobTechniques={
  prayer:['癒やしの護り','回復しながら次の一撃に備える。',r=>'キュア・水Ⅳ・光Ⅳの巻物を戦闘で使うと、盾を最低'+(4+r*4)+'にする。'],
  priest:['浄めのキュア','毒を受けても、少ない魔力で立て直す。',()=> '戦闘中、毒のときにキュアを使うと毒も治す（各戦闘1回）。毒以外はフルウォッシュで。'],
  juggernaut:['甲砕きの呼吸','休憩で息を整え、次のスマッシュで甲殻や装甲を突き崩す。',r=>'休憩の次のターン、スマッシュは甲殻・装甲による軽減を'+(25+r*25)+'%無視。盾・魔法障壁・味方のかばいは残る。'],
- holyBlade:['聖盾の一撃','防御に残すか、無属性のスマッシュを光に変えるかを選ぶ。',r=>'無属性のスマッシュが命中すると、盾'+(7-r)+'を消費し光属性にする。通常攻撃・属性つきの攻撃・外れた時は盾を温存。'],
+ holyBlade:['聖盾の一撃','防御に残すか、無属性のスマッシュを光に変えるかを選ぶ。',r=>'無属性のスマッシュが命中すると、盾'+(7-r)+'を消費し光属性にする。「盾を残してスマッシュ」や通常攻撃でも盾を温存できる。属性つきの攻撃や外れた時も消費しない。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'先読みが各階'+r*2+'回増える。実際に未知の石版を見抜いたときだけ回数を使う。'],
@@ -1491,7 +1491,7 @@ function drawJobBattleHint(b){
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
   const heavy=jobHeavyReady(b);
   if(heavy)hints.push('甲砕きの呼吸：今だけスマッシュが甲殻・装甲の軽減を'+(25+heavy*25)+'%無視');
-  const holy=jobHolySmashCost(b);if(holy)hints.push('聖盾の一撃：スマッシュ命中で盾'+holy+'を光に。通常攻撃なら温存');
+  const holy=jobHolySmashCost(b);if(holy)hints.push('聖盾の一撃：盾'+holy+'を光に変えるか、残してスマッシュするか選べる');
   const affinity=jobAffinity(b);
   if(affinity){
     const mp=jobRuneRefund(b);
@@ -2214,7 +2214,7 @@ function expandedIntent(e,b=state?.battle){
   if(e.species==='ruinMimic')return cue('bait','普通の武器攻撃には反撃する。巻物には反撃しない。スマッシュ付きの武器なら、SP4で蝶番を叩いて反撃を止められる。');
   if(e.species==='lunarBat')return cue('leech','HPまで攻撃が通ると回復する。先にウォーターシールドを張り、盾で全部受け切れば回復させずに済む。ガードでも受けるダメージを減らせる。');
   if(e.species==='voidLynx'){
-    const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
+    const counter=heroInitiative(b)>=e.speed?(jobHolySmashCost(b)&&state.sp>=4?'先手の聖盾の一撃で、爪による回復を止められる（ダメージは受ける）。':'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。'):'敵が先手。光で回復を止めるには先に当てる必要がある。';
     return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
   }
   if(e.species==='thunderEagle'){
@@ -2703,6 +2703,7 @@ function atlasShelterReady(b){
    expandedIntent(e,b)?.code==='atlasWave'&&!enemyInactiveReason(e,b));
 }
 function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||state.dead||state.transition||state.loot)return false;if(!['attack','smash','guard','rest','spell','flee','potion','rally','atlasShelter','smoke'].includes(action.type))return false;if(['attack','smash'].includes(action.type)&&(!integer(action.target,0,b.enemies.length-1)||b.enemies[action.target].hp<=0||b.enemies[action.target].escaped))return false;if(action.type==='attack'&&state.sp<weaponInfo().spCost)return false;if(action.type==='smash'&&!weaponInfo().skill)return false;if(action.type==='rest'&&state.sp>=stats().sp)return false;if(action.type==='spell'&&canCast(action.id,action.target))return false;if(action.type==='smash'&&state.sp<4)return false;if(action.type==='potion'&&(state.potions<1||state.hp===stats().hp))return false;
+ if(action.keepShield!==undefined&&(action.keepShield!==true||action.type!=='smash'||!jobHolySmashCost(b)))return false;
  if(action.type==='flee'&&bossFleeLocked(b))return false;
  if(action.type==='atlasShelter'&&!atlasShelterReady(b))return false;
  if(action.type==='rally'&&rallyBlock(b))return false;
@@ -2719,7 +2720,7 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
 
  const chosenEcho=['attack','smash'].includes(action.type)?'weapon':action.type==='spell'?'scroll':null;
  pendingImpacts=[];log('── ターン'+b.turn+' ──');const guard=action.type==='guard'||action.type==='rally';let paid=false,urged=false,rested=false,spent=0;
- function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const emptiedSP=state.sp===0,w=weaponInfo(),affinity=jobAffinity(b),holyCost=action.type==='smash'?jobHolySmashCost(b,w):0,weaponElement=affinity||w.element||(holyCost?'light':null);if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}if(holyCost){state.shield-=holyCost;log('聖盾の一撃！ 盾'+holyCost+'を光に変えた。');}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
+ function hero(){if(action.type==='attack'||action.type==='smash'){const en=b.enemies[action.target];if(!en||en.hp<=0||en.escaped)return;let power=stats().attack;const jb=jobBonus();power+=stats().hp*(jb.vital||0)*.01;power*=1+(jb.rage||0)*.03*(1-state.hp/stats().hp);if(state.buffs.power)power*=1.5;if(state.buffs.devil)power*=2;if(state.debuffs.weak)power*=.5;spent=action.type==='smash'?4:weaponInfo().spCost;state.sp-=spent;const emptiedSP=state.sp===0,w=weaponInfo(),affinity=jobAffinity(b),holyCost=action.type==='smash'&&!action.keepShield?jobHolySmashCost(b,w):0,weaponElement=affinity||w.element||(holyCost?'light':null);if(affinity)b.jobTactics.usedCastTurn=b.jobTactics.castTurn;if(Math.random()*100>=w.accuracy){log('攻撃は外れた！');return;}if(holyCost){state.shield-=holyCost;log('聖盾の一撃！ 盾'+holyCost+'を光に変えた。');}activeImpact=action.type;let dealt=damage(power,en.defense,action.type==='smash'?1.5:1);if(jb.critical&&Math.random()*100<Math.min(60,jb.critical)){dealt=Math.round(dealt*1.5);log('会心の一撃！');}const counter=jobSamuraiReady(b);if(counter){dealt=Math.round(dealt*(1+(18+counter*7)/100));log('返し刃！');}if(weaponElement){dealt+=damage(stats().magic*.4*(1+(jb.rune||0)*.05),en.resist);log((affinity?'帯魔：':'')+jobElementLabel(weaponElement)+'属性の追撃！');}
  const beforeHit=en.hp;
  hurtEnemy(en,dealt,true,weaponElement);
  if(action.type==='attack'&&en.hp<beforeHit&&!state.dead&&state.gear.hands?.id==='echoGauntlet'&&b.echoGuardTurn===b.turn-1&&state.shield<echoGauntletShield){
@@ -4356,8 +4357,11 @@ function drawBattleSkillSheet(detail){
  button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
  if(weaponInfo().skill==='smash'){
    const holy=jobHolySmashCost(b);
-   button(detail,'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
-   if(holy)text(detail,'聖盾の一撃：命中時に盾'+holy+'を光に変えます。先手の敵に盾を削られると通常のスマッシュです。','p','section-sub');
+   button(detail,holy?'聖盾の一撃（SP4・盾'+holy+'）':'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
+   if(holy){
+     button(detail,'盾を残してスマッシュ（SP4）',()=>chooseAttack('plainSmash'),state.sp<4,true).dataset.battleSpell='plainSmash';
+     text(detail,'どちらもSP4。聖盾の一撃は命中時に盾'+holy+'を使って光属性に。先手の敵に盾を削られると通常のスマッシュになります。','p','section-sub');
+   }
  }
  if(jobRank('thief')&&b.kind==='battle'&&state.floor%10!==0&&!bossFleeLocked(b)){
   const blocked=smokeBlock(b),label='煙幕（SP'+smokeCost()+'）';
@@ -4370,7 +4374,7 @@ function drawBattleSkillSheet(detail){
  drawSpellList(detail);
 }
 function isBattleTargeting(){
- return state?.battle?.status==='active'&&(['attack','smash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
+ return state?.battle?.status==='active'&&(['attack','smash','plainSmash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');
 }
 function cancelBattleTarget(){
  if(!isBattleTargeting())return;
@@ -4459,7 +4463,8 @@ function battleTargetAction(b,selection,index){
  const act=()=>{
    if(state?.battle!==b||b.turn!==turn||b.status!=='active'||selectedSpell!==selection||e.hp<=0||e.escaped||reason)return false;
    const fromSkills=skillsOpen;
-   const resolved=spells[selection]?cast(selection,index):resolveTurn({type:selection,target:index});
+   const resolved=selection==='plainSmash'?resolveTurn({type:'smash',target:index,keepShield:true})
+     :spells[selection]?cast(selection,index):resolveTurn({type:selection,target:index});
    // Selecting a name or art removes the focused button. Restore command access on short screens.
    if(resolved&&!fromSkills)focusAfterBattleTarget();
    return resolved;
@@ -4483,7 +4488,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
  const targeting=isBattleTargeting();
  const skillSheet=skillsOpen&&!targeting&&b.status==='active';
  drawQuickCasts(b,targeting||skillSheet);
- const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?'スマッシュ':spells[selectedSpell]?.name;
+ const targetName=selectedSpell==='attack'?'攻撃':selectedSpell==='smash'?(jobHolySmashCost(b)?'聖盾の一撃':'スマッシュ'):selectedSpell==='plainSmash'?'盾を残すスマッシュ':spells[selectedSpell]?.name;
  const toolbar=$('battleTargets');toolbar.replaceChildren();toolbar.classList.toggle('hide',!targeting);
  if(targeting){
    const instruction=text(toolbar,'','p');instruction.id='battleTargetInstruction';instruction.setAttribute('aria-live','polite');

@@ -37,3 +37,31 @@ test('evaluate the barrier on actual action order and respect the star-dependent
  }
  const slow=stage({fast:true});assert.doesNotMatch(action(slow),/聖盾の一撃/);assert.equal(slow.s.shield,0);
 });
+
+test('choose raw Smash to keep shield at the cost of leaving Lynx healing intact',()=>{
+ const raw=stage(),light=stage(),start=raw.s.hp;
+ assert(raw.g.resolveTurn({type:'smash',target:0,keepShield:true}));
+ const logs=raw.b.log.join(' ');
+ assert.doesNotMatch(logs,/聖盾の一撃|光属性の追撃/);
+ assert.match(logs,/ヤマネコのHPが\d+回復/);
+ assert.equal(raw.s.sp,light.s.sp-4);
+ const lightLog=action(light);
+ assert.match(lightLog,/爪に光が残り/);
+ assert.equal(raw.s.hp-light.s.hp,6);
+ assert.ok(raw.e.hp>light.e.hp);
+ assert.ok(raw.s.hp<start&&raw.g.validSaved(JSON.parse(JSON.stringify(raw.s))));
+});
+test('raw Smash is a single action, not a toggle, and unavailable for stale or ineligible choices',()=>{
+ const f=stage({freeze:true});
+ assert(f.g.resolveTurn({type:'smash',target:0,keepShield:true}));
+ assert.equal(f.s.shield,12);assert.equal(f.b.turn,4);
+ assert.match(action(f),/盾6を光に変えた/);
+ for(const cfg of [{holy:false},{shield:5},{element:'fire'},{affinity:true}]){
+    const a=stage(cfg);assert.equal(a.g.resolveTurn({type:'smash',target:0,keepShield:true}),false);
+    assert.equal(a.b.turn,3);assert.equal(a.s.sp,a.g.stats().sp);
+ }
+ const fast=stage({fast:true});
+ assert(fast.g.resolveTurn({type:'smash',target:0,keepShield:true}));
+ assert.doesNotMatch(fast.b.log.join(' '),/聖盾の一撃/);
+ const miss=stage({miss:true,freeze:true});assert(miss.g.resolveTurn({type:'smash',target:0,keepShield:true}));assert.equal(miss.s.shield,12);
+});

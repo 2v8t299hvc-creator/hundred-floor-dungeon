@@ -67,6 +67,6 @@ test('completing an action from skills returns focus to a live battle control',(
 
 test('a valid target from name or artwork returns to an enabled live control, without making a second action',()=>{
  assert.match(html,/function focusAfterBattleTarget\(\)\s*\{[\s\S]*?data-battle-attack\]:not\(:disabled\)[\s\S]*?battleActions[\s\S]*?focus\(\{preventScroll:true\}\)[\s\S]*?block:'center'/);
- assert.match(html,/const fromSkills=skillsOpen;\s+const resolved=spells\[selection\]\?cast\(selection,index\):resolveTurn\(\{type:selection,target:index\}\);[\s\S]*?if\(resolved&&!fromSkills\)focusAfterBattleTarget\(\);\s+return resolved;/);
+ assert.match(html,/const fromSkills=skillsOpen;\s+const resolved=selection==='plainSmash'\?resolveTurn\(\{type:'smash',target:index,keepShield:true\}\)\s+:spells\[selection\]\?cast\(selection,index\):resolveTurn\(\{type:selection,target:index\}\);[\s\S]*?if\(resolved&&!fromSkills\)focusAfterBattleTarget\(\);\s+return resolved;/);
  assert.equal((html.match(/battleTargetAction\(b,selectedSpell,index\)/g)||[]).length,2);
 });
