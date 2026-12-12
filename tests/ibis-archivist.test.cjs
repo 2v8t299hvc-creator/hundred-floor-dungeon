@@ -68,3 +68,18 @@ test('both prepared paths win by spending larger scrolls outside the reading',()
   assert.equal(b.status,'won',preset);assert.equal(s.defeatedBosses[70],name);
  }
 });
+
+test('Izzal has an updated panoramic sprite in both battle and the guide, including old saves',()=>{
+ const fs=require('node:fs'),path='assets/visual/expanded/ibisArchivist-ink-wide.webp',old=path.replace('-ink','');
+ assert.equal(fs.readFileSync(path).toString('ascii',8,12),'WEBP');assert(fs.existsSync(old));assert(fs.statSync(path).size<180000);
+ const h=scene();assert.equal(h.e.art,path);h.e.art=old;h.g.save();
+ const r=game(Object.fromEntries(h.data));r.elements.get('practice').listeners.click();
+ const nodes=n=>[n,...n.children.flatMap(nodes)];
+ assert(r.g.validSaved(r.g.state));assert.equal(r.g.state.battle.enemies[0].art,old);
+ const b=r.g.state.battle,e=b.enemies[0],combat=()=>nodes(r.elements.get('combatants'));
+ r.g.drawBattle();assert(combat().some(x=>x.src===path&&x.alt.includes(name)));
+ assert(combat().some(x=>x.dataset.ibisPhase==='open'));
+ r.g.effect(e.effects,'freeze',1);r.g.drawBattle();assert(!combat().some(x=>x.dataset.ibisPhase==='open'));
+ delete e.effects.freeze;b.turn=3;r.g.drawBattle();assert(!combat().some(x=>x.dataset.ibisPhase==='open'));
+ r.g.drawFieldGuide();assert(nodes(r.elements.get('fieldGuideContent')).some(x=>x.src===path&&x.alt.includes(name)));
+});

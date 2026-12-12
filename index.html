@@ -295,6 +295,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-guard="mirror"] .enemy-nameplate{border-color:#9dfaf2}
 .boss-panorama[data-guard="mirror"] .enemy-intent{color:#bbfff7;font-weight:700}
 .field-guide-card img[src$="mirrorNaga-ink-wide.webp"]{object-fit:cover;object-position:66% 50%}
+.field-guide-card img[src$="ibisArchivist-ink-wide.webp"]{object-fit:cover;object-position:70% 35%}
 .boss-mirror-sheen{position:absolute;left:50%;top:0;height:100%;aspect-ratio:2;max-width:100%;transform:translateX(-50%);pointer-events:none;z-index:1;overflow:hidden}
 .boss-mirror-sheen::before{content:"";position:absolute;inset:40% 6% 9% 64%;
  clip-path:polygon(26% 14%,55% 4%,100% 43%,82% 90%,2% 100%,10% 63%);
@@ -476,7 +477,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-ibis-script::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 20% 30% at 29% 62%,#ffc79395,transparent 79%),radial-gradient(ellipse 27% 34% at 29% 60%,transparent 50%,#ffa17f80 63%,transparent 73%);animation:ibis-script 1.53s ease-in-out infinite alternate}
 .boss-panorama[data-ibis-phase] .enemy-nameplate{border-color:#f0a795}
 @keyframes ibis-script{from{opacity:.33;transform:translateY(1%)}to{opacity:.94;transform:translateY(-2%)}}
-@media(prefers-reduced-motion:reduce){.boss-ibis-script::before{animation:none}}
+/* Warm folio edges rise from the book only while the reading telegraph is live. */
+.boss-ibis-script::after{content:"";position:absolute;left:21%;top:55%;width:5%;aspect-ratio:2.7;border-radius:0 50% 8% 50%;
+ background:#ffe5a9b8;box-shadow:-1.6em -.94em #ffbd83a3,2.05em -1.18em #ffcb88a8;transform:rotate(-24deg);animation:ibis-folio 1.53s ease-in-out infinite alternate}
+@keyframes ibis-folio{from{opacity:.4;transform:translateY(12%) rotate(-17deg)}to{opacity:.9;transform:translateY(-22%) rotate(-29deg)}}
+@media(prefers-reduced-motion:reduce){.boss-ibis-script::before,.boss-ibis-script::after{animation:none}}
 .boss-octopus-pearl{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-octopus-pearl::before{content:"";position:absolute;inset:0;background:
  radial-gradient(ellipse 13% 25% at 87% 27%,#ffe5b87f,transparent 75%),
@@ -1097,6 +1102,7 @@ for(const [floor,entries] of Object.entries(alternateArenaBosses)){
 expandedEnemies.mirrorNaga.art='assets/visual/expanded/mirrorNaga-ink-wide.webp';
 expandedEnemies.bellHound.art='assets/visual/expanded/bellHound-ink-wide.webp';
 expandedEnemies.kilnPanda.art='assets/visual/expanded/kilnPanda-ink-wide.webp';
+expandedEnemies.ibisArchivist.art='assets/visual/expanded/ibisArchivist-ink-wide.webp';
 function arenaChoices(floor){
  if(floor===10)return [0,1,2];
  return [3,...Object.keys(alternateArenaBosses[floor]??{}).map(Number)];
@@ -4450,7 +4456,7 @@ function enemyInactiveReason(e,b){
  return '';
 }
 const persistentIntentCodes=new Set(['carapace','moonShield','solarShield','eliteWard','eliteArmor','brace','ward','opening','eye','landing','rollguard','unroll','gearDrive','lampVeil','lampCracked']);
-const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink'],['mirrorNaga','mirrorNaga-ink'],['bellHound','bellHound-ink'],['kilnPanda','kilnPanda-ink']]);
+const panoramicArtVersions=new Map([['originDragon','originDragon-ink'],['skyDragon','skyDragon-ink'],['lamia','lamia-ink'],['mirrorNaga','mirrorNaga-ink'],['bellHound','bellHound-ink'],['kilnPanda','kilnPanda-ink'],['ibisArchivist','ibisArchivist-ink']]);
 const panoramicBosses=new Set(['slimeKing','lamia','jadeWarden',...alternateBossIds,'stormHarpy','briarTreant','eclipseUnicorn','mirrorNaga','sealAnubis','goldenDrake','skyDragon','originDragon']);
 function focusAfterBattleTarget(){
  const next=$('commands').querySelector('[data-battle-attack]:not(:disabled)')||
