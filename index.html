@@ -1272,6 +1272,7 @@ const jobTechniques={
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
  wayfarer:['踏破者の眼','分かれ道で、より長く先を読める。',r=>'先読みが各階'+r*2+'回増える。実際に未知の石版を見抜いたときだけ回数を使う。'],
+ chrono:['時差の先読み','少し速い敵の一手へ、スロウを先に差し込む。',r=>'スロウを使うときだけ素早さ＋'+(4+4*r)+'で先手にできる敵に割り込む。各戦闘1回。元から先手・行動不能の敵・必ず先制する技には温存。'],
  spiritKing:['精霊の残響','守ったり回復した後でも、連鎖へ戻れる。',r=>'単独でも元素連鎖が使え、対応巻物の間に1ターン挟める。軽減はさらに'+r*5+'%相当（最大45%）。'],
 };
 const jobOffensiveSpells=new Set(['fire1','fire4','water5','wind3','dark1','dark3','light5']);
@@ -1393,6 +1394,10 @@ function drawJobBattleHint(b){
   if(state.gear.feet?.id==='breezeTabi')hints.push('風結びの足袋：'+(breezeTabiReady(b)?'今ターン、行動順の素早さ＋'+breezeTabiSpeed:b.breezeRestTurn?'使用済み':'休憩で次の行動が速くなる（残り1回）'));
   if(state.gear.feet?.id==='anchorBoots')hints.push('踏ん張りの長靴：'+(b.anchorBootsUsed?'使用済み':'敵のSP減少を防ぐ（残り1回）'));
   if(state.gear.other?.id==='shieldClasp')hints.push('波返しの留め金：'+(b.shieldClaspUsed?'使用済み':state.sp>=stats().sp?'SP満タン・温存中':'敵の攻撃で盾が尽きるとSP最大'+shieldClaspCap+'回復（残り1回）'));
+  if(jobRank('chrono')){
+    if(b.jobTactics?.chronoTurn)hints.push('時差の先読み：使用済み');
+    else if(b.enemies.some((_,i)=>!canCast('time1',i)&&chronoLead(b,i)))hints.push('時差の先読み：スロウで先手を取れる敵あり（残り1回）');
+  }
   if(jobRank('priest')&&state.debuffs.poison)hints.push('浄めのキュア：'+(b.priestCureUsed?'使用済み':canCast('light1')?'キュアが使えれば毒も治せる':'キュアで毒も治す（残り1回）'));
   if(jobSamuraiReady(b))hints.push('返し刃：今のターンの武器攻撃が強化');
   const heavy=jobHeavyReady(b);
@@ -1515,6 +1520,7 @@ function validJobTactics(t,turn){
  if(t===undefined)return true;
  if(!t||typeof t!=='object'||Array.isArray(t))return false;
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
+ if(t.chronoTurn!==undefined&&!integer(t.chronoTurn,1,turn))return false;
  if(t.heavyRestTurn!==undefined&&!integer(t.heavyRestTurn,1,turn))return false;
  if(t.castTurn!==undefined&&(!integer(t.castTurn,1,turn)||!elements.some(([e])=>e===t.element)))return false;
  if(t.castPaid!==undefined&&(!integer(t.castPaid,1,Math.max(...Object.values(spells).map(s=>s.cost)))||!integer(t.castTurn,1,turn)))return false;
@@ -2201,19 +2207,25 @@ function directHeroImpact(e,b){
  return pendingImpacts.find(x=>x.target===target&&x.amount>0&&(['attack','smash'].includes(x.style)||x.style.startsWith('spell-')));
 }
 function lamiaBurstReady(e,b){return e.species==='lamia'&&b.turn%3===0;}
-function enemyInitiative(e,b){
+function enemyInitiative(e,b,lead=0){
  // Charging the magic light leaves time for even a slow weapon to interrupt.
  if(lamiaBurstReady(e,b))return 0;
  const code=expandedIntent(e,b)?.code;
  if(code==='kiteGlide')return kiteGlideSpeed;
  if(code==='kiteLift'||['mantaDial','mantaGale','mantaBolt','mantaCalm'].includes(code))return 0;
- if(code==='ibexFirst')return Math.max(e.speed,heroInitiative(b))+1;
+ if(code==='ibexFirst')return Math.max(e.speed,heroInitiative(b)+lead)+1;
  // A visibly channeled move gives even an armored, slow build a turn to interrupt.
  return ['roots','forge','renew','eliteRoots','eliteForge','punchcoil','graveBell','damRelease','crystalGaze','chimeStrike','steleBlast','houndLate','sageSpore','sageBloom','orreryScan','orreryBarrier','atlasLift','atlasWave','hammerGather','hammerReverse','octopusTrace','octopusReach','ibisRead','belfrySweep','rhinoReforge','pandaGlassBurst'].includes(code)?0:e.speed;
 }
-function battleTurnOrder(b){
- const heroes=[{speed:heroInitiative(b),hero:true,enemy:null,index:-1}];
- return [...heroes,...b.enemies.flatMap((enemy,index)=>enemy.hp>0&&!enemy.escaped?[{speed:enemyInitiative(enemy,b),hero:false,enemy,index}]:[])]
+function chronoLead(b,i){
+ const rank=jobRank('chrono'),e=b?.enemies[i];
+ if(!rank||b?.status!=='active'||b.jobTactics?.chronoTurn||!e||e.hp<=0||e.escaped||enemyInactiveReason(e,b)||expandedIntent(e,b)?.code==='ibexFirst')return 0;
+ const pace=heroInitiative(b),enemy=enemyInitiative(e,b),bonus=4+4*rank;
+ return enemy>pace&&enemy<=pace+bonus?bonus:0;
+}
+function battleTurnOrder(b,lead=0){
+ const heroes=[{speed:heroInitiative(b)+lead,hero:true,enemy:null,index:-1}];
+ return [...heroes,...b.enemies.flatMap((enemy,index)=>enemy.hp>0&&!enemy.escaped?[{speed:enemyInitiative(enemy,b,lead),hero:false,enemy,index}]:[])]
   .sort((a,b)=>b.speed-a.speed||Number(b.hero)-Number(a.hero)||a.index-b.index);
 }
 function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}={}){
@@ -2590,10 +2602,14 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
      (b.jobTactics??={}).heavyRestTurn=b.turn;log('甲砕きの呼吸を整えた。次のスマッシュが装甲に有効。');
    }
  }else{log('ガード！ 被ダメージを半減、SP'+recoverSP(.1)+'回復。');}}
- const order=battleTurnOrder(b);
+ const lead=action.type==='spell'&&action.id==='time1'?chronoLead(b,action.target):0;
+ const order=battleTurnOrder(b,lead);
  for(const actor of order){
   if(state.dead||b.status!=='active')break;
-  if(actor.hero)hero();
+  if(actor.hero){
+   if(lead){(b.jobTactics??={}).chronoTurn=b.turn;log('時差の先読み：'+b.enemies[action.target].name+'より先にスロウを唱える！');}
+   hero();
+  }
   else{
    const e=actor.enemy;
    if(e.hp>0&&!e.escaped){
@@ -4240,7 +4256,8 @@ function battleTargetAction(b,selection,index){
    if(state?.battle!==b||b.turn!==turn||b.status!=='active'||selectedSpell!==selection||e.hp<=0||e.escaped||reason)return false;
    return spells[selection]?cast(selection,index):resolveTurn({type:selection,target:index});
  };
- return {reason,act,label:e.name+'を狙う'+(reason?'：'+reason:'')};
+ const lead=!reason&&selection==='time1'&&chronoLead(b,index);
+ return {reason,act,lead,label:e.name+'を狙う'+(reason?'：'+reason:lead?'：時差の先読みで先手':'')};
 }
 function drawTurnOrder(b){
  const root=$('turnOrder');root.replaceChildren();
@@ -4269,10 +4286,10 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(available.length>1){
      const list=text(toolbar,'','div','target-name-list');list.setAttribute('role','group');list.setAttribute('aria-label','名前で標的を選ぶ');
      for(const index of available){
-       const e=b.enemies[index],{reason,act,label}=battleTargetAction(b,selectedSpell,index);
+       const e=b.enemies[index],{reason,act,lead,label}=battleTargetAction(b,selectedSpell,index);
        const pick=button(list,e.name,act,!!reason,true);pick.dataset.targetName=String(index);
        pick.setAttribute('aria-label',label);pick.setAttribute('aria-describedby','battleTargetInstruction');
-       if(reason)text(pick,reason,'small');
+       if(reason||lead)text(pick,reason||'先手で唱えられる','small');
      }
    }
  }
@@ -4285,8 +4302,8 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
  const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(family&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
    if(!wideArt)card.dataset.artTarget='true';
-   const {reason,act,label}=battleTargetAction(b,selectedSpell,index);
-   const pick=button(artHost,reason||'狙う',act,!!reason);
+   const {reason,act,lead,label}=battleTargetAction(b,selectedSpell,index);
+   const pick=button(artHost,reason||(lead?'先手で狙う':'狙う'),act,!!reason);
    pick.className='enemy-target';
    pick.setAttribute('aria-label',label);
    pick.setAttribute('aria-describedby','battleTargetInstruction');

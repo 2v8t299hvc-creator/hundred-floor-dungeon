@@ -190,3 +190,47 @@ test('Archaeologist can survey a chosen reachable tile without opening it, spend
  g.startNew(true,10);g.state.jobs.adventure=path('adventurer','seeker','explorer','archaeologist');g.drawMap();
  assert.equal(find(control(),'石版の測量').length,0);
 });
+
+const chronoJobs=['apprentice','magician','elementalist','chrono'];
+function chronoFight(rank=1,offset=5){
+ const h=ready('mage',...chronoJobs),{g,e}=h,s=g.state;
+ s.jobs.mage=rank?path(...chronoJobs):path(...chronoJobs.slice(0,3));
+ if(rank)s.jobs.mage.at(-1).rank=rank;
+ s.levels.time=5;s.hp=g.stats().hp;s.mp=g.stats().mp;s.sp=g.stats().sp;
+ Object.assign(e,{speed:g.stats().speed+offset,attack:34,magic:34});h.math.random=()=>.4;
+ return {...h,s,b:s.battle};
+}
+test('Chrono can slow an eligible faster foe before its action once, at the same cost',()=>{
+ const control=chronoFight(0),trial=chronoFight();
+ const results=[];
+ for(const {g,s,e,b} of [control,trial]){
+  const hp=s.hp,mp=s.mp,scrolls=s.scrolls.time1,cost=g.spellCost('time1');
+  assert(cast(g,'time1',0));
+  assert.equal(scrolls-s.scrolls.time1,1);assert.equal(mp-s.mp,cost);
+  results.push(hp-s.hp);
+ }
+ assert(results[0]>0);assert.equal(results[1],0);
+ assert.equal(trial.b.jobTactics.chronoTurn,1);assert.match(trial.b.log.join(' '),/時差の先読み.*スロウで行動できない/);
+ trial.s.practice=false;trial.s.mp=Math.min(trial.s.mp,trial.g.stats().mp);assert(trial.g.validSaved(trial.s));trial.g.save();
+ const {g}=game(Object.fromEntries(trial.data)),st=g.state,eb=st.battle.enemies[0];
+ assert.equal(st.battle.jobTactics.chronoTurn,1);
+ eb.effects={};const hp=st.hp;
+ assert(cast(g,'time1',0));assert(st.hp<hp);assert.equal(st.battle.log.filter(l=>l.includes('時差の先読み')).length,1);
+});
+test('Chrono preserves the charge for ordinary actions, faster or already stopped enemies, and insufficient reach',()=>{
+ for(const [rank,offset,stun,shouldUse] of [[1,0,false,false],[1,9,false,false],[2,9,false,true],[1,5,true,false]]){
+  const {g,b,e}=chronoFight(rank,offset);if(stun)g.effect(e.effects,'stun',1);
+  assert(cast(g,'time1',0));assert.equal(Boolean(b.jobTactics?.chronoTurn),shouldUse);
+ }
+ const {g,b,s}=chronoFight();s.scrolls.time1=0;
+ assert.equal(cast(g,'time1',0),false);assert(!b.jobTactics?.chronoTurn);
+ assert(cmd(g,'guard'));assert(!b.jobTactics?.chronoTurn);
+});
+test('even Chrono rank three cannot jump ahead of the Ibex priority turn',()=>{
+ const {g}=game();g.startNew(true,30,'scroll',5);g.state.jobs.mage=path(...chronoJobs);g.state.jobs.mage.at(-1).rank=3;
+ g.step(6);const s=g.state,b=s.battle,e=b.enemies[0];s.allies=[];s.activeAlly=null;b.turn=3;
+ e.speed=g.stats().speed+1;
+ assert.equal(g.expandedIntent(e,b).code,'ibexFirst');
+ assert(cast(g,'time1',0));
+ const lines=b.log.join(' ');assert.match(lines,/先駆の角！.*スロウを発動/);assert(!b.jobTactics?.chronoTurn);
+});
