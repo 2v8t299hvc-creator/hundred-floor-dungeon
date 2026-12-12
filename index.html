@@ -623,7 +623,16 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   body.in-game.in-battle .enemy-stage {flex:none;min-height:0;padding-block:6px}
 }
 
-@media(prefers-reduced-motion:reduce){.cinder-hammer-sparks::before{animation:none}}
+/* The arc is attached to the active enemy's art, never to the nameplate. */
+.enemy-figure[data-thunder-ready] .enemy-art{filter:drop-shadow(0 0 3px #e8f1ff) drop-shadow(0 0 9px #93bbecbd) drop-shadow(0 3px 5px #2e2e63)}
+.enemy-figure[data-thunder-ready]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-thunder-ready]>.enemy-art,.enemy-figure[data-thunder-ready]>.thunder-feather-arc{grid-area:1/1}
+.enemy-figure[data-thunder-ready]>.enemy-nameplate{grid-area:2/1}
+.thunder-feather-arc{align-self:stretch;justify-self:stretch;min-width:0;position:relative;pointer-events:none;overflow:hidden}
+.thunder-feather-arc::before,.thunder-feather-arc::after{content:"";position:absolute;inset:12% 58% 24% 7%;pointer-events:none;background:linear-gradient(155deg,#f7faff,#fff0a4 48%,#b6d7ff 76%,#e4eeff);clip-path:polygon(25% 4%,33% 0%,22% 40%,67% 23%,44% 71%,89% 59%,42% 100%,71% 69%,33% 79%,52% 38%,13% 53%);opacity:.9;animation:thunder-feather-pulse 1.4s ease-in-out infinite}
+.thunder-feather-arc::after{inset:49% 6% 12% 74%;transform:rotate(-22deg);opacity:.61;animation-delay:.35s}
+@keyframes thunder-feather-pulse{0%,100%{opacity:.64}50%{opacity:.96}}
+@media(prefers-reduced-motion:reduce){.cinder-hammer-sparks::before,.thunder-feather-arc::before,.thunder-feather-arc::after{animation:none}}
 /* Short screens must scroll in document order rather than letting commands,
    art and the adventure menu compete for a fixed-height grid cell. */
 @media(max-width:600px), (max-width:1024px) and (max-height:520px) {
@@ -986,6 +995,7 @@ const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
+expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
 expandedEnemies.prismRam.art='assets/visual/expanded/prismRam-ink.webp';
 expandedEnemies.cryptKnight.art='assets/visual/expanded/cryptKnight-ink.webp';
 expandedEnemies.tombHyena.art='assets/visual/expanded/tombHyena-ink.webp';
@@ -3822,7 +3832,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3832,6 +3842,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ thunderEagle:'最初の2ターンはガード。翼に稲光が走ったら、雷羽の魔法攻撃。ガードと通常攻撃で受けるダメージを比べられます。',
  cinderPig:'最初の2ターンはガード。火粉の予兆が出たら、風の武器でイノシシを攻撃した時とガードした時を比べよう。',
  starGlassSlug:'最初はガード。星硝子が光ったら「ファイア」でウミウシを狙うと、光がヤマネコにも届きます。'
 };
@@ -4354,6 +4365,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='cinderPig'&&intent?.code==='cinderScatter'&&!stopped){
      card.dataset.cinderReady='true';text(artHost,'','span','cinder-hammer-sparks').setAttribute('aria-hidden','true');
+   }
+   if(species==='thunderEagle'&&intent?.code==='hex'&&!stopped){
+     card.dataset.thunderReady='true';text(artHost,'','span','thunder-feather-arc').setAttribute('aria-hidden','true');
    }
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
    if(species==='kirinKnight'&&intent?.code==='eliteKirin'&&!stopped)card.dataset.kirinReady='true';
