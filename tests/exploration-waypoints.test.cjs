@@ -81,3 +81,23 @@ test('recovery waypoints offer exact usable gains, highlight without spending, a
  g.step(7);assert.equal(s.mp,mp);assert.equal(s.sp,sp);
  assert.match(s.msg,/MP＋2・SP＋4回復/);assert.match(text(h),/回復地点（1）/);
 });
+
+test('opened facility shortcut reaches the same forge panel without consuming or opening tiles',()=>{
+ const h=map(),{g}=h,s=g.state;
+ s.cells[6]={type:'empty',open:true,used:false,facility:'forge'};
+ s.cells[7]={type:'empty',open:false,known:true,used:false,facility:'brew'};
+ s.cells[8]={type:'empty',open:false,used:false,facility:'arcane'};
+ g.step(0);
+ const shortcut=button(h,'鍛冶台を開く');
+ assert.ok(shortcut);assert.equal(button(h,'醸造台を開く'),undefined);assert.equal(button(h,'練魔台を開く'),undefined);
+ const before=[s.hp,s.sp,s.mp,s.ore,s.dust,s.refinedSteel,JSON.stringify(s.cells)];
+ shortcut.listeners.click();
+ assert.equal(s.pos,6);
+ assert.ok(all(h.elements.get('crafting')).find(n=>n.textContent==='鍛冶台'));
+ assert.deepEqual([s.hp,s.sp,s.mp,s.ore,s.dust,s.refinedSteel,JSON.stringify(s.cells)],before);
+ assert.equal(button(h,'鍛冶台を開く'),undefined);
+ shortcut.listeners.click();
+ assert.ok(all(h.elements.get('crafting')).find(n=>n.textContent==='鍛冶台'));
+ g.startNew(true,2);
+ shortcut.listeners.click();assert.notEqual(g.state,s);assert.equal(g.state.floor,2);
+});

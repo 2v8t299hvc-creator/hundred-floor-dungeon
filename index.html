@@ -4113,6 +4113,25 @@ function drawSurveyWaypoints(root,floorView){
    b.setAttribute('aria-label',mapCoordinate(i)+'を測量、SP'+(6-rank));
  }
 }
+function facilityShortcutAllowed(i,cell=state?.cells[i]){
+ return !!(state&&cell&&state.cells[i]===cell&&cell.open&&cell.type==='empty'&&Object.hasOwn(facilities,cell.facility)&&
+  !state.battle&&!state.dead&&!state.complete&&!state.transition&&!state.loot&&!targetSpell&&
+  !$('crossroadDialog').open&&!$('stairsDialog').open);
+}
+function setFacilityPanel(open){
+ craftingOpen=open;forgePending=null;forgeReceipt=null;forgeRefineQty=1;forgeReclaimOpen=false;draw();
+ if(!open)return;
+ const head=$('crafting').querySelector('.overlay-heading');
+ head?.setAttribute('tabindex','-1');head?.focus({preventScroll:true});head?.scrollIntoView({block:'nearest'});
+}
+function openKnownFacility(i,cell,floorView){
+ if(state!==floorView||!facilityShortcutAllowed(i,cell))return false;
+ if(state.pos!==i)step(i);
+ if(state!==floorView||state.pos!==i||!facilityShortcutAllowed(i,cell))return false;
+ if(!craftingOpen)setFacilityPanel(true);
+ else $('crafting').querySelector('.overlay-heading')?.scrollIntoView({block:'nearest'});
+ return true;
+}
 function drawMapWayfinding(){
  const root=$('mapWayfinding');
  const previous=Array.from(root.children).find(n=>n.className==='recovery-waypoints');
@@ -4137,6 +4156,13 @@ function drawMapWayfinding(){
      },!!block,true);
      b.classList.add('map-checkpoint');
    }
+ }
+ for(const [i,c] of state.cells.entries()){
+   if(!facilityShortcutAllowed(i,c)||i===state.pos&&craftingOpen)continue;
+   const buttonLabel=facilities[c.facility]+'を開く';
+   const b=button(row,buttonLabel,()=>openKnownFacility(i,c,floorView),false,true);
+   b.classList.add('map-checkpoint');b.dataset.facilityShortcut=c.facility;
+   b.setAttribute('aria-label',buttonLabel+'（'+mapCoordinate(i)+'）');
  }
  const landmarks=state.cells.map((c,i)=>({c,i})).filter(({c})=>knownTile(c)&&
    (c.type==='merchant'||c.type==='crossroad'&&!c.used||c.type==='return'));
@@ -4183,7 +4209,7 @@ function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$(
    }
  }
  const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);drawArenaDepot(actions);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
- const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot);}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{craftingOpen=!craftingOpen;forgePending=null;forgeReceipt=null;forgeRefineQty=1;forgeReclaimOpen=false;draw();if(craftingOpen)$('crafting').querySelector('.overlay-heading')?.scrollIntoView({block:'nearest'});});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;forgePending=null;forgeReclaimOpen=false;draw();});drawCrafting(craftRoot,c.facility);}}
+ const scrollRoot=$('exploreSpells');scrollRoot.replaceChildren();scrollRoot.classList.toggle('hide',!exploreOpen);if(exploreOpen){panelHeading(scrollRoot,'巻物をひらく',()=>{exploreOpen=false;selectedSpell=null;draw();});drawSpellList(scrollRoot);}const craftRoot=$('crafting');craftRoot.replaceChildren();if(c.facility){button(actions,'設備を使う',()=>{if(!targetSpell)setFacilityPanel(!craftingOpen);});if(craftingOpen){panelHeading(craftRoot,facilities[c.facility],()=>{craftingOpen=false;forgePending=null;forgeReclaimOpen=false;draw();});drawCrafting(craftRoot,c.facility);}}
 }
 function basicForgeUpgradeBlock(slot){
  const item=state?.gear[slot];
