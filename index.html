@@ -641,6 +641,10 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .newt-spore-scatter::before{content:"";position:absolute;inset:47% 55% 18% 4%;pointer-events:none;background:radial-gradient(circle at 18% 62%,#f1e1ff 0 3%,transparent 5%),radial-gradient(circle at 36% 31%,#d9f3bc 0 4%,transparent 6%),radial-gradient(circle at 52% 69%,#e4c2fa 0 4%,transparent 7%),radial-gradient(circle at 68% 20%,#fff2c7 0 3%,transparent 6%),radial-gradient(ellipse at 40% 63%,#a9c55265 0 15%,transparent 67%);animation:newt-spore-hover 1.4s ease-in-out infinite}
 @keyframes newt-spore-hover{0%,100%{transform:translateY(5%);opacity:.7}50%{transform:translateY(-5%);opacity:1}}
 @media(prefers-reduced-motion:reduce){.newt-spore-scatter::before{animation:none}}
+.enemy-figure[data-lunar-ready]>.enemy-art,.enemy-figure[data-lunar-ready]>.lunar-siphon-arc{grid-area:1/1}
+.lunar-siphon-arc{position:relative;align-self:stretch;justify-self:stretch;overflow:hidden;min-width:0;pointer-events:none}
+.lunar-siphon-arc::before,.lunar-siphon-arc::after{content:"";position:absolute;width:32%;aspect-ratio:1;bottom:14%;left:4%;border-radius:50%;border-left:3px solid #f7df9d;border-bottom:2px solid #d2b0fb;transform:rotate(-26deg);opacity:.83;filter:drop-shadow(0 0 5px #9a7bd7)}
+.lunar-siphon-arc::after{width:20%;left:auto;right:3%;bottom:49%;transform:rotate(149deg);opacity:.75}
 /* Clouds sit over the artwork only; the recovery cue never covers the commands. */
 .enemy-figure[data-cloud-rest]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure[data-cloud-rest]>.enemy-art,.enemy-figure[data-cloud-rest]>.cloud-rest-mist{grid-area:1/1}
@@ -1014,6 +1018,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
 }])));
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
 expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
+expandedEnemies.lunarBat.art='assets/visual/expanded/lunarBat-ink.webp';
 expandedEnemies.sporeNewt.art='assets/visual/expanded/sporeNewt-ink.webp';
 expandedEnemies.prismRam.art='assets/visual/expanded/prismRam-ink.webp';
 expandedEnemies.cryptKnight.art='assets/visual/expanded/cryptKnight-ink.webp';
@@ -2180,6 +2185,7 @@ function expandedIntent(e,b=state?.battle){
     const first=heroInitiative(b)>=e.speed;
     return cue('ravenSeal',first?'こちらが先手。巻物の後だと札が反応し、MPを追加で4失う。武器ならMPを守れ、ガードなら被害も軽減。':'カラスが先手。札より後に巻物を使えばMPの追加減少はない。');
   }
+  if(e.species==='lunarBat')return cue('leech','HPまで攻撃が通ると回復する。先にウォーターシールドを張り、盾で全部受け切れば回復させずに済む。ガードでも受けるダメージを減らせる。');
   if(e.species==='voidLynx'){
     const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
     return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
@@ -3891,7 +3897,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3901,6 +3907,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ lunarBat:'まず一撃当ててから、2ターン目にウォーターシールド。月の弧が光ったら、盾で吸血を受ける場合とガードだけの場合を比べよう。',
  cloudGoat:'まず一撃当てて、ガードで3ターン目まで待とう。HPが減った雲跳びヤギが「雲綿のひと息」で回復するとき、足元に薄い雲が出ます。',
  thunderEagle:'1ターン目にショートカットの「スロウ」、2ターン目はガード。3ターン目はワシが動けるけれど、弱い雷羽を受けつつ攻撃できます。スロウなしで攻撃するかガードする場合と比べてみよう。',
  cinderPig:'最初の2ターンはガード。火粉の予兆が出たら、風の武器でイノシシを攻撃した時とガードした時を比べよう。',
@@ -3937,6 +3944,7 @@ function startMonsterTrial(id){
  }
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
+ if(id==='lunarBat')state.quickSpells=['water1','fire1'];
  if(id==='cinderPig'){state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:9};}
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
@@ -4462,6 +4470,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='cinderPig'&&intent?.code==='cinderScatter'&&!stopped){
      card.dataset.cinderReady='true';text(artHost,'','span','cinder-hammer-sparks').setAttribute('aria-hidden','true');
+   }
+   if(species==='lunarBat'&&intent?.code==='leech'&&!stopped){
+     card.dataset.lunarReady='true';text(artHost,'','span','lunar-siphon-arc').setAttribute('aria-hidden','true');
    }
    if(species==='sporeNewt'&&intent?.code==='poison'&&!stopped){
      card.dataset.sporeReady='true';text(artHost,'','span','newt-spore-scatter').setAttribute('aria-hidden','true');
