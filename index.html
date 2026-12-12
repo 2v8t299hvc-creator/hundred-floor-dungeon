@@ -735,6 +735,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 #adventureBackupMessage{min-height:1.5em;overflow-wrap:anywhere}
 #adventureBackup button[hidden]{display:none!important}
 .enemy-figure[data-thorn-ready] .enemy-art{filter:drop-shadow(0 0 6px #b0ea69a6) drop-shadow(0 3px 5px #263821)}
+.enemy-figure[data-forge-smoke]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-forge-smoke]>.enemy-art,.enemy-figure[data-forge-smoke]>.forge-lizard-smoke{grid-area:1/1}
+.enemy-figure[data-forge-smoke]>.enemy-nameplate{grid-area:2/1}
+.forge-lizard-smoke{width:100%;height:100%;min-width:0;pointer-events:none;background:url('assets/visual/expanded/forgeLizard-smoke.svg') center/contain no-repeat}
+
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -979,6 +984,7 @@ expandedEnemies.furnaceMinotaur.art='assets/visual/expanded/furnaceMinotaur-ink.
 expandedEnemies.runeRaven.art='assets/visual/expanded/runeRaven-ink.webp';
 expandedEnemies.stargazerFox.art='assets/visual/expanded/stargazerFox-ink.webp';
 expandedEnemies.thornHare.art='assets/visual/expanded/thornHare-ink.webp';
+expandedEnemies.forgeLizard.art='assets/visual/expanded/forgeLizard-ink.webp';
 expandedEnemies.echoMole.art='assets/visual/expanded/echoMole-ink.webp';
 expandedEnemies.shadowJackal.art='assets/visual/expanded/shadowJackal-ink.webp';
 expandedEnemies.candleCat.art='assets/visual/expanded/candleCat-ink.webp';
@@ -4235,6 +4241,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(stopped)timing.dataset.blocked='true';
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
+   if(species==='forgeLizard'&&intent?.code==='weak'&&!stopped){
+     card.dataset.forgeSmoke='true';text(artHost,'','span','forge-lizard-smoke').setAttribute('aria-hidden','true');
+   }
    const healPreview=stopped?'':goblinHealPreview(e,b);
    if(healPreview)text(plate,healPreview,'p','enemy-intent');
    if(wideArt&&lamiaBurstReady(e,b)&&!stopped){
