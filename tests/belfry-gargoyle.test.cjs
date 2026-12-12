@@ -15,7 +15,7 @@ test('rest replenishes SP and ducks exactly the marked swing; guard only mitigat
  const a=scene(),b=scene(),c=scene(),d=scene('balanced',false);
  for(const h of [a,b,c,d])h.s.sp=15;
  const hp=a.s.hp,initial=d.s.hp;
- assert.match(read(a).tip,/スキル → 休憩/);
+ assert.match(read(a).tip,/かがんで休憩/);
  assert.ok(a.g.resolveTurn(rest));assert.ok(b.g.resolveTurn(guard));assert.ok(c.g.resolveTurn(hit));assert.ok(d.g.resolveTurn(rest));
  assert.equal(a.s.hp,hp);assert.ok(a.s.sp>b.s.sp);assert.ok(c.s.hp<b.s.hp&&b.s.hp<hp);assert.ok(d.s.hp<initial);
  assert.match(logs(a),/SP\d+回復。[\s\S]*大鐘の横薙ぎをかわした/);
@@ -63,4 +63,16 @@ test('blade and scroll builds win while observing the sweep without changing gea
   }
   assert.equal(b.status,'won',preset);assert.equal(s.defeatedBosses[70],name);
  }
+});
+
+test('the quick duck appears only for an actionable sweep and spends the existing rest turn',()=>{
+ const h=scene(),{g,s,b,e,elements}=h;
+ const button=()=>elements.get('commands').children.find(n=>n.dataset.belfryDuck);
+ const sp=g.stats().sp;g.drawBattle();assert.equal(button(),undefined);
+ s.sp=sp-3;e.effects.freeze={remaining:1};g.drawBattle();assert.equal(button(),undefined);
+ delete e.effects.freeze;g.drawBattle();const visible=button();assert.ok(visible);
+ assert.match(visible.children[0].textContent,/回避・SP＋3/);
+ const hp=s.hp;visible.listeners.click();
+ assert.equal(s.hp,hp);assert.equal(s.sp,sp);assert.equal(b.turn,4);assert.equal(button(),undefined);
+ visible.listeners.click();assert.equal(b.turn,4);assert.match(logs(h),/横薙ぎをかわした/);
 });

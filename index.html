@@ -1104,7 +1104,7 @@ const alternateArenaBosses={
  70:{4:{species:'ibisArchivist',name:'朱典官イザル',profile:'ibisCodex',move:'禁章の読誦',
    plan:['赤い禁書を開いたターンに、主人公が第3級以上の巻物を使うと、後から来る魔法攻撃が強くなる。回復や補助の巻物も含む。','第1〜2級の巻物や武器なら威力は上がらない。大技の巻物は禁書が閉じているときに。凍結や時間停止で読誦を止めることもできる。']},
      5:{species:'belfryGargoyle',name:'鐘楼の石工ドルム',profile:'belfrySweep',move:'大鐘の横薙ぎ',
-       plan:['鐘を肩まで引いたターン、足元はがら空き。スキルの「休憩」で身を低くすれば横薙ぎをかわしながらSPを取り戻せる。','SP満タンでは休憩できない。そのときはガードで半減するか、先に動いて凍結や時間停止で止めよう。']}},
+       plan:['鐘を肩まで引いたターン、足元はがら空き。「かがんで休憩」で身を低くすれば横薙ぎをかわしながらSPを取り戻せる。','SP満タンでは休憩できない。そのときはガードで半減するか、先に動いて凍結や時間停止で止めよう。']}},
  80:{4:{species:'forgeRhino',name:'鋲打ち親方バルク',profile:'rhinoRivets',move:'鋲の打ち直し',
    plan:['鋲が残っている間、主人公の武器・攻撃巻物のダメージは40%減り、当たるたび鋲が1本外れる。仲間やゴーレムの援護で鋲は外れない。','安い攻撃で鋲を外してから大技を。鋲の打ち直しは攻撃せず、鋲を1本補う（上限2本）。凍結などで止められる。']},
      5:{species:'kilnPanda',name:'琥珀吹きルカ',profile:'pandaKilnGlass',move:'琥珀の破裂',
@@ -2137,7 +2137,7 @@ function expandedIntent(e,b=state?.battle){
  if(p==='pandaKilnGlass'&&turn%5===3)return cue('pandaGlassBurst','先に武器か攻撃巻物を当てると破裂が弱まり、消費SPを最大3、MPを最大6取り戻す。ガードでも軽減。');
  if(p==='rhinoRivets'&&turn%5===4)return cue('rhinoReforge','攻撃せず、後から鋲を1本補う（最大2本）。先に水属性の武器か攻撃巻物を当てると止められる。');
  if(p==='belfrySweep'&&turn%5===3)return cue('belfrySweep',state.sp<stats().sp
-   ?'スキル → 休憩で、低くかがんで回避しながらSP回復。ガードなら半減。'
+   ?'「かがんで休憩」で横薙ぎを避けつつSP回復。ガードなら半減。'
    :'SP満タンで休憩できない。ガードで半減するか、先に凍結などで止めよう。');
  if(p==='ibisCodex'&&turn%4===2)return cue('ibisRead','このターンに第3級以上の巻物（回復・補助も）を使うと、後から来る魔法が強まる。第1〜2級や武器なら強まらない。');
  if(p==='octopusChart'){
@@ -4451,6 +4451,10 @@ function focusAfterBattleSkill(){
  next?.focus({preventScroll:true});
  next?.scrollIntoView?.({block:'center',inline:'nearest'});
 }
+function belfryDuckReady(b){
+ return b?.status==='active'&&state.sp<stats().sp&&b.enemies.some(e=>e.hp>0&&!e.escaped&&
+   e.species==='belfryGargoyle'&&!enemyInactiveReason(e,b)&&expandedIntent(e,b)?.code==='belfrySweep');
+}
 function drawBattleSkillSheet(detail){
  const head=text(detail,'','header','battle-skill-toolbar');
  text(head,'スキルと巻物','h2');
@@ -4846,6 +4850,16 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
  }const toggle=button(commands,'スキル',openBattleSkills);
  toggle.dataset.battleSkills='true';
  toggle.setAttribute('aria-expanded',String(skillSheet));toggle.setAttribute('aria-controls','skillMenu');
+ if(!skillSheet&&belfryDuckReady(b)){
+  const turn=b.turn,max=stats().sp,gain=Math.min(max-state.sp,Math.ceil(max*(.3+(jobBonus().rest||0)*.01)));
+  const duck=button(commands,'かがんで休憩',()=>{
+   if(state?.battle!==b||b.turn!==turn||skillsOpen||isBattleTargeting()||!belfryDuckReady(b))return;
+   if(resolveTurn({type:'rest'})&&state?.battle?.status==='active')focusAfterBattleSkill();
+  },false,true);
+  duck.dataset.belfryDuck='true';duck.classList.add('atlas-shelter','rally-action');
+  duck.setAttribute('aria-label','かがんで休憩：横薙ぎを回避、SP＋'+gain);
+  text(duck,'横薙ぎを回避・SP＋'+gain,'small');
+ }
  if(!skillSheet&&atlasShelterReady(b))button(commands,'灯の陰に入る',()=>resolveTurn({type:'atlasShelter'}),false,true).classList.add('atlas-shelter');
  if(!bossFleeLocked(b))button(commands,'逃げる',()=>resolveTurn({type:'flee'}));
  if(skillSheet)drawBattleSkillSheet(detail);
