@@ -788,6 +788,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .forge-lizard-smoke{width:100%;height:100%;min-width:0;pointer-events:none;background:url('assets/visual/expanded/forgeLizard-smoke.svg') center/contain no-repeat}
 
 [data-hawk-ready=true] .enemy-art{filter:drop-shadow(0 0 7px #92e6db)}
+[data-koi-shell=true] .enemy-art{filter:drop-shadow(2px 0 4px #f3f8ff) drop-shadow(-2px 0 7px #83e8db)}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -1019,6 +1020,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
 }])));
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
 expandedEnemies.windHawk.art='assets/visual/expanded/windHawk-ink.webp';
+expandedEnemies.mirrorKoi.art='assets/visual/expanded/mirrorKoi-ink.webp';
 expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
 expandedEnemies.lunarBat.art='assets/visual/expanded/lunarBat-ink.webp';
 expandedEnemies.sporeNewt.art='assets/visual/expanded/sporeNewt-ink.webp';
@@ -2196,6 +2198,7 @@ function expandedIntent(e,b=state?.battle){
  const slot=e.slot||0;
  if(e.species==='mossBoar'&&e.mossOpenTurn===turn)return cue('mossOpening','今ターンの通常攻撃とスマッシュが25%強くなる。巻物は従来どおり。','前脚が浮いた');
  if(e.role==='normal'&&turn%4===(slot===0?3:0)){
+  if(e.species==='mirrorKoi')return cue('ward','このターンの属性ダメージを40%軽減。無属性の武器で攻めるか、光が消えるまで巻物を温存。');
   if(e.species==='windHawk'){
     const first=heroInitiative(b)>=e.speed;
     return cue('hawkFlurry',first?'先に水属性の武器を当てると、連撃を一振りにできる。ガードでも軽減し、SPを回復できる。':'タカが先手。今から水を当てても間に合わない。ガードで被害を抑え、SPを回復できる。');
@@ -3931,7 +3934,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','ruinMimic','windHawk'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','ruinMimic','windHawk','mirrorKoi'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -3941,6 +3944,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
+ mirrorKoi:'最初は2回ガード。鏡鱗が光ったら、無属性の武器で攻めるか、ファイアを次のターンまで待ってみよう。',
  windHawk:'連撃の予兆ではガードで受けるか、水属性の武器で先に当ててみよう。',
  ruinMimic:'最初の2ターンはガード。宝箱の罠の予兆が出たら、普通の攻撃・ファイア・スマッシュを比べてみよう。',
  lunarBat:'まず一撃当ててから、2ターン目にウォーターシールド。月の弧が光ったら、盾で吸血を受ける場合とガードだけの場合を比べよう。',
@@ -3980,6 +3984,7 @@ function startMonsterTrial(id){
  }
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
+ if(id==='mirrorKoi'){state.gear.weapon={...state.gear.weapon,element:null,accuracy:100};state.quickSpells=['fire1','water1'];}
  if(id==='windHawk'){state.gear.weapon={...state.gear.weapon,element:'water',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:8};state.quickSpells=['water1',null];}
  if(id==='ruinMimic'){state.gear.weapon={...state.gear.weapon,skill:'smash',accuracy:100};state.quickSpells=['fire1','water1'];}
  if(id==='lunarBat')state.quickSpells=['water1','fire1'];
@@ -4662,6 +4667,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(species==='mirrorKoi'&&intent?.code==='ward'){
+     card.dataset.koiShell='true';
+     text(plate,'鏡鱗が光る：'+intent.tip+(stopped?' 行動不能でも鱗は属性を防ぐ。':''),'p','enemy-intent');
    }else if(intent?.code==='starPrism'){
      card.dataset.cast='star-prism';
      text(artHost,'','span','enemy-star-prism').setAttribute('aria-hidden','true');
