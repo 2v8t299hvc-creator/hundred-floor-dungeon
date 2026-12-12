@@ -1361,6 +1361,7 @@ const jobTechniques={
  priest:['浄めのキュア','毒を受けても、少ない魔力で立て直す。',()=> '戦闘中、毒のときにキュアを使うと毒も治す（各戦闘1回）。毒以外はフルウォッシュで。'],
  juggernaut:['甲砕きの呼吸','休憩で息を整え、次のスマッシュで甲殻や装甲を突き崩す。',r=>'休憩の次のターン、スマッシュは甲殻・装甲による軽減を'+(25+r*25)+'%無視。盾・魔法障壁・味方のかばいは残る。'],
  holyBlade:['聖盾の一撃','防御に残すか、無属性のスマッシュを光に変えるかを選ぶ。',r=>'無属性のスマッシュが命中すると、盾'+(7-r)+'を消費し光属性にする。「盾を残してスマッシュ」や通常攻撃でも盾を温存できる。属性つきの攻撃や外れた時も消費しない。'],
+ dawnHero:['黎明の手当て','危ないときは、飲むポーションを盾にもつなげる。',r=>'戦闘中、使う瞬間のHPが最大の1/3以下ならポーションの回復に加え盾を最低'+(12+4*r)+'にする。各戦闘1回。盾が足りているときは温存。'],
  immortal:['不滅の踏ん張り','ガードで致命の一撃に耐え、立て直しの一手を得る。',()=> '各戦闘1回。ガード中、敵の攻撃でHPが0になるとき、HP1で踏みとどまる。応援の合図、毒、反射には使えない。'],
  guardian:['守護の構え','ガード後に小さな盾を持ち越す。',r=>'ガードしたターンの終わりに、盾を最低'+(4+r*4)+'にする。'],
  tradeKing:['蔵出し取引','拾った装備を補給の資金に変える。',r=>'装備を売るたび、通常の売値にさらに'+r*2+'G加わる。'],
@@ -1411,6 +1412,10 @@ function jobSamuraiReady(b=state?.battle){return b?.jobTactics?.guardTurn===b?.t
 function jobShield(amount,name){
  if(state.shield>=amount)return;
  const add=amount-state.shield;state.shield=amount;log(name+'：盾＋'+add+'。');
+}
+function dawnPotionShield(b=state?.battle){
+ const rank=jobRank('dawnHero'),cap=12+4*rank;
+ return rank&&b?.status==='active'&&!b.jobTactics?.dawnPotionTurn&&state.hp>0&&state.hp*3<=stats().hp&&state.shield<cap?cap:0;
 }
 function jobRuneRefund(b){
  const rank=jobRank('runeKnight');
@@ -1512,7 +1517,11 @@ function drawJobBattleHint(b){
     hints.push('澄鐘の根付：'+(b.clearBellUsed?'使用済み':status?'ガード時、今なら'+clearBellLabels[status]+'を治してSP最大'+clearBellSP+'回復（残り1回）':'弱体・鈍足・毒がなければ温存'));
   }
   if(state.gear.other?.id==='shieldClasp')hints.push('波返しの留め金：'+(b.shieldClaspUsed?'使用済み':state.sp>=stats().sp?'SP満タン・温存中':'敵の攻撃で盾が尽きるとSP最大'+shieldClaspCap+'回復（残り1回）'));
-  if(jobRank('immortal'))hints.push('不滅の踏ん張り：'+(b.immortalGuardUsed?'使用済み':'ガード中の致命の一撃にHP1で耐える（残り1回）'));
+  if(jobRank('dawnHero')){
+    const cap=dawnPotionShield(b);
+    hints.push('黎明の手当て：'+(b.jobTactics?.dawnPotionTurn?'使用済み':cap&&state.potions?'今ポーションを使えば盾を'+cap+'まで張る':'HPが1/3以下でポーションを使うと盾（残り1回）'));
+ }
+ if(jobRank('immortal'))hints.push('不滅の踏ん張り：'+(b.immortalGuardUsed?'使用済み':'ガード中の致命の一撃にHP1で耐える（残り1回）'));
   if(jobRank('netherKing'))hints.push('冥火の護り：'+(b.jobTactics?.netherVeilTurn?'使用済み':state.shield>=10+4*jobRank('netherKing')?'盾が十分・温存中':'闇の攻撃巻物で敵を倒すと、敵が残る場合だけ盾を'+(10+4*jobRank('netherKing'))+'まで張る（残り1回）'));
   if(jobRank('chrono')){
     if(b.jobTactics?.chronoTurn)hints.push('時差の先読み：使用済み');
@@ -1639,6 +1648,7 @@ const floorEvents={landingRest:{title:'階段の踊り場で、ひと息。',bod
 function validJobTactics(t,turn){
  if(t===undefined)return true;
  if(!t||typeof t!=='object'||Array.isArray(t))return false;
+ if(t.dawnPotionTurn!==undefined&&!integer(t.dawnPotionTurn,1,turn))return false;
  if(t.netherVeilTurn!==undefined&&!integer(t.netherVeilTurn,1,turn))return false;
  if(t.guardTurn!==undefined&&!integer(t.guardTurn,1,turn))return false;
  if(t.chronoTurn!==undefined&&!integer(t.chronoTurn,1,turn))return false;
@@ -1686,6 +1696,7 @@ function validSaved(s){
  if(s.transition!=null&&(!Object.hasOwn(floorEvents,s.transition.id)||!integer(s.transition.floor,1,100)||s.transition.floor!==s.floor||(s.transition.newRealm!==undefined&&typeof s.transition.newRealm!=='boolean')||!integer(s.transition.hp,0,99999)||!integer(s.transition.sp,0,99999)||(s.transition.mp!==undefined&&!integer(s.transition.mp,0,99999))||(s.transition.supply!==undefined&&typeof s.transition.supply!=='boolean')||(s.transition.supplyScrolls!==undefined&&(s.transition.supply!==true||!Array.isArray(s.transition.supplyScrolls)||s.transition.supplyScrolls.length>2||s.transition.supplyScrolls.some(id=>typeof id!=='string'||!Object.hasOwn(spells,id))))))return false;
  const a=stats(s);if(!integer(s.hp,0,a.hp)||!integer(s.sp,0,a.sp)||!integer(s.mp,0,a.mp)||typeof s.dead!=='boolean'||s.dead!==(s.hp===0)||typeof s.complete!=='boolean'||!Array.isArray(s.log)||!s.log.every(x=>typeof x==='string')||typeof s.msg!=='string')return false;
  const b=s.battle;if(b){if(!['active','won','lost','escaped'].includes(b.status)||!integer(b.turn,1)||!integer(b.stop,0,2)||!Array.isArray(b.log)||!b.log.every(x=>typeof x==='string')||!Array.isArray(b.traps)||!b.traps.every(t=>integer(t.left,1,4)&&integer(t.power,1))||!Array.isArray(b.enemies)||!b.enemies.length||b.enemies.length>3||!b.enemies.every(e=>typeof e.name==='string'&&typeof e.boss==='boolean'&&typeof e.escaped==='boolean'&&integer(e.hp,0,e.maxHp)&&['maxHp','attack','defense','magic','resist','speed','reward'].every(k=>integer(e[k],1))&&validEffects(e.effects)&&integer(e.slowCount,0)))return false;if(!validGraveBell(b)||!validJobTactics(b.jobTactics,b.turn))return false;
+ if(b.jobTactics?.dawnPotionTurn!==undefined&&!jobRank('dawnHero',s))return false;
  if(b.jobTactics?.netherVeilTurn!==undefined&&!jobRank('netherKing',s))return false;
  if(b.enemies.some(e=>e.octoChart!==undefined&&(!e.octoChart||e.species!=='octopusCartographer'||!integer(e.octoChart.turn,2,b.turn)||e.octoChart.turn%5!==2||
    (e.octoChart.ally!==null&&!s.allies.some(a=>a.id===e.octoChart.ally)))))return false;
@@ -2779,7 +2790,11 @@ function resolveTurn(action){const b=state.battle;if(!b||b.status!=='active'||st
  else if(action.type==='flee'){if(Math.random()<Math.min(.95,.65+(jobBonus().escape||0)*.02)&&!b.enemies.some(e=>e.boss)){b.status='escaped';log('逃げ切った。報酬は得られない。');state.buffs={};state.debuffs={};say('戦闘から離脱した。');}else log('逃げられなかった！');}
  else if(action.type==='atlasShelter'){log('灯籠が作る影に身を隠した。');}
  else if(action.type==='rally'){state.sp-=rallyCost();const tactics=b.jobTactics??={};tactics.rallies=(tactics.rallies||0)+1;urged=true;log('応援の合図！ 身を守りながら、仲間に支援を頼んだ。');}
- else if(action.type==='potion'){state.potions--;log('ポーションでHP'+heal(potionPower())+'回復。');}else if(action.type==='rest'){
+ else if(action.type==='potion'){
+   const shield=dawnPotionShield(b);state.potions--;
+   const restored=heal(potionPower());log('ポーションでHP'+restored+'回復。');
+   if(shield&&restored){(b.jobTactics??={}).dawnPotionTurn=b.turn;jobShield(shield,'黎明の手当て');}
+ }else if(action.type==='rest'){
    rested=true;const restored=recoverSP(.3);log('ひと息ついてSP'+restored+'回復。');
    if(restored>0&&state.gear.feet?.id==='breezeTabi'&&!b.breezeRestTurn){
      b.breezeRestTurn=b.turn;log('風結びの足袋：次のターンだけ、行動順の素早さ＋'+breezeTabiSpeed+'。');
@@ -4440,7 +4455,11 @@ function drawBattleSkillSheet(detail){
   const note=blocked||'先に離脱／報酬なし／階ごとに1回';
   action.setAttribute('aria-label',label+'：'+note);text(action,note,'small');
  }
- if(state.potions)button(detail,'ポーション（HP'+potionPower()+'回復）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
+ if(state.potions){
+   const dawn=dawnPotionShield();
+   const potion=button(detail,'ポーション（HP'+potionPower()+'回復'+(dawn?'・盾を'+dawn+'まで':'')+'）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
+   potion.dataset.battlePotion='true';
+ }
  drawSpellList(detail);
 }
 function isBattleTargeting(){
