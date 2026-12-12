@@ -623,6 +623,7 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
   body.in-game.in-battle .enemy-stage {flex:none;min-height:0;padding-block:6px}
 }
 
+@media(prefers-reduced-motion:reduce){.cinder-hammer-sparks::before{animation:none}}
 /* Short screens must scroll in document order rather than letting commands,
    art and the adventure menu compete for a fixed-height grid cell. */
 @media(max-width:600px), (max-width:1024px) and (max-height:520px) {
@@ -741,6 +742,14 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 #adventureBackup button,.base-actions .action{min-height:44px}
 #adventureBackupMessage{min-height:1.5em;overflow-wrap:anywhere}
 #adventureBackup button[hidden]{display:none!important}
+/* The heat belongs to the head of the hammer, never to the controls or text. */
+.enemy-figure[data-cinder-ready]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-cinder-ready]>.enemy-art,.enemy-figure[data-cinder-ready]>.cinder-hammer-sparks{grid-area:1/1}
+.enemy-figure[data-cinder-ready]>.enemy-nameplate{grid-area:2/1}
+.cinder-hammer-sparks{align-self:stretch;justify-self:stretch;min-width:0;pointer-events:none;position:relative;overflow:hidden}
+.cinder-hammer-sparks::before{content:"";position:absolute;left:11%;bottom:7%;width:26%;height:36%;opacity:.88;pointer-events:none;
+ background:radial-gradient(circle at 26% 77%,#fff0a3 0 3%,#ff9f49 5%,transparent 12%),radial-gradient(circle at 54% 60%,#ffd55e 0 4%,transparent 12%),radial-gradient(circle at 40% 39%,#ffb467 0 3%,transparent 9%),radial-gradient(circle at 68% 25%,#ff9960 0 2%,transparent 7%);animation:cinder-sparks .95s ease-out infinite}
+@keyframes cinder-sparks{0%{opacity:.55;transform:translate(0,3%)}55%{opacity:.94}100%{opacity:.20;transform:translate(-6%,-15%)}}
 .enemy-figure[data-thorn-ready] .enemy-art{filter:drop-shadow(0 0 6px #b0ea69a6) drop-shadow(0 3px 5px #263821)}
 .enemy-figure[data-kirin-ready] .enemy-art{filter:drop-shadow(0 0 3px #f8dda3) drop-shadow(0 0 9px #f9d0719e) drop-shadow(0 3px 5px #554131)}
 .enemy-figure[data-forge-smoke]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
@@ -991,6 +1000,7 @@ expandedEnemies.crystalRat.art='assets/visual/expanded/crystalRat-ink.webp';
 expandedEnemies.furnaceMinotaur.art='assets/visual/expanded/furnaceMinotaur-ink.webp';
 expandedEnemies.runeRaven.art='assets/visual/expanded/runeRaven-ink.webp';
 expandedEnemies.stargazerFox.art='assets/visual/expanded/stargazerFox-ink.webp';
+expandedEnemies.cinderPig.art='assets/visual/expanded/cinderPig-ink.webp';
 expandedEnemies.thornHare.art='assets/visual/expanded/thornHare-ink.webp';
 expandedEnemies.forgeLizard.art='assets/visual/expanded/forgeLizard-ink.webp';
 expandedEnemies.kirinKnight.art='assets/visual/expanded/kirinKnight-ink.webp';
@@ -4327,6 +4337,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const timing=text(plate,stopped?stopped+'：このターン行動できない':enemyInitiative(e,b)>heroInitiative(b)?'敵が先に動く':'主人公が先に動く','p','enemy-timing');
    if(stopped)timing.dataset.blocked='true';
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
+   if(species==='cinderPig'&&intent?.code==='cinderScatter'&&!stopped){
+     card.dataset.cinderReady='true';text(artHost,'','span','cinder-hammer-sparks').setAttribute('aria-hidden','true');
+   }
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
    if(species==='kirinKnight'&&intent?.code==='eliteKirin'&&!stopped)card.dataset.kirinReady='true';
    if(species==='forgeLizard'&&intent?.code==='weak'&&!stopped){
