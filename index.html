@@ -633,6 +633,14 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .thunder-feather-arc::after{inset:49% 6% 12% 74%;transform:rotate(-22deg);opacity:.61;animation-delay:.35s}
 @keyframes thunder-feather-pulse{0%,100%{opacity:.64}50%{opacity:.96}}
 @media(prefers-reduced-motion:reduce){.cinder-hammer-sparks::before,.thunder-feather-arc::before,.thunder-feather-arc::after{animation:none}}
+/* Visual cue sits in the art cell and leaves the target button, name and commands alone. */
+.enemy-figure[data-spore-ready]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-spore-ready]>.enemy-art,.enemy-figure[data-spore-ready]>.newt-spore-scatter{grid-area:1/1}
+.enemy-figure[data-spore-ready]>.enemy-nameplate{grid-area:2/1}
+.newt-spore-scatter{position:relative;justify-self:stretch;align-self:stretch;overflow:hidden;pointer-events:none;min-width:0}
+.newt-spore-scatter::before{content:"";position:absolute;inset:47% 55% 18% 4%;pointer-events:none;background:radial-gradient(circle at 18% 62%,#f1e1ff 0 3%,transparent 5%),radial-gradient(circle at 36% 31%,#d9f3bc 0 4%,transparent 6%),radial-gradient(circle at 52% 69%,#e4c2fa 0 4%,transparent 7%),radial-gradient(circle at 68% 20%,#fff2c7 0 3%,transparent 6%),radial-gradient(ellipse at 40% 63%,#a9c55265 0 15%,transparent 67%);animation:newt-spore-hover 1.4s ease-in-out infinite}
+@keyframes newt-spore-hover{0%,100%{transform:translateY(5%);opacity:.7}50%{transform:translateY(-5%);opacity:1}}
+@media(prefers-reduced-motion:reduce){.newt-spore-scatter::before{animation:none}}
 /* Clouds sit over the artwork only; the recovery cue never covers the commands. */
 .enemy-figure[data-cloud-rest]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure[data-cloud-rest]>.enemy-art,.enemy-figure[data-cloud-rest]>.cloud-rest-mist{grid-area:1/1}
@@ -1006,6 +1014,7 @@ const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...r
 }])));
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
 expandedEnemies.cloudGoat.art='assets/visual/expanded/cloudGoat-ink.webp';
+expandedEnemies.sporeNewt.art='assets/visual/expanded/sporeNewt-ink.webp';
 expandedEnemies.prismRam.art='assets/visual/expanded/prismRam-ink.webp';
 expandedEnemies.cryptKnight.art='assets/visual/expanded/cryptKnight-ink.webp';
 expandedEnemies.tombHyena.art='assets/visual/expanded/tombHyena-ink.webp';
@@ -3867,7 +3876,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt'];
 const monsterTrialHints={
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -4412,6 +4421,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    if(species==='prismRam'&&intent?.code==='eliteArmor')card.dataset.ramArmor='ready';
    if(species==='cinderPig'&&intent?.code==='cinderScatter'&&!stopped){
      card.dataset.cinderReady='true';text(artHost,'','span','cinder-hammer-sparks').setAttribute('aria-hidden','true');
+   }
+   if(species==='sporeNewt'&&intent?.code==='poison'&&!stopped){
+     card.dataset.sporeReady='true';text(artHost,'','span','newt-spore-scatter').setAttribute('aria-hidden','true');
    }
    if(species==='cloudGoat'&&intent?.code==='recover'&&!stopped&&e.hp<e.maxHp){
      card.dataset.cloudRest='true';text(artHost,'','span','cloud-rest-mist').setAttribute('aria-hidden','true');
