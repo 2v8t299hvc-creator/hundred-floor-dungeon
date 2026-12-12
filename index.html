@@ -2154,6 +2154,9 @@ function expandedIntent(e,b=state?.battle){
     const counter=heroInitiative(b)>=e.speed?'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。':'敵が先手。光で回復を止めるには先に当てる必要がある。';
     return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
   }
+  if(e.species==='thunderEagle'){
+    return cue('hex',e.effects?.slow?'雷翼ワシが動ける番でも、鈍足中は雷羽の威力が落ちる。ガードならさらに軽減。':'魔法攻撃。スロウで止められる。鈍足中は、動ける番でも威力が落ちる。ガードはMPを使わず軽減してSP回復。');
+  }
   if(e.species==='cinderPig'){
     const neighbor=cinderNeighbor(e,b),tip=neighbor
      ?heroInitiative(b)>=e.speed?'先に風属性の武器を当てると火粉の一部を'+neighbor.name+'へ飛ばせる。残りは自分にも当たる。':'敵が先手。火粉をそらすには先に風属性の武器を当てる必要がある。'
@@ -2528,7 +2531,11 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
   }
   return;
  }
- if(code==='hex'){hit(true,1.30);return;}
+ if(code==='hex'){
+  const scattered=e.species==='thunderEagle'&&!!e.effects?.slow;
+  if(scattered)log('鈍足で翼の拍子がずれ、雷羽の威力が落ちた！');
+  hit(true,scattered?.83:1.30);return;
+ }
  if(!code)log(e.name+(magicProfiles.has(e.profile)?'が魔力を放った。':'が攻撃を仕掛けた。'));
  hit(magicProfiles.has(e.profile)||(['origin','storm'].includes(e.profile)&&b.turn%2===0),code==='mirror'?.62:code==='brace'||code==='ward'||code==='carapace'?.72:code==='landing'||code==='opening'||code==='eye'?.68:e.species==='echoMole'?.9:1);
 }
@@ -3842,7 +3849,7 @@ const monsterTrialHints={
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
- thunderEagle:'最初の2ターンはガード。翼に稲光が走ったら、雷羽の魔法攻撃。ガードと通常攻撃で受けるダメージを比べられます。',
+ thunderEagle:'1ターン目にショートカットの「スロウ」、2ターン目はガード。3ターン目はワシが動けるけれど、弱い雷羽を受けつつ攻撃できます。スロウなしで攻撃するかガードする場合と比べてみよう。',
  cinderPig:'最初の2ターンはガード。火粉の予兆が出たら、風の武器でイノシシを攻撃した時とガードした時を比べよう。',
  starGlassSlug:'最初はガード。星硝子が光ったら「ファイア」でウミウシを狙うと、光がヤマネコにも届きます。'
 };
@@ -3876,6 +3883,7 @@ function startMonsterTrial(id){
    state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  }
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
+ if(id==='thunderEagle')state.quickSpells=['time1','water1'];
  if(id==='cinderPig'){state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:9};}
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
  if(id==='tombHyena'){state.quickSpells=['fire1','fire4'];state.jobs.mage=state.jobs.mage.slice(0,2);state.mp=Math.min(state.mp,stats().mp);}
