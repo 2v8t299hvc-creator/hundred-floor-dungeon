@@ -83,7 +83,7 @@ test('advancing a later region supplies learned scrolls only on the first crossi
  const landing=g.state;assert.equal(landing.floor,31);
  assert.equal(landing.potions,original.p+1);assert.equal(landing.tonics,original.t+1);
  assert.equal(landing.scrolls.fire4,original.attack+1);assert.equal(landing.scrolls.light4,original.heal+1);
- assert.match(elements.get('floorEventRecovery').textContent,/フレイムピラー・ホーリーグレイル/);
+ assert.match(elements.get('floorEventSupply').textContent,/フレイムピラー・ホーリーグレイル/);
  const after=game(Object.fromEntries(data)).g;assert.ok(after.state);
  assert.equal(after.state.transition.supply,true);
  g.dismissFloorEvent();g.state=g.makeFloor(30,g.state);

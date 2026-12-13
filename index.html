@@ -895,6 +895,25 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 #lootDetails .action,#lootDetails summary{min-height:44px;font-size:12px;display:inline-flex;align-items:center;margin:0;padding:5px 8px}
 #lootDetails details{margin:0}
 #lootDetails details p{margin:4px 0;font-size:13px;line-height:1.5}
+
+#stairsDialog,#floorEventDialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px}
+.stairs-card,.floor-arrival{display:grid;grid-template-columns:minmax(70px, .83fr) minmax(0,1.35fr);align-items:center;gap:10px;text-align:left;margin:0 0 9px}
+.stairs-card .stairs-portrait{width:100%;max-width:112px;aspect-ratio:1;margin:0 auto;border-radius:12px}
+.stairs-card #stairsTitle,#floorEventDialog #floorEventTitle{margin:2px 0 4px;font-size:clamp(17px,4.8vw,22px);line-height:1.2;overflow-wrap:anywhere}
+.stairs-card #stairsDetail{margin:0;line-height:1.38;font-size:13px}
+.stairs-card #stairsDepth,#floorEventDepth{font-size:12px;margin:0;letter-spacing:0}
+.stairs-actions button{padding:5px 8px;min-height:46px}
+.floor-arrival-art{min-width:0}
+#floorEventDialog .floor-event-art{display:block;width:100%;max-width:112px;height:84px;margin:auto}
+#floorEventDialog .floor-realm-view{height:clamp(68px,18dvh,115px);margin:0;border-radius:10px}
+#floorEventRecovery{display:flex;flex-wrap:wrap;gap:4px;padding:0;border:0;background:none;font-size:13px}
+#floorEventRecovery span{padding:3px 6px;border-radius:6px;border:1px solid #c4dba193;background:#113e42;color:#c8efcf;white-space:nowrap}
+#floorEventSupply{margin:5px 0 7px;font-size:13px;line-height:1.35;color:#ffe5a1}
+#floorEventSave{margin:5px 0 7px;color:#ffeac0!important}
+#floorEventSupply:empty,#floorEventSave:empty{display:none}
+#floorEventStory{margin:5px 0 0;text-align:left}
+#floorEventStory>summary{min-height:44px;padding:10px 4px}
+#floorEventBody{margin:0 0 5px;font-size:13px;line-height:1.5}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -979,7 +998,13 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 </dialog>
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
 <dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="" width="68" height="51"></div><h2 id="lootTitle">宝箱を開けた！</h2></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button><div id="lootDetails"></div></dialog>
-<dialog id="floorEventDialog" aria-labelledby="floorEventTitle"><p class="eyebrow" id="floorEventDepth"></p><div class="floor-realm-view hide" id="floorEventRealm"></div><img id="floorEventStairs" class="floor-event-art" src="assets/visual/stairs-flat.webp" width="160" height="160" alt="次の階へ続く階段"><h2 id="floorEventTitle"></h2><p id="floorEventBody"></p><div id="floorEventRecovery"></div><p id="floorEventSave" class="section-sub"></p><button class="action" id="floorEventContinue" autofocus>次の冒険へ</button></dialog>
+<dialog id="floorEventDialog" aria-labelledby="floorEventTitle">
+ <div class="floor-arrival"><div class="floor-arrival-art"><div class="floor-realm-view hide" id="floorEventRealm" aria-hidden="true"></div><img id="floorEventStairs" class="floor-event-art" src="assets/visual/stairs-flat.webp" width="112" height="84" alt=""></div>
+  <div><p class="eyebrow" id="floorEventDepth"></p><h2 id="floorEventTitle"></h2><div id="floorEventRecovery" aria-label="回復量"></div></div></div>
+ <p id="floorEventSupply"></p><p id="floorEventSave" class="section-sub" role="status"></p>
+ <button class="action" id="floorEventContinue" autofocus>探索を続ける</button>
+ <details id="floorEventStory"><summary>踊り場のひとこま</summary><p id="floorEventBody"></p></details>
+</dialog>
 <dialog id="chestGoblinDialog" aria-labelledby="chestGoblinTitle" aria-describedby="chestGoblinQuote">
   <div class="goblin-offer"><div class="goblin-scene" aria-hidden="true">
     <img class="goblin-portrait" src="assets/visual/goblin-flat.webp" alt="">
@@ -995,10 +1020,8 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
   </div>
 </dialog>
 <dialog id="stairsDialog" aria-labelledby="stairsTitle" aria-describedby="stairsDepth stairsDetail">
-  <div class="stairs-portrait"><img src="assets/visual/stairs-flat.webp" width="176" height="176" alt=""></div>
-  <p id="stairsDepth"></p>
-  <h2 id="stairsTitle"></h2>
-  <p id="stairsDetail"></p>
+  <div class="stairs-card"><div class="stairs-portrait"><img src="assets/visual/stairs-flat.webp" width="112" height="112" alt=""></div><div>
+  <p id="stairsDepth"></p><h2 id="stairsTitle"></h2><p id="stairsDetail"></p></div></div>
   <div class="stairs-actions">
     <button class="action secondary" id="stairsCancel" type="button" autofocus>探索を続ける</button>
     <button class="action" id="stairsConfirm" type="button">降りる</button>
@@ -2979,9 +3002,9 @@ function openStairs() {
   if (dialog.open) return;
   const last = state.floor === 100;
   $('stairsDepth').textContent = last ? '地下100F' : '地下' + state.floor + 'F → 地下' + (state.floor + 1) + 'F';
-  $('stairsTitle').textContent = last ? '冒険を終えますか？' : '次の階へ降りますか？';
+  $('stairsTitle').textContent = last ? '100層の先へ' : '次の階へ';
   const next=state.floor+1,plan=landingPlan(next);
-  $('stairsDetail').textContent=last?'この階段で100層踏破になります。':'踊り場で最大HP・SPの'+Math.round(plan.hp*100)+'%'+(plan.mp?'と最大MPの'+Math.round(plan.mp*100)+'%':'')+'が回復します。'+(!state.practice&&supplyFloors.includes(next)&&!(state.supplied||[]).includes(next)?' 補給品も見つかりそうだ。':'');
+  $('stairsDetail').textContent=last?'この階段で100層踏破になります。':'回復：HP・SP '+Math.round(plan.hp*100)+'%'+(plan.mp?' ／ MP '+Math.round(plan.mp*100)+'%':'')+(!state.practice&&supplyFloors.includes(next)&&!(state.supplied||[]).includes(next)?' ・ 補給あり':'');
   $('stairsConfirm').textContent = last ? '100層踏破' : '降りる';
   dialog.showModal();
 }
@@ -3002,7 +3025,13 @@ function dismissFloorEvent(){if(!state?.transition)return;state.transition=null;
 function drawFloorEvent(){const d=$('floorEventDialog'),event=state.transition;if(!event){if(d.open)d.close();return;}const def=floorEvents[event.id];const realm=realms[realmIndex(event.floor)];
  $('floorEventRealm').classList.toggle('hide',!event.newRealm);
  $('floorEventStairs').classList.toggle('hide',!!event.newRealm);
- $('floorEventTitle').textContent=event.newRealm?realm.name:def.title;$('floorEventBody').textContent=def.body;$('floorEventDepth').textContent='地下'+event.floor+'Fへ';$('floorEventRecovery').textContent='HP ＋'+event.hp+'　SP ＋'+event.sp+(event.mp?'　MP ＋'+event.mp:'')+(event.supply?' ／ 補給：'+(event.supplyScrolls?['ポーション','活力薬',...event.supplyScrolls.map(id=>spells[id].name)].join('・'):'ポーション・キュア'+(event.floor===11?'・活力薬・ファイア':'')):'');$('floorEventSave').textContent=saveFailed?'保存できていません。画面を閉じずに確認してください。':'回復して、新しい階層に到着しました。';if(!d.open)d.showModal();}
+ $('floorEventTitle').textContent=event.newRealm?realm.name:'踊り場で休憩';$('floorEventBody').textContent=def.body;$('floorEventDepth').textContent='地下'+event.floor+'F 到着';
+ const recovery=$('floorEventRecovery');recovery.replaceChildren();
+ for(const [label,n] of [['HP',event.hp],['SP',event.sp],['MP',event.mp]])if(n||label!=='MP')text(recovery,label+' ＋'+(n||0),'span');
+ $('floorEventSupply').textContent=event.supply?'補給：'+(event.supplyScrolls?['ポーション','活力薬',...event.supplyScrolls.map(id=>spells[id].name)].join('・'):'ポーション・キュア'+(event.floor===11?'・活力薬・ファイア×2':'')):'';
+ $('floorEventSave').textContent=saveFailed?'保存できていません。画面を閉じずに確認してください。':'';
+ if(!d.open){$('floorEventStory').open=false;d.showModal();}
+}
 
 function awardMonsterDrop(e,kind){
  const drop=eliteGearKeys[e.species];
