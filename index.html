@@ -262,6 +262,10 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .battle-skill-toolbar h2{font-size:.88rem;margin:0;color:#fff3ca}
 .battle-skill-toolbar .skill-toolbar-actions{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
 .battle-skill-toolbar .action{min-height:44px;font-size:.78rem;padding:5px 8px}
+.skill-utilities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,122px),1fr));gap:5px;margin:0 0 6px}
+.skill-utilities .action{min-height:44px;margin:0;line-height:1.15;font-size:.79rem;padding:4px;white-space:normal}
+.skill-utility-details{margin:2px 0 6px}.skill-utility-details summary{cursor:pointer;font-size:.78rem;min-height:34px;align-content:center}.skill-utility-details p{font-size:.76rem;margin:4px 0}
+.skill-defensive-cue{font-size:.79rem;margin:2px 0 5px;color:#ffdda0}
 /* An ordinary enemy card includes its intent in the figure. Overlap the art row only. */
 .enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"],[data-cast="star-prism"]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure:is([data-art-target],[data-cast="grave-bell"],[data-cast="dam-flow"],[data-cast="star-prism"])>.enemy-art,.enemy-figure[data-art-target]>.enemy-target{grid-area:1/1}
@@ -4403,8 +4407,10 @@ function drawSpellList(root,compact=false){
    b.setAttribute('aria-pressed',String(element===spellFilter));
  }
  const group=compact?text(root,'','div','explore-spell-list'):root;
- const ids=[1,2,3,4,5].map(rank=>spellFilter+rank).filter(id=>!compact||spells[id].scene!=='battle');
- if(compact&&!ids.length)text(group,'この属性に探索用の巻物はありません。','p','section-sub');
+ const scene=state.battle?'戦闘':'探索';
+ const excluded=state.battle?'explore':'battle';
+ const ids=[1,2,3,4,5].map(rank=>spellFilter+rank).filter(id=>!compact||spells[id].scene!==excluded);
+ if(compact&&!ids.length)text(group,'この属性に'+scene+'用の巻物はありません。','p','section-sub');
  const makeRow=id=>{
    const spell=spells[id],rank=spell.rank,reason=spellMenuReason(id);
    const row=text(group,'','div','spell-row');
@@ -4762,35 +4768,39 @@ function drawBattleSkillSheet(detail){
  button(buttons,'コマンドに戻る',closeBattleSkills,false,true).dataset.skillClose='true';
  const b=state.battle,maxSP=stats().sp,canRest=state.sp<maxSP;
  const sweeping=b.enemies.some(e=>e.hp>0&&!e.escaped&&e.species==='belfryGargoyle'&&!enemyInactiveReason(e,b)&&expandedIntent(e,b)?.code==='belfrySweep');
- text(detail,sweeping?(canRest?'今なら休憩で大鐘の横薙ぎを回避できます。':'SP満タンで休憩できません。横薙ぎはガードで半減できます。'):'休憩は防御の軽減なしで1ターン使います。','p','section-sub');
+ if(sweeping)text(detail,canRest?'休憩で横薙ぎを回避':'SP満タンならガードで横薙ぎを半減','p','skill-defensive-cue');
+ const opts=text(detail,'','div','skill-utilities'),notes=[];
+ button(opts,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
+ notes.push('休憩は防御の軽減なしで1ターン使います。');
  if(canRest&&state.gear.feet?.id==='breezeTabi'&&!b.breezeRestTurn)
-   text(detail,'風結びの足袋：今すぐ速くなるのではなく、休憩した次のターンにだけ素早さ＋'+breezeTabiSpeed+'。','p','section-sub');
+   notes.push('風結びの足袋：休憩した次のターンだけ素早さ＋'+breezeTabiSpeed+'。');
  if(canRest&&jobRank('juggernaut')&&weaponInfo().skill==='smash')
-   text(detail,'重戦士の休憩：次のターンのスマッシュが甲殻・装甲に有効。','p','section-sub');
+   notes.push('重戦士の休憩：次のターンのスマッシュが甲殻・装甲に有効。');
  if(canRest&&state.gear.neck?.id==='hearthCharm'&&!b.hearthUsed&&state.shield<hearthShield)
-   text(detail,'火守りの首飾り：休憩した時点で盾を'+hearthShield+'まで張る。相手が先に動いた場合、その攻撃は防げません。','p','section-sub');
- button(detail,'休憩（SP30%回復）',()=>resolveTurn({type:'rest'}),!canRest).dataset.battleRest='true';
+   notes.push('火守りの首飾り：休憩した時点で盾を'+hearthShield+'まで張る。先に受ける攻撃は防げません。');
  if(weaponInfo().skill==='smash'){
    const holy=jobHolySmashCost(b);
-   button(detail,holy?'聖盾の一撃（SP4・盾'+holy+'）':'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
+   button(opts,holy?'聖盾の一撃（SP4・盾'+holy+'）':'スマッシュ（SP4）',()=>chooseAttack('smash'),state.sp<4).dataset.battleSpell='smash';
    if(holy){
-     button(detail,'盾を残してスマッシュ（SP4）',()=>chooseAttack('plainSmash'),state.sp<4,true).dataset.battleSpell='plainSmash';
-     text(detail,'どちらもSP4。聖盾の一撃は命中時に盾'+holy+'を使って光属性に。先手の敵に盾を削られると通常のスマッシュになります。','p','section-sub');
+     button(opts,'盾を残してスマッシュ（SP4）',()=>chooseAttack('plainSmash'),state.sp<4,true).dataset.battleSpell='plainSmash';
+     notes.push('聖盾の一撃は命中時に盾'+holy+'を使って光属性に。先手の敵に盾を削られると通常のスマッシュになります。');
    }
  }
  if(jobRank('thief')&&b.kind==='battle'&&state.floor%10!==0&&!bossFleeLocked(b)){
   const blocked=smokeBlock(b),label='煙幕（SP'+smokeCost()+'）';
-  const action=button(detail,label,()=>resolveTurn({type:'smoke'}),!!blocked,true);
+  const action=button(opts,label,()=>resolveTurn({type:'smoke'}),!!blocked,true);
   action.dataset.smokeEscape='true';action.classList.add('rally-action');
   const note=blocked||'先に離脱／報酬なし／階ごとに1回';
   action.setAttribute('aria-label',label+'：'+note);text(action,note,'small');
  }
  if(state.potions){
    const dawn=dawnPotionShield();
-   const potion=button(detail,'ポーション（HP'+potionPower()+'回復'+(dawn?'・盾を'+dawn+'まで':'')+'）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
+   const potion=button(opts,'ポーション（HP'+potionPower()+'回復'+(dawn?'・盾を'+dawn+'まで':'')+'）',()=>resolveTurn({type:'potion'}),state.hp===stats().hp);
    potion.dataset.battlePotion='true';
  }
- drawSpellList(detail);
+ const extra=text(detail,'','details','skill-utility-details');text(extra,'休憩・武器技の効果','summary');
+ for(const note of notes)text(extra,note,'p','section-sub');
+ drawSpellList(detail,true);
 }
 function isBattleTargeting(){
  return state?.battle?.status==='active'&&(['attack','smash','plainSmash'].includes(selectedSpell)||spells[selectedSpell]?.target==='enemy');

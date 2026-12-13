@@ -271,7 +271,10 @@ test('Fire preserves the level gate and uses the enemy illustration with a fire 
   const list=()=>elements.get('skillMenu');
   g.drawBattle();
   elements.get('commands').children.find(n=>n.textContent==='スキル').listeners.click();
-  const findFire=()=>list().children.find(n=>n.className.includes('spell-row')&&n.children.some(child=>child.textContent.startsWith('1 ファイア')));
+  const rows=list().children.find(n=>n.className.includes('explore-spell-list')).children;
+  assert.ok(rows.some(n=>n.children.some(c=>c.children?.some(x=>x.textContent==='効果'))));
+  assert.ok(!rows.some(n=>n.children.some(c=>c.dataset?.battleSpell==='fire2')),'exploration scroll hidden in battle');
+  const findFire=()=>rows.find(n=>n.className.includes('spell-row')&&n.children.some(child=>child.textContent.startsWith('1 ファイア')));
   findFire().children.find(n=>n.textContent==='使う').listeners.click();
   const enemy=elements.get('combatants').children[0];
   const hp=g.state.battle.enemies[0].hp;
