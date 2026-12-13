@@ -998,6 +998,15 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 #lootDetails .action,#lootDetails summary{min-height:44px;font-size:12px;display:inline-flex;align-items:center;margin:0;padding:5px 8px}
 #lootDetails details{margin:0}
 #lootDetails details p{margin:4px 0;font-size:13px;line-height:1.5}
+#lootChoices{display:grid;gap:6px;grid-template-columns:1fr}
+#lootChoices:has(#lootCompare:not([hidden])){grid-template-columns:1fr 1fr}
+#lootChoices button{min-width:0;min-height:46px;padding:5px 3px}
+#lootCompare{font-size:14px;margin:0}
+#lootCompare[hidden]{display:none}
+.loot-card:has(.loot-compare-note){grid-template-rows:auto auto auto}
+.loot-card:has(.loot-compare-note)>img{grid-row:1/4}
+.loot-compare-note{grid-row:3;grid-column:2/4;color:#5e523c;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+
 
 #stairsDialog,#floorEventDialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px}
 .stairs-card,.floor-arrival{display:grid;grid-template-columns:minmax(70px, .83fr) minmax(0,1.35fr);align-items:center;gap:10px;text-align:left;margin:0 0 9px}
@@ -1101,7 +1110,7 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
  <div class="actions"><button type="button" class="action" id="adventureBackupApply" hidden>このファイルから復元する</button><button type="button" class="action secondary" id="adventureBackupClose">閉じる</button></div>
 </dialog>
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
-<dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="" width="68" height="51"></div><h2 id="lootTitle">宝箱を開けた！</h2></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button><div id="lootDetails"></div></dialog>
+<dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="" width="68" height="51"></div><h2 id="lootTitle">宝箱を開けた！</h2></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><div id="lootChoices"><button class="action" id="lootContinue" autofocus>冒険を続ける</button><button class="action" id="lootCompare" hidden>装備を比べる</button></div><div id="lootDetails"></div></dialog>
 <dialog id="floorEventDialog" aria-labelledby="floorEventTitle">
  <div class="floor-arrival"><div class="floor-arrival-art"><div class="floor-realm-view hide" id="floorEventRealm" aria-hidden="true"></div><img id="floorEventStairs" class="floor-event-art" src="assets/visual/stairs-flat.webp" width="112" height="84" alt=""></div>
   <div><p class="eyebrow" id="floorEventDepth"></p><h2 id="floorEventTitle"></h2><div id="floorEventRecovery" aria-label="回復量"></div></div></div>
@@ -3415,9 +3424,9 @@ function treasure(kind=rand(4)){
  say('宝箱を開けた！ '+[loot.scroll?spells[loot.scroll.id].name+'の巻物 ×'+loot.scroll.count:'',loot.gear?loot.gear.name+' ★'+loot.gear.stars:'',loot.converted?'装備はかばんが満杯のため1Gに換金':'','金貨'+loot.gold+'G・素材を入手。'].filter(Boolean).join(' / '));
 }
 function dismissLoot(){if(!state?.loot)return;state.loot=null;$('lootDialog').close();save();draw();}
-function drawLoot(){const dialog=$('lootDialog'),loot=state.loot;if(!loot){if(dialog.open)dialog.close();return;}const root=$('lootItems'),more=$('lootDetails');root.replaceChildren();more.replaceChildren();
+function drawLoot(){const dialog=$('lootDialog'),loot=state.loot;if(!loot){if(dialog.open)dialog.close();return;}const root=$('lootItems'),more=$('lootDetails');root.replaceChildren();more.replaceChildren();const compare=$('lootCompare');compare.hidden=!loot.gear||lootGearIndex()<0||!!state.battle||state.dead||state.complete;
  if(loot.scroll){const sp=spells[loot.scroll.id],row=text(root,'','div','loot-card');scrollArt(row,sp.id);text(row,'巻物 · Lv.'+sp.rank,'span','loot-kind');text(row,sp.name,'h3');text(row,'×'+loot.scroll.count+'枚','strong','loot-amount');const details=text(more,'','details');text(details,'▸ 巻物の効果','summary');text(details,sp.description,'p');if(state.levels[sp.element]<sp.rank)text(details,'属性を育てると使えるようになります','small');}
- if(loot.gear){const item=loot.gear,row=text(root,'','div','loot-card loot-gear');gearArt(row,item,item.slot);text(row,'★'.repeat(item.stars||1)+' · '+gearSlots[item.slot]+gearDepthSuffix(item),'span','loot-kind');text(row,item.name,'h3');text(row,statNames[item.stat]+' ＋'+item.power,'strong','loot-amount');button(more,'この装備を確認',openLootEquipment,lootGearIndex()<0,true);}
+ if(loot.gear){const item=loot.gear,row=text(root,'','div','loot-card loot-gear');gearArt(row,item,item.slot);text(row,'★'.repeat(item.stars||1)+' · '+gearSlots[item.slot]+gearDepthSuffix(item),'span','loot-kind');text(row,item.name,'h3');text(row,statNames[item.stat]+' ＋'+item.power,'strong','loot-amount');if(!compare.hidden)text(row,state.gear[item.slot]?gearComparison(item,true):'この部位は未装備','small','loot-compare-note');}
  $('lootExtras').textContent='金貨 '+loot.gold+'G　·　魔素・鉱石・薬草 各2';$('lootSaved').textContent=saveFailed?'保存できていません。この画面を閉じずに空き容量を確認してください。':loot.converted?'かばんがいっぱいだったため、装備は1Gに換金しました。':'';if(!dialog.open)dialog.showModal();
 }
 
@@ -5476,7 +5485,7 @@ $('stairsConfirm').addEventListener('click',confirmStairs);
 $('stairsDialog').addEventListener('cancel',e=>{e.preventDefault();closeStairs();});
 $('shopClose').addEventListener('click',closeShop);
 $('shopDialog').addEventListener('cancel',e=>{e.preventDefault();closeShop();});
-$('lootContinue').addEventListener('click',dismissLoot);$('lootDialog').addEventListener('cancel',e=>{e.preventDefault();dismissLoot();});
+$('lootContinue').addEventListener('click',dismissLoot);$('lootCompare').addEventListener('click',openLootEquipment);$('lootDialog').addEventListener('cancel',e=>{e.preventDefault();dismissLoot();});
 $('monsterTrialOpen').addEventListener('click',openMonsterTrial);
 $('monsterTrialSelect').addEventListener('change',updateMonsterTrialHint);
 $('monsterTrialCancel').addEventListener('click',()=>$('monsterTrialDialog').close());
