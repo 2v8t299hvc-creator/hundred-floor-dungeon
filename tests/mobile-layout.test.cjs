@@ -35,6 +35,8 @@ test('inventory and other long panels keep their headings outside the scrollport
     assert.match(panel[0], /class="overlay-panel panel-with-scroll hide"/);
     const fixedControls=id==='bagPanel'
       ? /data-close="bagPanel"[^>]*>[^<]*<\/button><\/div><div id="bagTabs"[^>]*>.*?<\/div><div class="panel-scroll" id="bagScrollport">/s
+      : id==='logPanel'
+      ? /data-close="logPanel"[^>]*>[^<]*<\/button><\/div><div id="logTabs"[^>]*>[\s\S]*?<\/div><div id="logScrollport" class="panel-scroll">/
       : /data-close="[^"]+"[^>]*>[^<]*<\/button><\/div><div class="panel-scroll">/;
     assert.match(panel[1],fixedControls);
   }
@@ -88,4 +90,15 @@ test('a turn-ending result focuses the primary exit, never the optional boss rep
  assert.match(html,/function focusBattleExit\(\)[\s\S]*?data-battle-exit[\s\S]*?preventScroll:true[\s\S]*?block:'nearest'/);
  assert.match(html,/button\(result,label,leaveBattle\)\.dataset\.battleExit='true'/);
  assert.match(html,/\.result-actions \[data-battle-exit\] \{min-height:44px/);
+});
+
+
+test('Game record tabs are fixed outside the scrollport and have one initially visible panel',()=>{
+ assert.match(html,/id="logExploreTab"[^>]*aria-pressed="true" aria-controls="logExplorePage"/);
+ for(const name of ['Battle','Ledger']){
+  assert.match(html,new RegExp('id="log'+name+'Tab"[^>]*aria-pressed="false" aria-controls="log'+name+'Page"'));
+  assert.match(html,new RegExp('id="log'+name+'Page"[^>]* hidden>'));
+ }
+ assert.match(html,/if\(selected==='Ledger'\)drawExpeditionLedger/);
+ assert.match(html,/open.scrollTop=selected==='Battle'\?open.scrollHeight:0/);
 });
