@@ -1013,6 +1013,7 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 #lootDetails .action,#lootDetails summary{min-height:44px;font-size:12px;display:inline-flex;align-items:center;margin:0;padding:5px 8px}
 #lootDetails details{margin:0}
 #lootDetails details p{margin:4px 0;font-size:13px;line-height:1.5}
+.camp-action{min-height:44px;line-height:1.18;white-space:normal}.camp-action .camp-preview{display:block;font-size:.72rem;opacity:.93;margin-top:2px}
 #lootChoices{display:grid;gap:6px;grid-template-columns:1fr}
 #lootChoices:has(#lootCompare:not([hidden])){grid-template-columns:1fr 1fr}
 #lootChoices button{min-width:0;min-height:46px;padding:5px 3px}
@@ -3161,15 +3162,19 @@ function campBlock(drawingMap=false){
  const a=stats();if(state.hp===a.hp&&state.mp===a.mp&&state.sp===a.sp)return '全快しています';
  return '';
 }
+function spRecoveryAmount(ratio,a=stats()){ratio+=(jobBonus().rest||0)*.01;return Math.min(a.sp-state.sp,Math.ceil(a.sp*ratio));}
+function campRecovery(){
+ const a=stats();
+ return {hp:healingAmount(Math.ceil(a.hp*.4),a),mp:Math.min(a.mp-state.mp,Math.ceil(a.mp*.25)),sp:spRecoveryAmount(.4,a)};
+}
 function useCamp(){
  if(campBlock())return false;
- const a=stats(),mpBefore=state.mp;state.herbs-=2;
+ const {hp,mp,sp}=campRecovery();state.herbs-=2;
  (state.camps??=[]).push(realmIndex(state.floor));
- const hp=heal(Math.ceil(a.hp*.4)),sp=recoverSP(.4);
- state.mp=Math.min(a.mp,state.mp+Math.ceil(a.mp*.25));
- say('野営：HP＋'+hp+'・MP＋'+(state.mp-mpBefore)+'・SP＋'+sp+'。薬草2を使用。');save();draw();return true;
+ state.hp+=hp;state.mp+=mp;state.sp+=sp;
+ say('野営：HP＋'+hp+'・MP＋'+mp+'・SP＋'+sp+'。薬草2を使用。');save();draw();return true;
 }
-function recoverSP(ratio){ratio+=(jobBonus().rest||0)*.01;const old=state.sp;state.sp=Math.min(stats().sp,state.sp+Math.ceil(stats().sp*ratio));return state.sp-old;}
+function recoverSP(ratio){const restored=spRecoveryAmount(ratio);state.sp+=restored;return restored;}
 
 function queueFloorEvent(fromFloor=state.floor){
  if(state.transition)return;
@@ -4803,7 +4808,11 @@ function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$(
    if(!(state.camps||[]).includes(realmIndex(state.floor))){
      const camp=button(actions,'野営（薬草2）',useCamp,!!blocked,true);camp.classList.add('camp-action');
      camp.title=blocked||'各エリア1回。HP40%・MP25%・SP40%回復。';
-     camp.setAttribute('aria-label',camp.textContent+(blocked?'：'+blocked:''));
+     const recovery=blocked?null:campRecovery();
+     const preview=recovery?Object.entries(recovery).filter(([,n])=>n>0).map(([id,n])=>id.toUpperCase()+'＋'+n).join(' ・ '):
+       blocked==='全快しています'?'全快':state.herbs<2?'薬草不足':'';
+     camp.setAttribute('aria-label',camp.textContent+(blocked?'：'+blocked:preview?'：'+preview:''));
+     if(preview)text(camp,preview,'small','camp-preview');
    }
  }
  const c=state.cells[state.pos];if(c.type==='return')button(actions,c.used?'休憩済み':'基地で休憩',()=>{if(c.used)return;c.used=true;const a=stats();state.hp=a.hp;state.mp=a.mp;state.sp=a.sp;for(const ally of state.allies)if(ally.hp>0)ally.hp=ally.maxHp;say('HP・MP・SPを全回復。');save();draw();},c.used);drawArenaDepot(actions);if(c.type==='merchant'&&!targetSpell)button(actions,'行商人の店を開く',openShop);
