@@ -26,3 +26,24 @@ test('smoke is only the lizard’s actionable weak cue and guard still protects 
  g.resolveTurn({type:'guard'});assert.equal(cues(),0);assert(!g.state.debuffs.weak);
  b.turn=4;lizard.hp=0;assert.equal(g.expandedIntent(pig,b).code,'cinderScatter');assert.equal(cues(),0);
 });
+
+test('wind trades one offensive action for smoke protection only if it hits before the caster',()=>{
+ function trial({element=null,slow=false,miss=false,spell=false,guard=false}={}){
+  const {g,math}=game();g.startNew(true,71);const s=g.state;s.allies=[];s.activeAlly=null;
+  g.startBattle('battle',undefined,[g.expandedEnemies.forgeLizard]);const b=s.battle,e=b.enemies[0];
+  Object.assign(e,{hp:900,maxHp:900,speed:slow?999:1,resist:1});b.turn=3;
+  s.hp=g.stats().hp;s.shield=0;s.sp=20;s.gear.weapon={...s.gear.weapon,accuracy:miss?1:100,element};
+  s.scrolls.wind3=Math.max(1,s.scrolls.wind3);s.levels.wind=Math.max(3,s.levels.wind);s.mp=g.stats().mp;math.random=()=>.4;
+  const tip=g.expandedIntent(e).tip,hp=s.hp,amount=s.scrolls.wind3;
+  const ok=spell?g.cast('wind3',0):g.resolveTurn(guard?{type:'guard'}:{type:'attack',target:0});
+  assert(ok);return {hp:hp-s.hp,enemy:900-e.hp,weak:!!s.debuffs.weak,log:b.log.join(' '),valid:g.validSaved(s),tip,used:amount-s.scrolls.wind3};
+ }
+ const ordinary=trial(),strike=trial({element:'wind'}),scroll=trial({spell:true}),defend=trial({guard:true});
+ assert(ordinary.weak);assert(!strike.weak&&!scroll.weak&&!defend.weak);
+ assert(strike.enemy>0&&scroll.enemy>0&&defend.enemy===0);
+ assert.equal(strike.hp,ordinary.hp);assert.equal(scroll.hp,0);assert(defend.hp<strike.hp);
+ assert.equal(scroll.used,1);assert(strike.valid&&scroll.valid&&defend.valid);
+ assert.match(strike.log,/鍛炉の煙を払い/);assert.match(strike.tip,/先に風属性/);
+ const late=trial({element:'wind',slow:true}),miss=trial({element:'wind',miss:true});
+ assert(late.weak&&miss.weak);assert.match(late.tip,/トカゲが先手/);assert.doesNotMatch(late.log,/鍛炉の煙を払い/);
+});
