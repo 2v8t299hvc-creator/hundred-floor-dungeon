@@ -2509,6 +2509,7 @@ function expandedIntent(e,b=state?.battle){
     const first=heroInitiative(b)>=e.speed;
     return cue('hawkFlurry',first?'先に水属性の武器を当てると、連撃を一振りにできる。ガードでも軽減し、SPを回復できる。':'タカが先手。今から水を当てても間に合わない。ガードで被害を抑え、SPを回復できる。');
   }
+  if(e.species==='windWeasel')return cue('snare','HPに届くとSPを5奪う。ガードか、盾で一撃を受け切ればSPを守れる。');
   if(e.species==='mossBoar')return cue('mossRush','ガードか応援の合図で重い突進を受け流すと、次のターンに武器で攻める隙ができる。');
   if(e.species==='forgeLizard')return cue('weak',heroInitiative(b)>=e.speed
     ?'先に風属性の武器を当てると弱体を防ぐ。ダメージを抑えるならガード。'
@@ -2913,7 +2914,10 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
    if(!state.dead&&!guard&&!state.buffs.devil){
      if(code==='seal'||code==='weak'&&!dispersed){effect(state.debuffs,'weak',2);log('攻撃が弱体化した。');}
      if(code==='seal'||code==='sap')drain('mp',code==='seal'?8:4);
-     if(code==='snare'&&!burnt)drain('sp',5);
+     if(code==='snare'&&!burnt){
+       if(e.species==='windWeasel'&&state.hp===hpBeforeSeal&&state.shield<shieldBeforeSeal)log('盾が風を受け切った！ SPを守った。');
+       else drain('sp',5);
+     }
      if(code==='poison'){effect(state.debuffs,'poison',3);log('毒を受けた。');}
    }
    return;
