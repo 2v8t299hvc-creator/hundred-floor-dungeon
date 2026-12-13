@@ -440,7 +440,8 @@ test('expanded enemy art is rendered by the actual combatant cards',()=>{
           if(s.battle.enemies.length===1&&((e.boss&&['jadeWarden','crystalBasilisk','crystalChimeBat','steleLion','galeIbex','stormHarpy','briarTreant','bellHound','mooncapSage','orreryOwl','eclipseAtlas','eclipseUnicorn','mirrorNaga','hammerheadTide','octopusCartographer','ibisArchivist','belfryGargoyle','forgeRhino','kilnPanda','kiteLeopard','compassManta','sealAnubis','goldenDrake','skyDragon','originDragon'].includes(e.species))||(e.species==='tideCroc'&&e.role==='elite'))){
             assert.ok(frame?.children.some(n=>n.src==='assets/visual/expanded/'+(['originDragon','skyDragon','bellHound','kilnPanda','mirrorNaga','ibisArchivist'].includes(e.species)?e.species+'-ink':e.species)+'-wide.webp'),e.species);
           }else{
-            assert.ok(card.children.some(n=>n.src===art),e.species);
+            const holder=e.species==='abyssCerberus'?card.children.find(n=>n.className==='cerberus-art-frame'):card;
+            assert.ok(holder?.children.some(n=>n.src===art),e.species);
           }
           checked.add(e.species);
         }

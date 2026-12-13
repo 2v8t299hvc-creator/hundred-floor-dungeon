@@ -670,6 +670,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @media(prefers-reduced-motion:reduce){.void-claw-arc::before,.void-claw-arc::after{animation:none}}
 
 /* Footing flashes only when the wolf actually readies its rush. */
+.cerberus-art-frame{position:relative;width:fit-content;max-width:100%;margin-inline:auto}.cerberus-art-frame>.enemy-art{display:block;max-width:100%}.cerberus-art-frame>.enemy-target{position:absolute;inset:0;min-height:44px;width:100%;z-index:4}
+.cerberus-howls{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.cerberus-howls i{position:absolute;display:block;width:16%;height:16%;left:var(--howl-x);top:var(--howl-y);border:2px solid #ffd089;border-left-color:transparent;border-right-color:transparent;border-bottom-color:transparent;border-radius:50%;opacity:.78;filter:drop-shadow(0 0 3px #ff9d67);transform:rotate(var(--howl-turn));animation:cerberus-rings 1.45s ease-out infinite}
+.cerberus-howls i:nth-child(1){--howl-x:17%;--howl-y:30%;--howl-turn:-32deg;animation-delay:.12s}
+.cerberus-howls i:nth-child(2),[data-cerberus-cue="one"] .cerberus-howls i{--howl-x:42%;--howl-y:16%;--howl-turn:0deg}
+.cerberus-howls i:nth-child(3){--howl-x:67%;--howl-y:29%;--howl-turn:32deg;animation-delay:.18s}
+[data-cerberus-cue="one"] .cerberus-howls i{opacity:.48;animation:none}
+@keyframes cerberus-rings{0%{transform:rotate(var(--howl-turn)) scale(.72);opacity:.9}100%{transform:rotate(var(--howl-turn)) scale(1.48);opacity:.32}}
+@media(prefers-reduced-motion:reduce){.cerberus-howls i{animation:none}}
 [data-obsidian-shell=true]>.enemy-art{filter:drop-shadow(0 0 3px #d99aff) drop-shadow(0 -5px 8px #8e4ef2a8)}
 [data-badger-shell=true]>.enemy-art{filter:drop-shadow(1px 0 3px #f8e9ff) drop-shadow(-1px 0 6px #bd90ee)}
 .enemy-figure[data-dusk-rush]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
@@ -1048,6 +1057,7 @@ const expandedRealms=expandedRows.map((rows,band)=>({normal:[...rows.slice(0,3),
 const expandedEnemies=Object.fromEntries(expandedRows.flatMap((rows,band)=>[...rows,...(expandedExtras[band]??[])].map(([species,name,profile,move],i)=>[species,{
  species,name,profile,move,band,role:i===3?'elite':i===4?'boss':'normal',male:true,art:'assets/visual/expanded/'+species+'.webp'
 }])));
+expandedEnemies.abyssCerberus.art='assets/visual/expanded/abyssCerberus-ink.webp';
 expandedEnemies.obsidianTortoise.art='assets/visual/expanded/obsidianTortoise-ink.webp';
 expandedEnemies.quartzBadger.art='assets/visual/expanded/quartzBadger-ink.webp';
 expandedEnemies.thunderEagle.art='assets/visual/expanded/thunderEagle-ink.webp';
@@ -4664,11 +4674,11 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
  if(family&&species==='goblin')card.classList.add('family-chief');
  const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
  const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+(panoramicArtVersions.get(species)||species)+'-wide.webp':'';
- const artHost=wideArt?text(card,'','div','boss-art-frame'):card;
+ const artHost=wideArt?text(card,'','div','boss-art-frame'):species==='abyssCerberus'?text(card,'','div','cerberus-art-frame'):card;
  if(wideArt){card.classList.add(tidePanorama?'elite-panorama':'boss-panorama');card.dataset.bossSpecies=species;}
  const standardArt={slimeKing:'boss-slime-king',lamia:'boss-lamia',goblin:'goblin-flat',goblinScout:'goblin-scout-flat',goblinMage:'goblin-mage-flat',slime:'slime-flat',pixie:'pixie-flat',undine:'undine-flat',salamander:'salamander-flat',dryad:'dryad-flat',guardian:'guardian-flat',wisp:'wisp-flat'}[species];const artName=(family&&familyArt[species])||standardArt||'slime-flat';const image=document.createElement('img');image.src=wideArt||expandedEnemies[species]?.art||'assets/visual/'+artName+'.webp';image.alt=e.name+'のイラスト';image.className='enemy-art';image.draggable=false;artHost.append(image);if(e.rare||b.kind==='rare')card.classList.add('rare-enemy');
  if(targeting&&e.hp>0&&!e.escaped){
-   if(!wideArt)card.dataset.artTarget='true';
+   if(artHost===card)card.dataset.artTarget='true';
    const {reason,act,lead,label}=battleTargetAction(b,selectedSpell,index);
    const pick=button(artHost,reason||(lead?'先手で狙う':'狙う'),act,!!reason);
    pick.className='enemy-target';
@@ -4847,6 +4857,12 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      card.dataset.cast='tide';
      text(artHost,'','span','enemy-tide-current').setAttribute('aria-hidden','true');
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
+   }else if(species==='abyssCerberus'&&['eliteHowl','triple','cerberusSingle'].includes(intent?.code)&&!stopped){
+     const count=intent.code==='cerberusSingle'?1:3;
+     card.dataset.cerberusCue=count===1?'one':intent.code==='eliteHowl'?'ready':'three';
+     const rings=text(artHost,'','span','cerberus-howls');rings.setAttribute('aria-hidden','true');
+     for(let i=0;i<count;i++)text(rings,'','i');
+     text(plate,'予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(species==='obsidianTortoise'&&intent?.code==='brace'){
      card.dataset.obsidianShell='true';
      text(plate,'黒曜の鎧が光る：'+intent.tip+(stopped?' 行動不能でも鎧は残る。':''),'p','enemy-intent');
