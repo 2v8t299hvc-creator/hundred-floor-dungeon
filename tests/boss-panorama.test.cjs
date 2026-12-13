@@ -90,6 +90,15 @@ test('70F Set shows the panoramic art, with a seal aura only when he is able to 
  const all=n=>[n,...n.children.flatMap(all)];
  const guard=()=>h.elements.get('commands').children.find(x=>x.textContent==='ガード').listeners.click();
  const aura=()=>all(stage).find(n=>n.className==='boss-seal-aura');
+ const sealPath='assets/visual/effects/sealAnubis-scales.svg';
+ const sealArt=fs.readFileSync(sealPath,'utf8');
+ assert.match(sealArt,/viewBox="0 0 640 320"/);
+ assert.ok(sealArt.length<3500);
+ assert.doesNotMatch(sealArt,/<rect|linearGradient|radialGradient/);
+ const css=fs.readFileSync('index.html','utf8');
+ assert.ok(css.includes("background:url('"+sealPath+"') center/contain no-repeat"));
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.boss-seal-aura::before\{animation:none\}\}/);
+
  const active=()=>stage.children[0].dataset.cast==='seal'&&aura()&&all(stage).some(n=>n.textContent.startsWith('封印の予兆：'));
  assert.equal(e.species,'sealAnubis');
  const art=all(stage).find(n=>n.className==='enemy-art');

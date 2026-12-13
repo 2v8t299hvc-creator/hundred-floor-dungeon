@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <!-- Ink and flat gold around the existing coin, never across Set's head or hand. -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M373 63c-1-14 7-29 22-38l13-7-10 10c-12 11-17 24-16 35l-4-6zm163-42c22 13 35 35 34 58-1 17-8 32-20 46l-10 7 5-10c14-17 19-33 17-47-1-18-8-34-21-47z" fill="#d99b52" stroke="#53363a" stroke-width="2.3"/>
+    <path d="M379 48c3-8 9-16 16-21m152 5c9 10 14 21 16 32m1 12c0 13-4 27-12 37" stroke="#ffdf95" stroke-width="2.1"/>
+    <path d="M546 139c-12 15-32 24-59 31-33 8-57 14-81 28 17-19 41-29 76-37 25-5 45-10 57-21l9-7z" fill="#c7824b" fill-opacity=".83" stroke="#503239" stroke-width="2.7"/>
+    <path d="M541 141c-15 13-40 18-60 24-26 6-44 11-62 21" stroke="#f6d48b" stroke-width="1.7"/>
+    <path d="M512 173c31-3 59 1 63 12 4 9-15 23-46 27-29 4-60 1-65-8-3-5 3-12 13-18-5 5-7 9-5 12 5 6 29 7 54 3 25-4 43-12 41-17-2-6-22-11-55-11z" fill="#da9b5c" fill-opacity=".78" stroke="#54343a" stroke-width="2"/>
+    <path d="M502 186c3-5 10-7 17-8 6-1 12 0 15 2 6 4 0 9-12 12-12 2-23 0-20-6z" stroke="#ffdd91" stroke-opacity=".76" stroke-width="1.6"/>
+    <path d="M511 186l7-4 8 1-8 5z" fill="#f5d68f"/>
+    <path d="M547 58l7 7-2 12-7-7zM564 130l7 3-4 11-9 2zM446 191l4 3-5 5-5-2zM381 77l5 3-2 6-5-2z" fill="#e8b66c" stroke="#58343a" stroke-width="1.6"/>
+    <path d="M552 63l-3 7m19 63-5 7m-178-60-2 3" stroke="#ffe9a6" stroke-width="1.1"/>
+    <path d="M565 101l5-8 3 6 8 1-6 4-1 8-4-6-8-2zM579 155l3-6 2 5 6 2-5 2-3 6-2-5-6-2zM454 174l2-5 3 4 6 1-5 2-2 5-3-4-5-1z" fill="#ffdb88" stroke="#664142" stroke-width="1.4"/>
+    <path d="M371 40l3-5m206 87 4-3m-16 41 5-1m-140 42-4 3m118 16 5-3" stroke="#f9d38a" stroke-width="2.1"/>
+  </g>
+</svg>

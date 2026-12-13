@@ -357,12 +357,10 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @media(prefers-reduced-motion:reduce){.boss-mirror-sheen::before{animation:none;background-position:54% 50%}}
 .boss-panorama[data-cast="seal"] .boss-art-frame{isolation:isolate}
 .boss-seal-aura{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
-.boss-seal-aura::before,.boss-seal-aura::after{content:"";position:absolute;pointer-events:none;border-radius:50%}
-.boss-seal-aura::before{inset:0 11% 44% 53%;border:2px dashed #ffd17a9c;box-shadow:0 0 12px #f5b45f88,inset 0 0 14px #f5b45f62;transform:rotate(-14deg) scale(.96);animation:seal-breathe 2.1s ease-in-out infinite alternate}
-.boss-seal-aura::after{inset:5% 14% 49% 56%;border:1px solid #ffe7a690;transform:rotate(-14deg);box-shadow:0 0 10px #ffe6a866}
+.boss-seal-aura::before{content:"";position:absolute;inset:0;background:url('assets/visual/effects/sealAnubis-scales.svg') center/contain no-repeat;opacity:.92;animation:seal-breathe 2.1s ease-in-out infinite alternate}
 .boss-panorama[data-cast="seal"] .enemy-nameplate{border-color:#ffcf85}
 .boss-panorama[data-cast="seal"] .enemy-intent{color:#ffdf9d;font-weight:700}
-@keyframes seal-breathe{to{transform:rotate(-14deg) scale(1.025);opacity:.67}}
+@keyframes seal-breathe{from{opacity:.74}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.boss-seal-aura::before{animation:none}}
 .elite-panorama .boss-art-frame{isolation:isolate}
 .enemy-tide-current{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
