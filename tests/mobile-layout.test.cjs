@@ -37,6 +37,8 @@ test('inventory and other long panels keep their headings outside the scrollport
       ? /data-close="bagPanel"[^>]*>[^<]*<\/button><\/div><div id="bagTabs"[^>]*>.*?<\/div><div class="panel-scroll" id="bagScrollport">/s
       : id==='logPanel'
       ? /data-close="logPanel"[^>]*>[^<]*<\/button><\/div><div id="logTabs"[^>]*>[\s\S]*?<\/div><div id="logScrollport" class="panel-scroll">/
+      : id === 'helpPanel'
+      ? /data-close="helpPanel"[^>]*>[^<]*<\/button><\/div><div id="helpTabs"[^>]*>[\s\S]*?<\/div><div id="helpScrollport" class="panel-scroll">/
       : /data-close="[^"]+"[^>]*>[^<]*<\/button><\/div><div class="panel-scroll">/;
     assert.match(panel[1],fixedControls);
   }

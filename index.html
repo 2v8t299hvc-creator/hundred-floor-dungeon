@@ -763,8 +763,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 
 
 #logTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none;margin-bottom:7px}
-#logTabs .action{min-height:44px;min-width:0;padding:5px 2px;font-size:13px}
-#logTabs .action[aria-pressed=true]{background:#ffe3a1;color:#243633;border-color:#f0d08c;font-weight:750}
+#helpTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none;margin-bottom:7px}
+#helpPanel [hidden]{display:none}#helpPanel .help-lead{margin:4px 0 8px;font-weight:700}
+#helpPanel .panel-scroll summary{min-height:44px;align-content:center;cursor:pointer}
+#helpTabs .action,#logTabs .action{min-height:44px;min-width:0;padding:5px 2px;font-size:13px}
+#helpTabs .action[aria-pressed=true],#logTabs .action[aria-pressed=true]{background:#ffe3a1;color:#243633;border-color:#f0d08c;font-weight:750}
 #logPanel [hidden]{display:none}#logPanel .combat-log{max-height:none;overflow:visible}
 #logPanel .panel-scroll summary{min-height:44px;align-content:center;cursor:pointer}
 
@@ -1009,7 +1012,7 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 <section id="logPanel" class="overlay-panel panel-with-scroll hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div id="logTabs" role="group" aria-label="見る記録"><button id="logExploreTab" type="button" class="action secondary" aria-pressed="true" aria-controls="logExplorePage">探索</button><button id="logBattleTab" type="button" class="action secondary" aria-pressed="false" aria-controls="logBattlePage">戦闘</button><button id="logLedgerTab" type="button" class="action secondary" aria-pressed="false" aria-controls="logLedgerPage">足あと</button><button id="fieldGuideOpen" type="button" class="action secondary">魔物図鑑</button></div><div id="logScrollport" class="panel-scroll"><div id="logExplorePage" aria-label="探索の記録"><div id="log" class="log"></div><p id="logExploreEmpty" class="section-sub">まだ探索の記録はありません。</p><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></div><div id="logBattlePage" aria-label="戦闘の記録" hidden><div id="battleLog" class="combat-log"></div><p id="logBattleEmpty" class="section-sub">まだ戦闘の記録はありません。</p></div><div id="logLedgerPage" aria-label="旅の足あと" hidden><div id="expeditionLedger"></div></div></div></section>
 <section id="fieldGuidePanel" class="overlay-panel panel-with-scroll hide" aria-label="魔物図鑑"><div class="overlay-heading"><div><p class="eyebrow">FIELD GUIDE</p><h2>魔物図鑑</h2></div><button class="close-panel" data-close="fieldGuidePanel" aria-label="図鑑を閉じる">×</button></div><div class="panel-scroll"><div id="fieldGuideContent"></div></div></section>
 </div>
-<section id="helpPanel" class="overlay-panel panel-with-scroll hide"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><div class="panel-scroll"><h3>石版をひらこう</h3><p>開いた空白・立ち寄った商人・寄り道・探索済みマスの周囲から、自由に石版を開けられます。現在地はありません。回復や宝箱は開放後にタップして使います。戦闘マスは開放時50%で強制戦闘、残りはタップで挑戦できます。魔法の遠隔開放では強制戦闘は起こりません。</p><h3>巻物で魔法を使おう</h3><p>魔法には属性Lv.・対応する巻物・MPが必要。敵単体を狙うときは、戦闘画面の敵イラストをタップします。</p><h3>遠征の途中で備えよう</h3><p>探索中の野営は薬草2枚、各エリア1回。最大HPとSPの40%、最大MPの25%を補給します。21Fから、宝箱や行商人の装備に、深く潜るほど高い「遺跡等級」が付きます。よく使う戦闘用の巻物は「持ち物」のショートカットへ登録できます。</p><h3>スタミナをやりくりしよう</h3><p>通常攻撃は敵が1体ならボタン1回、複数なら敵のイラストをタップ。武器ごとのSPを消費し、命中率によって外れることがあります。ガードは被ダメージ半減とSP10%回復。スキル内の休憩は、軽減なしで1ターン使ってSP30%回復。付与された武器スキルはSP、巻物はMPと巻物を消費します。階層移動ではHP・SPが20%回復します。</p><h3>行商人の店</h3><p>開いた商人マスをタップすると、巻物・装備・道具を買えます。各商品は一度だけ購入できます。活力薬は探索中にMPとSPを各10回復します。</p><h3>旅を続けよう</h3><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻り、新たな探索に挑めます。</p><p>試験モードでは全35魔法を体験できます。通常の冒険とは別に保存されます。</p><p class="section-sub">試作版 · 消費MPや威力、深層の難易度は調整中です。</p></div></section>
+<section id="helpPanel" class="overlay-panel panel-with-scroll hide" aria-label="冒険の手引き"><div class="overlay-heading"><h2>冒険の手引き</h2><button class="close-panel" data-close="helpPanel" aria-label="手引きを閉じる">×</button></div><div id="helpTabs" role="group" aria-label="手引きの項目"><button id="helpExploreTab" type="button" class="action secondary" aria-pressed="true" aria-controls="helpExplorePage">探索</button><button id="helpBattleTab" type="button" class="action secondary" aria-pressed="false" aria-controls="helpBattlePage">戦闘</button><button id="helpSupplyTab" type="button" class="action secondary" aria-pressed="false" aria-controls="helpSupplyPage">補給</button></div><div id="helpScrollport" class="panel-scroll"><div id="helpExplorePage" aria-label="探索の手引き"><p class="help-lead">石版を開く → 開いたマスをタップ</p><details><summary>どこを開けられる？</summary><p>開いた空白・立ち寄った商人・寄り道・探索済みマスの周囲を開けます。現在地はありません。回復や宝箱は開けてからタップ。</p></details><details><summary>戦闘マスはすぐ戦う？</summary><p>開けたとき50%で戦闘。起きなかったらタップで挑戦できます。魔法で遠くから開けた場合は強制戦闘なし。</p></details></div><div id="helpBattlePage" aria-label="戦闘の手引き" hidden><p class="help-lead">敵が複数なら、イラストをタップして狙う</p><details><summary>攻撃とガード</summary><p>通常攻撃は武器ごとにSPを消費し、外れることも。ガードはダメージ半減・SP10%回復。スキルの休憩は軽減なし・1ターンでSP30%回復。</p></details><details><summary>巻物と武器スキル</summary><p>巻物を使うには属性Lv.・対応する巻物・MPが必要。よく使う巻物は「持ち物」でショートカットに登録できます。武器スキルはSPを使います。</p></details></div><div id="helpSupplyPage" aria-label="補給の手引き" hidden><p class="help-lead">階段を降りるとHP・SPが20%回復</p><details><summary>野営と活力薬</summary><p>野営は各エリア1回。薬草2枚でHP・SP40%、MP25%回復。活力薬は探索中にMP・SPを10ずつ回復。</p></details><details><summary>行商人と装備</summary><p>開いた商人マスで巻物・装備・道具を買えます。各商品は1回まで。21Fから宝箱・行商人の装備に遺跡等級が付き、深い階ほど上がります。</p></details><details><summary>帰還と魔法試験</summary><p>10層ごとに休憩できる帰還地点があります。時の魔法では成長を引き継いで戻れます。通常冒険とは別セーブの魔法試験では全35魔法を使えます。</p></details></div></div></section>
 <dialog id="mapToolsDialog" aria-labelledby="mapToolsTitle"><div class="compact-dialog-head"><h2 id="mapToolsTitle">探索の目印</h2><button class="action secondary" type="button" id="mapToolsClose" aria-label="目印を閉じる">×</button></div><div id="mapWayfinding" class="map-wayfinding"></div></dialog>
 <dialog id="facilityDialog" aria-label="設備"><div id="crafting"></div></dialog>
 <dialog id="battleInfoDialog" aria-labelledby="battleInfoTitle"><div class="compact-dialog-head"><h2 id="battleInfoTitle">戦況</h2><button class="action secondary" id="battleInfoClose" type="button" aria-label="戦況を閉じる">×</button></div><p id="turnOrder" class="turn-order" hidden></p><div id="battleInfoBody"></div></dialog>
@@ -5285,6 +5288,20 @@ function setLogView(view){
  if(selected==='Ledger')drawExpeditionLedger($('expeditionLedger'));
  open.scrollTop=selected==='Battle'?open.scrollHeight:0;
 }
+function setHelpView(selected){
+ for(const tab of ['Explore','Battle','Supply']){
+  $('help'+tab+'Tab').setAttribute('aria-pressed',String(tab===selected));
+  $('help'+tab+'Page').hidden=tab!==selected;
+ }
+ $('helpScrollport').scrollTop=0;
+}
+function openHelp(){
+ toggleOverlay('helpPanel');
+ if(!$('helpPanel').classList.contains('hide')){
+  $('helpScrollport').querySelectorAll('details[open]').forEach(row=>row.open=false);
+  setHelpView(state?.battle?.status==='active'?'Battle':'Explore');
+ }
+}
 function openGameLog(){
  if(!state)return;
  toggleOverlay('logPanel');if(!$('logPanel').classList.contains('hide'))setLogView(state.battle?'Battle':'Explore');
@@ -5351,7 +5368,7 @@ $('facilityDialog').addEventListener('cancel',event=>{event.preventDefault();set
 $('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>{drawQuickSettings();toggleOverlay('bagPanel');});for(const [view,[tab]] of Object.entries(bagViews))$(tab).addEventListener('click',()=>setBagView(view));
 for(let i=0;i<2;i++)$('quickAssign'+i).addEventListener('change',event=>{
  if(assignQuickSpell(i,event.target.value||null)){drawQuickSettings();if(state.battle)drawBattle();}
-});$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',openGameLog);for(const page of ['Explore','Battle','Ledger'])$('log'+page+'Tab').addEventListener('click',()=>setLogView(page));$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));
+});$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',openGameLog);for(const page of ['Explore','Battle','Ledger'])$('log'+page+'Tab').addEventListener('click',()=>setLogView(page));$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',openHelp);for(const tab of ['Explore','Battle','Supply'])$('help'+tab+'Tab').addEventListener('click',()=>setHelpView(tab));
 for(const id of ['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel']){const root=$(id);const button=root.querySelector('[data-close]');if(button)button.addEventListener('click',()=>{root.classList.add('hide');$('toggleTree').setAttribute('aria-expanded','false');});}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!['mapToolsDialog','facilityDialog','baseMenuDialog','battleInfoDialog','exploreSpellDialog'].some(id=>$(id).open)&&!$('shopDialog').open&&!$('stairsDialog').open&&!$('chestGoblinDialog').open&&!$('crossroadDialog').open&&!$('expeditionDialog').open){const modal=['tree','bagPanel','allyPanel','logPanel','helpPanel','fieldGuidePanel'].some(id=>!$(id).classList.contains('hide'));if(!modal&&isBattleTargeting()){cancelBattleTarget();return;}if(!modal&&skillsOpen&&state?.battle?.status==='active'){closeBattleSkills();return;}closeOverlays();exploreOpen=false;skillsOpen=false;selectedSpell=null;targetSpell=null;if(state&&!$('game').classList.contains('hide'))draw();}});
 $('crossroadClose').addEventListener('click',closeCrossroad);$('crossroadDialog').addEventListener('cancel',e=>{e.preventDefault();closeCrossroad();});
