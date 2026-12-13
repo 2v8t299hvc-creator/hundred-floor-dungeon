@@ -529,3 +529,16 @@ test('forge wear does not change a replacement item, a removed recipe output or 
   action(h);const before=JSON.stringify(h.s);wear.listeners.click();assert.equal(JSON.stringify(h.s),before);
  }
 });
+
+test('the same weapon comparison shows attack, SP budget, affinity, and skill before equipping',()=>{
+ const {g}=game(),s=stage(g,40);
+ s.gear.weapon={...g.makeGear('sword'),power:4,spCost:2,accuracy:95,bonus:null,element:'fire',skill:'smash'};
+ const axe={...g.makeGear('sword'),power:10,spCost:4,accuracy:90,bonus:null,element:'water',skill:null};
+ s.sp=11;const original=JSON.stringify(s),summary=g.gearComparison(axe);
+ assert.match(summary,/攻撃 \+6/);assert.match(summary,/命中率 (-5|−5)%/);
+ assert.match(summary,/通常攻撃SP 2→4（今のSPで 5→2回）/);assert.match(summary,/武器属性 炎→水/);assert.match(summary,/スマッシュ あり→なし/);
+ assert.equal(JSON.stringify(s),original);assert.equal(g.gearComparison(s.gear.weapon),'能力値の変化なし');
+ assert.doesNotMatch(g.gearComparison(g.makeGear('lid')),/通常攻撃SP|武器属性|スマッシュ/);
+ s.equipmentBag.push(axe);g.equipGear(s.equipmentBag.length-1);
+ assert.equal(g.weaponInfo().spCost,4);assert.equal(g.weaponInfo().element,'water');assert.equal(g.weaponInfo().skill,null);
+});
