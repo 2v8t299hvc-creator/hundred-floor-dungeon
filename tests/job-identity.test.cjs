@@ -32,7 +32,7 @@ test('both legal Spirit King paths allow one utility turn between offensive cast
  const b=ready('mage','apprentice','prayer','priest','spiritGuide','spiritKing').g;cast(b,'fire1',0);cmd(b,'guard');assert.equal(b.jobWeave('water5'),.20);
 });
 test('tree previews show route skills; scouting and selling execute from the game UI',()=>{
- const {g,elements}=game();g.startNew(true,1);assert.ok(find(elements.get('treeNodes'),'目利き').length);
+ const {g,elements}=game();g.startNew(true,1);assert.equal(find(elements.get('treeNodes'),'目利き').length,0);g.state.xp=100;g.buyJob('adventurer');assert.ok(find(elements.get('treeNodes'),'目利き').length);
  g.state.jobs.adventure=path('adventurer','seeker');g.state.cells=Array.from({length:30},(_,i)=>({type:'empty',open:i===0,used:i===0}));g.state.pos=0;
  g.step(1);assert.equal(g.state.cells[2].known,true);assert.equal(g.state.cells[2].open,false);assert.match(g.state.msg,/先読み/);g.step(2);assert.equal(g.state.cells[3].known,true);g.step(3);assert.notEqual(g.state.cells[4].known,true);
  g.state.jobs.adventure=path('adventurer','peddler','merchant','magnate','tradeKing');g.chooseGear({index:0});
