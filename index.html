@@ -2034,7 +2034,7 @@ const eliteEntry={
  cryptKnight:['counter','墓守の受け流し','武器に一度反撃する。巻物やガードが安全。'],
  furnaceMinotaur:['eliteForge','燃える炉心','炎を弱める炉心。水で冷やすと大技の威力が下がる。'],
  kirinKnight:['eliteKirin','雲の走雷','雷で攻める。ガードすればSPを守れる。'],
- abyssCerberus:['eliteHowl','三つ首のうなり','その場で力をためる。今は攻撃か準備のチャンス。']
+ abyssCerberus:['eliteHowl','三つ首のうなり','次のターンに三連撃。今スマッシュ（SP4）を当てれば一首の攻撃に減る。温存するなら次にガード。']
 };
 // Wind theft selects one eligible active enhancement; special protections are never stolen.
 const snatchableBuffs=['barrier','iron','power','drain'];
@@ -2248,10 +2248,13 @@ function expandedIntent(e,b=state?.battle){
  if(e.role==='elite'){
   if(turn%4===1&&eliteEntry[e.species]){
    const [code,label,tip]=eliteEntry[e.species];
-   return cue(code,tip,label);
+   const eligible=weaponInfo().skill==='smash';
+   return cue(code,code!=='eliteHowl'||(eligible&&state.sp>=4)?tip:eligible?'次は三連撃。今はSPが足りないので、次にガードしてSPを戻そう。':'次は三連撃。スマッシュを使える武器なら今止められる。なければ次にガード。',label);
   }
   if(turn%4===2&&e.landingTurn===turn)return cue('landing','崩れた体勢。与ダメージ35%増。','崩れた体勢');
-  if(e.species==='abyssCerberus'&&turn%4===2)return cue('triple','三つ首が襲う。ガードが有効。');
+  if(e.species==='abyssCerberus'&&turn%4===2)return e.interruptTurn===turn-1
+   ?cue('cerberusSingle','うなりが崩れて、一首だけの弱い攻撃。','乱れた一首')
+   :cue('triple','三つ首の連撃。ガードで耐えつつSPを戻せる。');
  }
  const partner=coverPartner(e,b);
  if(partner&&turn%4===1&&!e.effects.stun&&!e.effects.freeze&&!b.stop)return cue('duoCover',partner.name+'を守る。守り役を狙うか範囲魔法で攻めよう。','かばいの構え');
@@ -2324,6 +2327,12 @@ function expandedCounter(e,amount,element,direct){
    log(e.name+'の鐘を封じた！ もう仲間を呼び戻せない。');
    rememberMonsterMove(e,intent.label);
    e.interruptTurn=b.turn;
+ }
+ if(code==='eliteHowl'&&e.species==='abyssCerberus'&&activeImpact==='smash'&&direct&&!enemyImpactArea&&
+    e.hp>Math.round(amount)&&!enemyInactiveReason(e,b)&&e.interruptTurn!==b.turn){
+   e.interruptTurn=b.turn;
+   log(e.name+'のうなりをスマッシュで崩した！ 次は一首だけの攻撃。');
+   rememberMonsterMove(e,intent.label);
  }
  const groundsPunch=code==='punchcoil'&&weapon&&element==='earth'&&direct&&!enemyInactiveReason(e,b);
  const seversRoots=code==='roots'&&activeImpact==='smash'&&e.hp>0&&!e.escaped&&!enemyInactiveReason(e,b);
@@ -2623,6 +2632,7 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
  if(code==='forge'){hit(true,interrupted?.58:1.66);return;}
  if(code==='dive'){hit(false,1.72);if(guard)e.landingTurn=b.turn+1;return;}
  if(code==='hawkFlurry'){resolvedHawkFlurry.set(e,b.turn);hit(false,interrupted?.68:1.20);return;}
+ if(code==='cerberusSingle'){hit(false,.70);return;}
  if(code==='storm'||code==='triple'||code==='rush'||code==='dart'){
    // Resolve in one damage packet so a single move cannot bypass a shield/phoenix.
    hit(code==='storm',({storm:1.75,triple:1.47,rush:1.34,dart:1.20})[code]);return;
@@ -4070,8 +4080,9 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'abyssCerberus','cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise'];
 const monsterTrialHints={
+ abyssCerberus:'1ターン目のうなりにスマッシュ。次が「乱れた一首」に変わります。SPを温存して、三連撃をガードする手もあります。',
  obsidianTortoise:'最初は2回ガード。紫に光ったら土属性の武器で攻撃。ガードでSPを戻し、光が消えてから攻めることもできます。',
  quartzBadger:'最初は2回ガード。肩の灰晶が光る間は攻撃が通りにくいので、ガードでSPを戻し、光が消えたら攻めてみよう。',
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
@@ -4121,6 +4132,7 @@ function startMonsterTrial(id){
    state.quickSpells=['earth1','light1'];
    state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  }
+ if(id==='abyssCerberus')state.gear.weapon={...state.gear.weapon,skill:'smash',accuracy:100};
  if(id==='obsidianTortoise')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
