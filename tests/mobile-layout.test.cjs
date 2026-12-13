@@ -72,7 +72,7 @@ test('redrawing the forge brings the next action, cancel return, or crafted rece
   assert.match(html,/function focusForgeControl\(selector\)\{[\s\S]*?scrollIntoView\?\.\(\{block:'center'\}\)/);
   assert.match(html,/if\(r\.gear\)focusForgeControl\('\[data-forge-equip="/);
   assert.match(html,/forgePending=\{id:'refine',qty:forgeRefineQty,stock:steelStock\(\)\};\s+draw\(\);focusForgeControl/);
-  assert.match(html,/forgePending=\{id,item:refinedWorn\(r\)\};draw\(\);focusForgeControl\('\[data-refine-confirm=/);
+  assert.match(html,/forgePending=\{id,item:worn,temperBatch:[^\n]+\};\s*draw\(\);focusForgeControl\('\[data-refine-confirm=/);
   assert.match(html,/forgePending=null;draw\(\);focusForgeControl\('\[data-refine-pick=/);
 });
 

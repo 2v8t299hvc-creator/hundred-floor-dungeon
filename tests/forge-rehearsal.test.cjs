@@ -563,3 +563,35 @@ test('forge opens with only making visible, and browsing tabs cannot spend a pen
  assert.deepEqual([s.ore,s.dust,s.refinedSteel],[5,4,2]);
  assert.ok(h.g.validSaved(s));
 });
+
+test('batch temper spends exactly the held steel for each step and survives a reload',()=>{
+ for(const [steel,rank,end] of [[2,0,2],[3,0,3],[4,1,3]]){
+  const h=shortageForge({steel:5}),{g,s,by,balance,data}=h;
+  forgeUI(h,'boots').run();g.equipGear(s.equipmentBag.findIndex(x=>x.id==='anchorBoots'));
+  if(rank)forgeUI(h,"temperBoots").run();
+  s.refinedSteel=steel;const w=s.gear.feet;
+  const p=w.power;g.save();const materials=balance(),raw=data.get(KEY);
+  by('refinePick','temperBoots').listeners.click();const all=by('temperBatch','temperBoots');
+  assert.ok(all);assert.equal(all.textContent,'＋'+end+'まで精錬（薄明鋼'+(end-rank)+'）');
+  assert.deepEqual(balance(),materials);assert.equal(data.get(KEY),raw);
+  all.listeners.click();all.listeners.click();
+  assert.equal(w.refinedRank,end);assert.equal(w.power,p+end-rank);
+  assert.deepEqual(balance(),[materials[0],materials[1],steel-(end-rank)]);
+  assert.ok(g.validSaved(s));assert.equal(game(Object.fromEntries(data)).g.state.gear.feet.refinedRank,end);
+  if(end===3){assert.equal(by('temperBatch','temperBoots'),undefined);assert.equal(by('refinePick','temperBoots').disabled,true);}
+ }
+});
+test('a stale back step, equipped item, material count or panel cannot spend the batch',()=>{
+ for(const update of [
+  h=>h.by('forgeTab','materials').listeners.click(),
+  h=>h.s.refinedSteel--,h=>h.s.gear.feet={...h.s.gear.feet},h=>h.s.gear.feet.power++, h=>h.g.step(27)
+ ]){
+  const h=shortageForge({steel:5}),{s,g,by,data}=h;
+  forgeUI(h,'boots').run();g.equipGear(s.equipmentBag.findIndex(x=>x.id==='anchorBoots'));
+  by('refinePick','temperBoots').listeners.click();
+  const all=by('temperBatch','temperBoots');assert.ok(all);
+  update(h);const compare=({msg,log,...rest})=>JSON.stringify(rest),before=compare(s),raw=data.get(KEY);
+  all.listeners.click();
+  assert.equal(compare(s),before);assert.equal(data.get(KEY),raw);
+ }
+});

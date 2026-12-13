@@ -4046,6 +4046,18 @@ function refinedForgeCommit(id,qty=1,fromStock=null,temperSnapshot=null){
  else focusForgeControl('[data-refine-pick="'+id+'"]');
  return true;
 }
+function forgeTemperBatch(id,count,plan,revision){
+ const r=Object.hasOwn(refinedPlans,id)?refinedPlans[id]:null;
+ if(!r?.temper||revision!==forgeRevision||forgePending!==plan||plan?.id!==id||plan.fromMaterials||!forgeIsOpen()||forgeRecipeBlock(r))return false;
+ const item=refinedWorn(r),before=plan.temperBatch;
+ if(!before||item!==plan.item||item.power!==before.power||(item.refinedRank||0)!==before.rank||
+  (state.refinedSteel||0)!==before.steel||!integer(count,2,Math.min(3-before.rank,before.steel)))return false;
+ state.refinedSteel-=count;
+ for(let step=0;step<count;step++)applyTemperStep(item);
+ forgePending=null;say(item.name+'を＋'+item.refinedRank+'まで精錬。薄明鋼'+count+'個を使用。');
+ save();draw();focusForgeControl('[data-refine-pick="'+id+'"]');
+ return true;
+}
 function drawSteelBatch(row,revision){
  const max=steelBatchLimit(),r=refinedPlans.refine;
  forgeRefineQty=Math.min(Math.max(1,forgeRefineQty),Math.max(1,max));
@@ -4215,12 +4227,28 @@ function drawRefinedForge(root,kind){
    drawForgeFromMaterials(row,id,r,forgePending,revision);
   }else if(forgePending?.id===id&&(!r.temper||forgePending.item===item)&&!block){
    if(r.gear)drawForgeComparison(row,refinedForgeItem(r));
-   const confirm=button(row,'実行する',()=>{if(revision===forgeRevision&&forgePending?.id===id&&(!r.temper||forgePending.item===refinedWorn(r)))refinedForgeCommit(id);});confirm.dataset.refineConfirm=id;
+   const plan=forgePending,batch=plan.temperBatch;
+   const confirm=button(row,'実行する',()=>{if(revision===forgeRevision&&forgePending===plan&&(!r.temper||plan.item===refinedWorn(r)))refinedForgeCommit(id);});confirm.dataset.refineConfirm=id;
+   if(r.temper&&batch){
+    const count=Math.min(3-batch.rank,batch.steel);
+    if(count>=2){
+     const end=batch.rank+count,step=gearDefs[item.id].temperStep;
+     const all=button(row,'＋'+end+'まで精錬（薄明鋼'+count+'）',()=>{
+      if(!forgeTemperBatch(id,count,plan,revision)&&revision===forgeRevision&&forgePending===plan){
+       forgePending=null;say('装備か薄明鋼の数が変わったため、精錬しませんでした。');draw();focusForgeControl('[data-refine-pick="'+id+'"]');
+      }
+     },false,true);
+     all.dataset.temperBatch=id;
+     all.setAttribute('aria-label',item.name+'を＋'+end+'まで精錬、薄明鋼'+count+'個、'+statNames[item.stat]+' '+batch.power+'から'+(batch.power+step*count));
+    }
+   }
    button(row,'やめる',()=>{if(revision!==forgeRevision)return;forgePending=null;draw();focusForgeControl('[data-refine-pick="'+id+'"]');},false,true);
   }else{
    const pick=button(row,'確認',()=>{
     if(revision!==forgeRevision||refinedForgeBlock(id))return;
-    forgePending={id,item:refinedWorn(r)};draw();focusForgeControl('[data-refine-confirm="'+id+'"]');
+    const worn=refinedWorn(r);
+    forgePending={id,item:worn,temperBatch:r.temper?{power:worn.power,rank:worn.refinedRank||0,steel:state.refinedSteel||0}:null};
+    draw();focusForgeControl('[data-refine-confirm="'+id+'"]');
    },!!block,true);
    pick.dataset.refinePick=id;
    pick.setAttribute('aria-label',r.label+'の確認'+(block?'：'+block:''));
