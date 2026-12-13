@@ -90,6 +90,7 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 #bagPanel .gear-detail {padding:9px;margin:8px 0}
 #bagPanel .gear-detail>img {width:52px;height:52px;margin:0 8px 5px 0}
 #bagPanel .gear-detail h4 {font-size:17px;margin:0 0 2px}
+#bagPanel .gear-quick-compare {display:block;line-height:1.22;font-size:12px;color:#ffebac;overflow-wrap:anywhere;text-wrap:pretty}
 #bagPanel #quickSettings {margin:0 0 8px}
 #bagPanel #quickSettings summary {min-height:44px;align-content:center}
 #bagScrolls .bag-scroll-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -1487,21 +1488,28 @@ const gearDescriptions={dawnCrystal:'光属性・SP2。素早さ＋4で虚ろ目
 Object.assign(gearDescriptions,{"travelerDagger": "軽く取り回しのよい短剣。少ないSPで正確に斬り込める。", "travelerHat": "羽根が風を受ける旅帽子。長旅の体力と軽やかな足取りを支える。", "travelerCoat": "青緑の裏地を備えた丈夫なコート。防御と生命力を補う。", "travelerCharm": "無事な旅路を願う木彫りのお守り。HPとSPを支える。", "travelerGloves": "手になじむ旅人の革手袋。武器を握る力と命中を補う。", "travelerBoots": "遠くまで歩ける丈夫なブーツ。SPと素早さを補う。", "travelerFlask": "旅の必需品の革水筒。装備中は最大HP・SPが上がる。", "mageStaff": "魔晶石を抱く木の杖。攻撃力より魔力とMPを重視した武器。", "mageHat": "魔力を整えるとんがり帽子。MPと魔力を補う。", "mageRobe": "金の縁取りがある紫のローブ。魔法への守りとMPを補う。", "magePendant": "澄んだ魔晶石のペンダント。魔法の源となる魔力を高める。", "mageGloves": "魔力を伝える柔らかな手袋。魔力とMPを補う。", "mageShoes": "軽い布仕立ての魔術師の靴。MPと魔法への守りを補う。", "mageGrimoire": "魔晶石の留め具を備えた魔導書。魔力とMPを補う。"});
 function gearArt(root,item,slot){const id=item?.id||Object.keys(gearDefs).find(k=>gearDefs[k].slot===slot);const image=document.createElement('img');image.src='assets/equipment/'+(gearDefs[id]?.artFile||((gearDefs[id]?.art||id)+'.webp'));image.alt='';image.width=96;image.height=96;image.draggable=false;root.append(image);return image;}
 function gearExtras(root,item){if(item.extra)text(root,'追加補正：'+Object.entries(item.extra).map(([k,v])=>statNames[k]+'＋'+v).join(' ／ '),'p','gear-extra');if(item.aim)text(root,'命中率＋'+item.aim+'%','p','gear-extra');}
-function gearComparison(item){
+function gearComparison(item,compact=false){
  const loadout={...state,gear:{...state.gear,[item.slot]:item}},before=stats(),after=stats(loadout);
- const changes=Object.keys(statNames).filter(k=>before[k]!==after[k]).map(k=>statNames[k]+' '+(after[k]>before[k]?'+':'')+(after[k]-before[k]));
+ const changes=[];
+ const add=(key,full,short=full)=>changes.push({key,full,short});
+ for(const k of Object.keys(statNames))if(before[k]!==after[k])add(k,statNames[k]+' '+(after[k]>before[k]?'+':'')+(after[k]-before[k]));
  const old=weaponInfo(),next=weaponInfo(loadout),aim=next.accuracy-old.accuracy;
- if(aim)changes.push('命中率 '+(aim>0?'+':'')+aim+'%');
+ if(aim)add('aim','命中率 '+(aim>0?'+':'')+aim+'%');
  if(item.slot==='weapon'){
    if(old.spCost!==next.spCost){
-     const oldSwings=Math.floor(state.sp/old.spCost),nextSwings=Math.floor(Math.min(state.sp,after.sp)/next.spCost);
-     changes.push('通常攻撃SP '+old.spCost+'→'+next.spCost+(oldSwings!==nextSwings?'（今のSPで '+oldSwings+'→'+nextSwings+'回）':''));
+     const oldSwings=Math.floor(state.sp/old.spCost),nextSwings=Math.floor(Math.min(state.sp,after.sp)/next.spCost),sp=old.spCost+'→'+next.spCost;
+     add('cost','通常攻撃SP '+sp+(oldSwings!==nextSwings?'（今のSPで '+oldSwings+'→'+nextSwings+'回）':''),'攻撃SP '+sp);
    }
    const name=id=>id?elements.find(([value])=>value===id)?.[1]||id:'無';
-   if(old.element!==next.element)changes.push('武器属性 '+name(old.element)+'→'+name(next.element));
-   if(old.skill!==next.skill)changes.push('スマッシュ '+(old.skill?'あり→なし':'なし→あり'));
+   if(old.element!==next.element)add('element','武器属性 '+name(old.element)+'→'+name(next.element),name(old.element)+'→'+name(next.element));
+   if(old.skill!==next.skill)add('skill','スマッシュ '+(old.skill?'あり→なし':'なし→あり'),old.skill?'スマッシュ −':'スマッシュ ＋');
  }
- return changes.length?changes.join(' ／ '):'能力値の変化なし';
+ if(!compact)return changes.length?changes.map(x=>x.full).join(' ／ '):'能力値の変化なし';
+ // Before equipping, put the actual loadout trade-off in the existing subtitle.
+ const core=gearBonus(item,item.slot).stat;
+ const priority=[core,'cost','element','skill','aim',...Object.keys(statNames)];
+ const first=[...changes].sort((a,b)=>priority.indexOf(a.key)-priority.indexOf(b.key)).slice(0,2);
+ return first.length?first.map(x=>x.short).join(' ・ ')+(changes.length>2?' 他'+(changes.length-2):''):'数値差なし';
 }
 function rollTreasureGear(){
  const grade=depthQuality(state.floor),chance=state.floor>=11?.6+grade*.06:state.floor>=6?.35:.2;
@@ -1539,7 +1547,8 @@ function drawEquipment(){
   gearArt(detail,item,item.slot||gearSelection.slot);
   const card=text(detail,'','div','gear-detail-copy'),slot=item.slot||gearSelection.slot,bonus=gearBonus(item,slot);
   text(card,item.name,'h4');
-  text(card,'★'.repeat(item.stars||1)+'  '+gearSlots[slot]+' ／ '+statNames[bonus.stat]+'＋'+bonus.power,'span','gear-type');
+  if(gearSelection.slot)text(card,'★'.repeat(item.stars||1)+'  '+gearSlots[slot]+' ／ '+statNames[bonus.stat]+'＋'+bonus.power,'span','gear-type');
+  else text(card,'今の装備との差：'+gearComparison(item,true),'span','gear-type gear-quick-compare');
   const actions=text(card,'','div','gear-detail-actions');
   if(gearSelection.slot)button(actions,'外す',()=>{removeGear(slot);bringGearIntoView();},locked||state.equipmentBag.length>=100,true);
   else{
