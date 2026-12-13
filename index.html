@@ -437,21 +437,12 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes harpy-dive{from{opacity:.8;transform:translate(-.9%,.8%)}to{opacity:1;transform:translate(.5%,-.6%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
 .boss-mooncap-pollen{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
-.boss-mooncap-pollen::before{content:"";position:absolute;inset:0;background:
- radial-gradient(circle 4px at 23% 39%,#ffe1aabb 35%,transparent 95%),
- radial-gradient(circle 3px at 36% 51%,#eac2ffb2 43%,transparent 92%),
- radial-gradient(circle 4px at 44% 36%,#ffe1aaa8 37%,transparent 94%),
- radial-gradient(circle 4px at 34% 33%,#eac2ffb2 37%,transparent 94%),
- radial-gradient(circle 3px at 18% 48%,#ffe1aaa8 41%,transparent 96%);
- animation:mooncap-pollen 1.50s ease-in-out infinite alternate}
-.boss-panorama[data-sage-phase="infused"] .boss-mooncap-pollen::before{background:
- radial-gradient(ellipse 20% 19% at 30% 61%,transparent 52%,#ebb0ffa0 63%,transparent 78%),
- radial-gradient(ellipse 25% 25% at 57% 62%,transparent 63%,#f9c98f99 72%,transparent 86%);
- animation:mooncap-bloom 1.03s ease-in-out infinite alternate}
+.boss-mooncap-pollen::before{content:"";position:absolute;inset:0;background:url('assets/visual/effects/mooncapSage-spores.svg') center/contain no-repeat;opacity:.88;animation:mooncap-pollen 1.50s ease-in-out infinite alternate}
+.boss-panorama[data-sage-phase="infused"] .boss-mooncap-pollen::before{background-image:url('assets/visual/effects/mooncapSage-bloom.svg');opacity:.94;animation:mooncap-bloom 1.08s ease-in-out infinite alternate}
 .boss-panorama[data-sage-phase] .enemy-nameplate{border-color:#e7b5f7}
 .boss-panorama[data-sage-phase="infused"] .enemy-intent{color:#ffe5b1;font-weight:750}
-@keyframes mooncap-pollen{from{opacity:.37;transform:translateY(-2%)}to{opacity:.90;transform:translateY(4%)}}
-@keyframes mooncap-bloom{from{opacity:.46;transform:scale(.97)}to{opacity:.96;transform:scale(1.02)}}
+@keyframes mooncap-pollen{from{opacity:.66;transform:translateY(-1%)}to{opacity:.94;transform:translateY(1.6%)}}
+@keyframes mooncap-bloom{from{opacity:.72;transform:scale(.985)}to{opacity:.98;transform:scale(1.012)}}
 @media(prefers-reduced-motion:reduce){.boss-mooncap-pollen::before,.boss-panorama[data-sage-phase="infused"] .boss-mooncap-pollen::before{animation:none}}
 .boss-hound-bell{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-hound-bell::before{content:"";position:absolute;inset:0;background:

@@ -91,3 +91,15 @@ test('casting the barrier one turn early or after poison does not cleanse it',()
  const late=afterSpore(fire);late.s.levels.fire=5;late.s.scrolls.fire3=8;
  assert.ok(late.g.resolveTurn({type:'spell',id:'fire3'}));assert.match(logs(late.b),/開花が強まった/);
 });
+test('spore and poisoned bloom use different decorative files; quiet bloom draws neither',()=>{
+ const nodes=n=>[n,...n.children.flatMap(nodes)];
+ const hasArt=h=>nodes(h.elements.get('combatants')).some(n=>n.className==='boss-mooncap-pollen');
+ assert(hasArt(encounter()));
+ assert(hasArt(afterSpore(fire)));
+ assert(!hasArt(afterSpore(guard)));
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+ assert.match(html,/\.boss-mooncap-pollen\{[^}]*pointer-events:none/);
+ assert.match(html,/\.boss-mooncap-pollen::before\{[^}]*mooncapSage-spores\.svg/);
+ assert.match(html,/\[data-sage-phase="infused"\] \.boss-mooncap-pollen::before\{[^}]*mooncapSage-bloom\.svg/);
+ assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{\.boss-mooncap-pollen::before,[^{]+\{animation:none\}\}/);
+});

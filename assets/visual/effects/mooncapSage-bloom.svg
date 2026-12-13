@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 290" fill="none">
+ <defs>
+  <linearGradient id="orchid" x1="125" y1="262" x2="486" y2="95" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#82639e"/><stop offset=".52" stop-color="#bf9ac7"/><stop offset="1" stop-color="#ffe0a0"/>
+  </linearGradient>
+  <g id="petal">
+   <path d="M0 16c-8-9-5-15 1-21C11 1 10 11 0 16Z" fill="url(#orchid)" stroke="#573957" stroke-width="1.7"/>
+   <path d="M1 13 2 2" stroke="#ffedc8" stroke-width="1.1"/>
+  </g>
+ </defs>
+ <!-- A split bloom cradles the sage. The upper band, eyes and hands remain open. -->
+ <g fill="url(#orchid)" stroke="#533751" stroke-width="2.25" stroke-linejoin="round">
+  <path d="M29 207c-16 28 22 53 94 60 78 9 151 6 211-10-65 7-150 4-201-7-48-10-80-23-104-43Z"/>
+  <path d="M538 189c15 32-25 56-109 72-57 11-129 15-184 8 78-6 135-18 183-34 48-16 83-42 110-46Z"/>
+  <path d="M46 250c21 22 72 31 132 27-55-3-95-15-113-30Zm482-36c-5 18-28 40-63 49 29-16 45-35 48-50Z"/>
+ </g>
+ <g stroke-linecap="round">
+  <path d="M38 222c11 18 61 39 144 45m123-1c77-9 184-28 227-64m-71 49c25-8 50-19 65-34" stroke="#ffe8b2" stroke-width="2.2"/>
+  <path d="M37 239c26 18 50 24 78 30m413-45c-9 9-22 18-32 23" stroke="#e5b9e6" stroke-width="1.5"/>
+ </g>
+ <g>
+  <use href="#petal" transform="translate(59 214) rotate(-45) scale(.95)"/>
+  <use href="#petal" transform="translate(89 237) rotate(-63) scale(.73)"/>
+  <use href="#petal" transform="translate(119 260) rotate(-38) scale(.58)"/>
+  <use href="#petal" transform="translate(471 224) rotate(22) scale(.88)"/>
+  <use href="#petal" transform="translate(507 202) rotate(44) scale(.84)"/>
+  <use href="#petal" transform="translate(543 165) rotate(28) scale(.73)"/>
+  <use href="#petal" transform="translate(450 246) rotate(65) scale(.7)"/>
+ </g>
+ <g fill="#ffe5a7" stroke="#775579" stroke-width="1.5" stroke-linejoin="round">
+  <path d="m43 186 3-10 3 10 8 4-8 2-3 10-3-10-8-2zM536 160l4-8 2 8 7 2-7 3-2 8-4-8-6-3z"/>
+  <path d="m497 190 3-8 2 8 6 2-6 3-2 7-3-7-5-3zM109 216l2-7 2 7 6 3-6 1-2 7-2-7-6-1z"/>
+ </g>
+</svg>
