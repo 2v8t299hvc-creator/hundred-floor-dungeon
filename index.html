@@ -80,6 +80,18 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 #shopDialog .shop-host {flex:none;width:64px;height:60px}
 #shopDialog .shop-header h2 {margin:0 0 3px;font-size:20px}
 #shopDialog .shop-close {width:44px;height:44px;top:50%;transform:translateY(-50%)}
+#bagTabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none;margin-bottom:7px}
+#bagTabs button {min-height:44px;min-width:0;padding:5px 4px}
+#bagTabs button[aria-pressed=true] {background:#ffe3a1;color:#243633;border-color:#f0d08c;font-weight:750}
+#bagPanel .bag-page[hidden] {display:none}
+#bagPanel .gear-detail-actions .action {min-height:44px}
+#bagPanel .gear-info summary {cursor:pointer;min-height:44px;align-content:center;color:#ffe3a1}
+#bagPanel .gear-info {margin:4px 0 0}
+#bagPanel .gear-detail {padding:9px;margin:8px 0}
+#bagPanel .gear-detail>img {width:52px;height:52px;margin:0 8px 5px 0}
+#bagPanel .gear-detail h4 {font-size:17px;margin:0 0 2px}
+#bagPanel #quickSettings {margin:0 0 8px}
+#bagPanel #quickSettings summary {min-height:44px;align-content:center}
 #shopDialog::backdrop {background:#082526bd;backdrop-filter:blur(4px)}
 .shop-header {
   position:relative; display:flex; align-items:end; gap:8px; isolation:isolate;
@@ -937,7 +949,7 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 <section id="battle" class="battle-stage hide" aria-label="戦闘"><div class="battle-top"><span id="battleTitle" class="battle-tag">敵と遭遇</span><span class="turn-tag" id="turnBadge"></span><button class="action secondary" type="button" id="battleInfoOpen" aria-haspopup="dialog" aria-controls="battleInfoDialog">戦況</button></div><div id="battleTargets" class="target-toolbar hide"></div><div class="enemy-stage" id="combatants"></div><p id="battleCaption" class="battle-caption" aria-live="polite"></p><p id="jobBattleHint" class="job-battle-hint hide" aria-live="polite"></p><div class="command-grid" id="commands"></div><div id="quickCasts" class="quick-casts hide" aria-label="巻物ショートカット"></div><div id="skillMenu" class="overlay-panel" role="region" aria-label="スキルと巻物"></div><div id="battleActions" class="actions result-actions"></div></section>
 <nav class="game-nav" aria-label="冒険メニュー"><button class="nav-item selected" id="mapNav"><span aria-hidden="true">▦</span>探索</button><button class="nav-item" id="toggleTree" aria-expanded="false"><span aria-hidden="true">✧</span>成長</button><button class="nav-item" id="bagNav"><span aria-hidden="true">▣</span>持ち物</button><button class="nav-item" id="allyNav"><span aria-hidden="true">♧</span>仲間</button><button class="nav-item" id="logNav"><span aria-hidden="true">≡</span>記録</button><button class="nav-item" id="pause"><span aria-hidden="true">⌂</span>中断</button></nav>
 <section id="tree" class="overlay-panel hide" aria-label="成長の道"><div class="overlay-heading"><div><p class="eyebrow">GROW YOUR OWN WAY</p><h2>成長の道</h2></div><button class="close-panel" data-close="tree" aria-label="成長を閉じる">×</button></div><p class="section-sub">3つの道を組み合わせて、自分だけの冒険者へ。</p><div class="tree-grid" id="treeNodes"></div><p id="treeMessage" role="status"></p></section>
-<section id="bagPanel" class="overlay-panel panel-with-scroll hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div class="panel-scroll"><div class="attribute-list" id="attributes"></div><p id="resources"></p><details id="quickSettings"><summary>巻物ショートカット</summary><p class="section-sub">よく使う戦闘用の巻物を2枚まで登録。戦闘画面からすぐ使えます。</p><div class="quick-assign"><label for="quickAssign0">巻物1<select id="quickAssign0"></select></label><label for="quickAssign1">巻物2<select id="quickAssign1"></select></label></div></details><div id="equipment"></div><h3>巻物</h3><div id="bagScrolls"></div><p id="saveStatus" class="section-sub" role="status"></p></div></section>
+<section id="bagPanel" class="overlay-panel panel-with-scroll hide" aria-label="持ち物と能力"><div class="overlay-heading"><h2>持ち物と能力</h2><button class="close-panel" data-close="bagPanel" aria-label="持ち物を閉じる">×</button></div><div id="bagTabs" role="group" aria-label="持ち物の表示"><button class="action secondary" type="button" id="bagGearTab" aria-pressed="true" aria-controls="bagGearPage">装備</button><button class="action secondary" type="button" id="bagScrollTab" aria-pressed="false" aria-controls="bagScrollPage">巻物</button><button class="action secondary" type="button" id="bagStatsTab" aria-pressed="false" aria-controls="bagStatsPage">能力</button></div><div class="panel-scroll" id="bagScrollport"><section class="bag-page" id="bagStatsPage" aria-label="能力" hidden><div class="attribute-list" id="attributes"></div><p id="resources"></p></section><section class="bag-page" id="bagScrollPage" aria-label="巻物" hidden><details id="quickSettings"><summary>巻物ショートカット</summary><p class="section-sub">よく使う戦闘用の巻物を2枚まで登録。戦闘画面からすぐ使えます。</p><div class="quick-assign"><label for="quickAssign0">巻物1<select id="quickAssign0"></select></label><label for="quickAssign1">巻物2<select id="quickAssign1"></select></label></div></details><div id="bagScrolls"></div></section><section class="bag-page" id="bagGearPage" aria-label="装備"><div id="equipment"></div></section><p id="saveStatus" class="section-sub" role="status"></p></div></section>
 <section id="allyPanel" class="overlay-panel panel-with-scroll hide" aria-label="仲間"><div class="overlay-heading"><h2>旅の仲間</h2><button class="close-panel" data-close="allyPanel" aria-label="仲間を閉じる">×</button></div><div class="panel-scroll"><div id="allies"></div></div></section>
 <section id="logPanel" class="overlay-panel panel-with-scroll hide" aria-label="冒険の記録"><div class="overlay-heading"><h2>冒険の記録</h2><button class="close-panel" data-close="logPanel" aria-label="記録を閉じる">×</button></div><div class="panel-scroll"><div class="guide-actions"><button class="action secondary" type="button" id="fieldGuideOpen">魔物図鑑</button></div><h3>戦闘</h3><div id="battleLog" class="combat-log"></div><h3>旅の足あと</h3><div id="expeditionLedger"></div><h3>探索</h3><div id="log" class="log"></div><details><summary>石版の種類</summary><div class="legend" id="legend"></div></details></div></section>
 <section id="fieldGuidePanel" class="overlay-panel panel-with-scroll hide" aria-label="魔物図鑑"><div class="overlay-heading"><div><p class="eyebrow">FIELD GUIDE</p><h2>魔物図鑑</h2></div><button class="close-panel" data-close="fieldGuidePanel" aria-label="図鑑を閉じる">×</button></div><div class="panel-scroll"><div id="fieldGuideContent"></div></div></section>
@@ -1433,10 +1445,25 @@ function rollTreasureGear(){
  const stars=Math.random()<chance?2:1,pool=Object.keys(gearDefs).filter(id=>!gearDefs[id].exclusive&&(gearDefs[id].stars||1)===stars);
  return applyDepthQuality(makeGear(pool[rand(pool.length)]),state.floor);
 }
-function chooseGear(choice){gearSelection=choice;gearFilter=choice.slot||state.equipmentBag[choice.index]?.slot||'all';drawEquipment();}
+const bagViews={gear:['bagGearTab','bagGearPage'],scroll:['bagScrollTab','bagScrollPage'],stats:['bagStatsTab','bagStatsPage']};
+function setBagView(view){
+ if(!Object.hasOwn(bagViews,view))return;
+ for(const [k,[tab,page]] of Object.entries(bagViews)){
+  $(tab).setAttribute('aria-pressed',String(k===view));$(page).hidden=k!==view;
+ }
+ $('bagScrollport').scrollTop=0;
+}
+function bringGearIntoView(){
+ const detail=$('equipment').querySelector('.gear-detail');
+ detail?.focus?.({preventScroll:true});detail?.scrollIntoView?.({block:'start'});
+}
+function chooseGear(choice){
+ gearSelection=choice;gearFilter=choice.slot||state.equipmentBag[choice.index]?.slot||'all';drawEquipment();
+ if(!$('bagPanel').classList.contains('hide'))bringGearIntoView();
+}
 function visibleGear(){return state.equipmentBag.map((item,index)=>({item,index})).filter(({item})=>gearFilter==='all'||item.slot===gearFilter).sort((a,b)=>b.item.power-a.item.power||a.index-b.index);}
 function lootGearIndex(){const item=state?.loot?.gear;if(!item)return -1;for(let i=state.equipmentBag.length-1;i>=0;i--)if(JSON.stringify(state.equipmentBag[i])===JSON.stringify(item))return i;return -1;}
-function openLootEquipment(){if(!state?.loot?.gear||state.battle||state.dead||state.complete)return;const index=lootGearIndex();if(index<0)return;gearSelection={index};gearFilter=state.equipmentBag[index].slot;dismissLoot();closeOverlays();toggleOverlay('bagPanel');$('equipment').querySelector('.gear-detail')?.scrollIntoView({block:'start'});}
+function openLootEquipment(){if(!state?.loot?.gear||state.battle||state.dead||state.complete)return;const index=lootGearIndex();if(index<0)return;gearSelection={index};gearFilter=state.equipmentBag[index].slot;dismissLoot();closeOverlays();setBagView('gear');toggleOverlay('bagPanel');bringGearIntoView();}
 function drawEquipment(){
  const root=$('equipment');root.replaceChildren();const locked=!!state.battle||state.dead||state.complete;
  const heading=text(root,'','div','gear-heading');text(heading,'旅のしたく','h3');text(heading,'装備を組み合わせて冒険へ','span');
@@ -1444,9 +1471,26 @@ function drawEquipment(){
  const portrait=text(board,'','div','gear-portrait');const hero=document.createElement('img');hero.src='assets/equipment/adventurer.webp';hero.alt='犬の冒険者';hero.width=320;hero.height=320;portrait.append(hero);text(portrait,'ADVENTURER','span');
  for(const [slot,label] of Object.entries(gearSlots)){const item=state.gear[slot],selected=(gearSelection.slot||state.equipmentBag[gearSelection.index]?.slot)===slot;const card=button(board,label+'：'+(item?item.name:'未装備'),()=>chooseGear({slot}),false,true);card.textContent='';card.className='gear-slot slot-'+slot+(item?' occupied':' empty')+(selected?' selected':'');card.setAttribute('aria-pressed',String(selected));gearArt(card,item,slot);text(card,label,'span','gear-slot-label');text(card,item?'★'.repeat(item.stars||1):'＋','span','gear-rank');}
  let item=gearSelection.slot?state.gear[gearSelection.slot]:state.equipmentBag[gearSelection.index];if(!gearSelection.slot&&!item){gearSelection={slot:'weapon'};item=state.gear.weapon;}
- const detail=text(root,'','section','gear-detail');detail.setAttribute('aria-live','polite');
- if(item){gearArt(detail,item,item.slot||gearSelection.slot);const copy=text(detail,'','div','gear-detail-copy');text(copy,item.name,'h4');text(copy,'★'.repeat(item.stars||1)+'  '+gearSlots[item.slot||gearSelection.slot]+(gearDefs[item.id]?.set?' · '+gearSetNames[gearDefs[item.id].set]:'')+gearDepthSuffix(item),'span','gear-type');text(copy,gearDescriptions[item.id]||'これまでの冒険で手に入れた、大切な装備。','p');const bonus=gearBonus(item,item.slot||gearSelection.slot);text(copy,statNames[bonus.stat]+' ＋'+bonus.power,'strong','gear-value');gearExtras(copy,item);weaponDetails(copy,item);const actions=text(copy,'','div','gear-detail-actions');if(gearSelection.slot)button(actions,'外す',()=>removeGear(gearSelection.slot),locked||state.equipmentBag.length>=100,true);else{const old=gearBonus(state.gear[item.slot],item.slot),delta=item.power-(old?.stat===bonus.stat?old.power:0);text(copy,'装備すると '+gearComparison(item),'p','gear-comparison');button(actions,'装備する',()=>{const slot=item.slot;equipGear(gearSelection.index);chooseGear({slot});},locked);button(actions,'売却 '+jobSalePrice()+'G',()=>{if(state.battle||state.dead||state.complete)return;state.equipmentBag.splice(gearSelection.index,1);state.gold+=jobSalePrice();gearSelection={slot:item.slot};save();draw();},locked,true);}}
- else{text(detail,gearSlots[gearSelection.slot]+'は未装備','h4');text(detail,'下のかばんから装備を選ぼう。','p');}
+ const detail=text(root,'','section','gear-detail');detail.setAttribute('aria-live','polite');detail.tabIndex=-1;
+ if(item){
+  gearArt(detail,item,item.slot||gearSelection.slot);
+  const card=text(detail,'','div','gear-detail-copy'),slot=item.slot||gearSelection.slot,bonus=gearBonus(item,slot);
+  text(card,item.name,'h4');
+  text(card,'★'.repeat(item.stars||1)+'  '+gearSlots[slot]+' ／ '+statNames[bonus.stat]+'＋'+bonus.power,'span','gear-type');
+  const actions=text(card,'','div','gear-detail-actions');
+  if(gearSelection.slot)button(actions,'外す',()=>{removeGear(slot);bringGearIntoView();},locked||state.equipmentBag.length>=100,true);
+  else{
+   button(actions,'装備する',()=>{equipGear(gearSelection.index);chooseGear({slot});},locked);
+   button(actions,'売却 '+jobSalePrice()+'G',()=>{if(state.battle||state.dead||state.complete)return;state.equipmentBag.splice(gearSelection.index,1);state.gold+=jobSalePrice();gearSelection={slot};save();draw();bringGearIntoView();},locked,true);
+  }
+  const more=text(detail,'','details','gear-info');
+  text(more,gearSelection.slot?'詳しい性能':'詳しい性能・今の装備との差','summary');
+  if(!gearSelection.slot)text(more,'装備すると '+gearComparison(item),'p','gear-comparison');
+  text(more,gearDescriptions[item.id]||'これまでの冒険で手に入れた、大切な装備。','p');
+  if(gearDefs[item.id]?.set)text(more,gearSetNames[gearDefs[item.id].set]+gearDepthSuffix(item),'p','gear-type');
+  else if(gearDepthSuffix(item))text(more,gearDepthSuffix(item),'p','gear-type');
+  gearExtras(more,item);weaponDetails(more,item);
+ }else{text(detail,gearSlots[gearSelection.slot]+'は未装備','h4');text(detail,'下のかばんから装備を選ぼう。','p');}
  const bagHeading=text(root,'','div','gear-heading');text(bagHeading,'かばん','h3');text(bagHeading,state.equipmentBag.length+' / 100','span');
  const filters=text(root,'','div','gear-filters');for(const [slot,label] of [['all','すべて'],...Object.entries(gearSlots)]){const b=button(filters,label,()=>{gearFilter=slot;drawEquipment();},false,gearFilter!==slot);b.setAttribute('aria-pressed',String(gearFilter===slot));}const visible=visibleGear();text(root,(gearFilter==='all'?'すべての装備':gearSlots[gearFilter]+'の装備')+' '+visible.length+'点 · 基礎性能が高い順','p','gear-filter-note');const bag=text(root,'','div','gear-inventory');for(const {item,index:i} of visible){const card=button(bag,item.name+' ★'+(item.stars||1)+' '+statNames[gearBonus(item,item.slot).stat]+'＋'+item.power,()=>chooseGear({index:i}),false,true);card.textContent='';card.className='gear-item'+(gearSelection.index===i?' selected':'');card.setAttribute('aria-pressed',String(gearSelection.index===i));gearArt(card,item,item.slot);text(card,'★'.repeat(item.stars||1),'span','gear-rank');text(card,'＋'+item.power,'span','gear-power');}
  if(!visible.length)text(root,gearFilter==='all'?'かばんはすっきり。宝箱を探そう！':'この部位の装備はかばんにありません。','p','gear-empty-note');
@@ -3838,9 +3882,7 @@ function showForgedItem(receipt,revision){
  const i=forgeReceiptIndex(receipt,revision);
  if(i<0)return;
  forgeReceipt=null;craftingOpen=false;forgePending=null;draw();
- chooseGear({index:i});closeOverlays();toggleOverlay('bagPanel');
- const detail=$('equipment').querySelector('.gear-detail');
- detail?.setAttribute('tabindex','-1');detail?.focus({preventScroll:true});detail?.scrollIntoView({block:'start'});
+ chooseGear({index:i});closeOverlays();setBagView('gear');toggleOverlay('bagPanel');bringGearIntoView();
 }
 function refinedForgeCommit(id,qty=1,fromStock=null,temperSnapshot=null){
  const linked=id==='refine'?forgePending?.forRecipe:null;
@@ -5158,7 +5200,7 @@ $('mapToolsClose').addEventListener('click',()=>closePlayDialog('mapToolsDialog'
 $('battleInfoOpen').addEventListener('click',()=>{if(state?.battle&&!$('battleInfoDialog').open)$('battleInfoDialog').showModal();});
 $('battleInfoClose').addEventListener('click',()=>closePlayDialog('battleInfoDialog'));
 $('facilityDialog').addEventListener('cancel',event=>{event.preventDefault();setFacilityPanel(false);});
-$('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>{drawQuickSettings();toggleOverlay('bagPanel');});
+$('mapNav').addEventListener('click',()=>{closeOverlays();exploreOpen=false;skillsOpen=false;targetSpell=null;draw();});$('bagNav').addEventListener('click',()=>{drawQuickSettings();toggleOverlay('bagPanel');});for(const [view,[tab]] of Object.entries(bagViews))$(tab).addEventListener('click',()=>setBagView(view));
 for(let i=0;i<2;i++)$('quickAssign'+i).addEventListener('change',event=>{
  if(assignQuickSpell(i,event.target.value||null)){drawQuickSettings();if(state.battle)drawBattle();}
 });$('allyNav').addEventListener('click',()=>toggleOverlay('allyPanel'));$('logNav').addEventListener('click',()=>{drawExpeditionLedger($('expeditionLedger'));toggleOverlay('logPanel');});$('fieldGuideOpen').addEventListener('click',()=>{drawFieldGuide();toggleOverlay('fieldGuidePanel');});$('helpButton').addEventListener('click',()=>toggleOverlay('helpPanel'));

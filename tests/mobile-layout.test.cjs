@@ -33,9 +33,21 @@ test('inventory and other long panels keep their headings outside the scrollport
     const panel=html.match(new RegExp('<section id="'+id+'"[^>]*>(.*?)</section>','s'));
     assert.ok(panel, id);
     assert.match(panel[0], /class="overlay-panel panel-with-scroll hide"/);
-    assert.match(panel[1], /data-close="[^"]+"[^>]*>[^<]*<\/button><\/div><div class="panel-scroll">/);
+    const fixedControls=id==='bagPanel'
+      ? /data-close="bagPanel"[^>]*>[^<]*<\/button><\/div><div id="bagTabs"[^>]*>.*?<\/div><div class="panel-scroll" id="bagScrollport">/s
+      : /data-close="[^"]+"[^>]*>[^<]*<\/button><\/div><div class="panel-scroll">/;
+    assert.match(panel[1],fixedControls);
   }
   assert.match(html, /\.panel-with-scroll>\.panel-scroll\s*\{[^}]*min-height:0;overflow:auto/);
+});
+
+test('bag views keep the gear visible first and hide secondary pages until selected', () => {
+  for (const [name,hidden] of [['Gear',false],['Scroll',true],['Stats',true]]) {
+    assert.match(html,new RegExp('id="bag'+name+'Tab" aria-pressed="'+!hidden+'" aria-controls="bag'+name+'Page"'));
+    assert.match(html,new RegExp('id="bag'+name+'Page" aria-label="[^"]+"'+(hidden?' hidden':'')+'>'));
+  }
+  assert.match(html,/#bagPanel \.bag-page\[hidden\] \{display:none\}/);
+  assert.match(html,/function bringGearIntoView\(\)[\s\S]{0,250}scrollIntoView\?\.\(\{block:'start'\}\)/);
 });
 
 test('the shop close and purchase feedback remain outside the scrolling stock', () => {
