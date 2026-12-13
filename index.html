@@ -92,6 +92,19 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 #bagPanel .gear-detail h4 {font-size:17px;margin:0 0 2px}
 #bagPanel #quickSettings {margin:0 0 8px}
 #bagPanel #quickSettings summary {min-height:44px;align-content:center}
+#bagScrolls .bag-scroll-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#bagScrolls .bag-scroll {min-width:0;margin:0;padding:0;align-self:start}
+#bagScrolls .bag-scroll-summary {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;align-content:center;min-height:54px;padding:5px 6px 5px 45px;cursor:pointer;overflow-wrap:anywhere}
+#bagScrolls .bag-scroll-summary::-webkit-details-marker {display:none}
+#bagScrolls .bag-scroll-summary .scroll-art {width:37px;height:37px;top:50%;left:4px;transform:translateY(-50%)}
+#bagScrolls .bag-scroll-summary strong {font-size:13px;line-height:1.2;color:#fff2cf}
+#bagScrolls .bag-scroll-count {color:#ffe7a7;font-weight:750;white-space:nowrap}
+#bagScrolls .bag-scroll-meta {color:#bfe1d5;font-size:11px;grid-column:1/-1;line-height:1.3}
+#bagScrolls .bag-scroll p {margin:0;padding:5px 8px 8px;font-size:12px}
+#bagScrolls .bag-scroll-locked {margin-top:8px}
+#bagScrolls .bag-scroll-locked>summary {min-height:44px;align-content:center;cursor:pointer;color:#e7d8af}
+#bagScrolls .bag-scroll[open]>.bag-scroll-summary {border-bottom:1px solid #76a79a60}
+@media(max-width:395px){#bagScrolls .bag-scroll-list {grid-template-columns:minmax(0,1fr)}}
 #shopDialog::backdrop {background:#082526bd;backdrop-filter:blur(4px)}
 .shop-header {
   position:relative; display:flex; align-items:end; gap:8px; isolation:isolate;
@@ -5191,7 +5204,38 @@ function updateRealmTheme(){
  for(const [key,value] of Object.entries(theme))body.style.setProperty?.(key,value);
 }
 
-function updateVisualHud(){const a=stats();$('hpLabel').textContent='HP '+state.hp+' / '+a.hp;$('mpLabel').textContent='MP '+state.mp+' / '+a.mp;$('spLabel').textContent='SP '+state.sp+' / '+a.sp;updateRealmTheme();$('statusChips').replaceChildren();if(state.shield)text($('statusChips'),'盾 '+state.shield,'span');if(state.phoenix)text($('statusChips'),'不死鳥の加護','span');if(state.float)text($('statusChips'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('statusChips'),effectNames[id]+' '+e.remaining,'span');const ally=activeAlly();$('supportBadge').textContent=ally?'♧ '+ally.name:'ひとり旅';drawEquipment();const bag=$('bagScrolls');bag.replaceChildren();for(const [id,n] of Object.entries(state.scrolls))if(n){const row=text(bag,spells[id].name+'　×'+n,'div','bag-scroll');scrollArt(row,id);}}
+function updateVisualHud(){const a=stats();$('hpLabel').textContent='HP '+state.hp+' / '+a.hp;$('mpLabel').textContent='MP '+state.mp+' / '+a.mp;$('spLabel').textContent='SP '+state.sp+' / '+a.sp;updateRealmTheme();$('statusChips').replaceChildren();if(state.shield)text($('statusChips'),'盾 '+state.shield,'span');if(state.phoenix)text($('statusChips'),'不死鳥の加護','span');if(state.float)text($('statusChips'),'浮遊 '+state.float,'span');for(const [id,e] of Object.entries({...state.buffs,...state.debuffs}))text($('statusChips'),effectNames[id]+' '+e.remaining,'span');const ally=activeAlly();$('supportBadge').textContent=ally?'♧ '+ally.name:'ひとり旅';drawEquipment();drawBagScrolls();}
+function drawBagScrolls(){
+ const bag=$('bagScrolls');
+ const open=new Set(Array.from(bag.querySelectorAll?.('details[open]')||[],node=>node.dataset.scrollKey));
+ bag.replaceChildren();
+ const owned=Object.entries(state.scrolls).filter(([id,n])=>spells[id]&&n>0);
+ if(!owned.length){text(bag,'巻物を持っていません。','p','section-sub');return;}
+ const ready=owned.filter(([id])=>state.levels[spells[id].element]>=spells[id].rank);
+ const locked=owned.filter(([id])=>state.levels[spells[id].element]<spells[id].rank);
+ function rows(parent,entries,isLocked){
+  const list=text(parent,'','div','bag-scroll-list');
+  for(const [id,count] of entries){
+   const sp=spells[id],panel=text(list,'','details','bag-scroll');
+   panel.dataset.scrollKey=id;
+   panel.open=open.has(id);
+   const header=text(panel,'','summary','bag-scroll-summary');
+   scrollArt(header,id);text(header,sp.name,'strong');
+   text(header,'×'+count,'span','bag-scroll-count');
+   const label=elements.find(([el])=>el===sp.element)[1];
+   const scope={battle:'戦闘',explore:'探索',both:'戦闘・探索'}[sp.scene];
+   const cost=spellCost(id);
+   text(header,scope+' ／ MP'+cost+(isLocked?' ／ '+label+'Lv.'+sp.rank+'が必要':state.mp<cost?'（不足）':''),'span','bag-scroll-meta');
+   text(panel,sp.description,'p');
+  }
+ }
+ if(ready.length)rows(bag,ready,false);
+ if(locked.length){
+  const fold=text(bag,'','details','bag-scroll-locked');
+  fold.dataset.scrollKey='locked';fold.open=open.has('locked');
+  text(fold,'未習得の巻物（'+locked.length+'種）','summary');rows(fold,locked,true);
+ }
+}
 $('baseMenuOpen').addEventListener('click',()=>{$('baseMenuDialog').showModal();});
 $('baseMenuClose').addEventListener('click',()=>closePlayDialog('baseMenuDialog'));
 for(const id of ['adventureBackupOpen','practice','debugFloorOpen','monsterTrialOpen','bossReplayResume','bossReplayOpen','lastExpedition'])$(id).addEventListener('click',()=>closePlayDialog('baseMenuDialog'),true);
