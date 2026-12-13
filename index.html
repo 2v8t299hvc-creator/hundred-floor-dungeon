@@ -731,6 +731,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .weasel-snare-wind::after{left:24%;bottom:10%;width:47%;height:24%;opacity:.56;animation-delay:.18s}
 @keyframes weasel-snare-drift{from{opacity:.52;transform:translateX(-3%) rotate(-23deg)}to{opacity:.94;transform:translateX(5%) rotate(-23deg)}}
 @media(prefers-reduced-motion:reduce){.weasel-snare-wind::before,.weasel-snare-wind::after{animation:none}}
+/* Gathering water is a telegraph over the illustration, not a hit box. */
+.enemy-figure[data-reef-punch]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-reef-punch]>.enemy-art,.enemy-figure[data-reef-punch]>.reef-punch-wave{grid-area:1/1}
+.enemy-figure[data-reef-punch]>.enemy-nameplate{grid-area:2/1}
+.reef-punch-wave{position:relative;align-self:stretch;justify-self:stretch;min-width:0;overflow:hidden;pointer-events:none}
+.reef-punch-wave::before,.reef-punch-wave::after{content:"";position:absolute;left:10%;bottom:10%;width:77%;height:24%;border-radius:50%;border-bottom:3px solid #a4f3ff;border-right:2px solid #59c3efaa;transform:rotate(9deg);filter:drop-shadow(0 0 5px #42aee8);opacity:.8;animation:reef-punch-ready 1.3s ease-in-out infinite alternate}
+.reef-punch-wave::after{left:17%;bottom:16%;width:66%;height:18%;border-width:2px;opacity:.55;animation-delay:.2s}
+@keyframes reef-punch-ready{from{transform:translateX(-2%) rotate(9deg);opacity:.55}to{transform:translateX(3%) rotate(9deg);opacity:.95}}
+@media(prefers-reduced-motion:reduce){.reef-punch-wave::before,.reef-punch-wave::after{animation:none}}
 /* Footing flashes only when the wolf actually readies its rush. */
 .cerberus-art-frame{position:relative;width:fit-content;max-width:100%;margin-inline:auto}.cerberus-art-frame>.enemy-art{display:block;max-width:100%}.cerberus-art-frame>.enemy-target{position:absolute;inset:0;min-height:44px;width:100%;z-index:4}
 .cerberus-howls{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
@@ -1289,6 +1298,7 @@ expandedEnemies.gearStag.art='assets/visual/expanded/gearStag-ink.webp';
 expandedEnemies.brassGolem.art='assets/visual/expanded/brassGolem-ink.webp';
 expandedEnemies.lanternMoth.art='assets/visual/expanded/lanternMoth-ink.webp';
 expandedEnemies.windWeasel.art='assets/visual/expanded/windWeasel-ink.webp';
+expandedEnemies.reefMantis.art='assets/visual/expanded/reefMantis-ink.webp';
 expandedEnemies.windGlider.art='assets/visual/expanded/windGlider-ink.webp';
 expandedEnemies.damBeaver.art='assets/visual/expanded/damBeaver-ink.webp';
 expandedEnemies.quartzPangolin.art='assets/visual/expanded/quartzPangolin-ink.webp';
@@ -5160,6 +5170,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      text(artHost,'','span','moss-rush-dust').setAttribute('aria-hidden','true');
    }
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
+   if(species==='reefMantis'&&intent?.code==='punchcoil'&&!stopped&&e.interruptTurn!==b.turn){
+     card.dataset.reefPunch='ready';text(artHost,'','span','reef-punch-wave').setAttribute('aria-hidden','true');
+   }
    if(species==='windWeasel'&&intent?.code==='snare'&&!stopped){
      card.dataset.weaselSnare='ready';text(artHost,'','span','weasel-snare-wind').setAttribute('aria-hidden','true');
    }
