@@ -1042,6 +1042,12 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 #floorEventStory>summary{min-height:44px;padding:10px 4px}
 #floorEventBody{margin:0 0 5px;font-size:13px;line-height:1.5}
 
+/* Book-like display lettering. System fonts remain on controls, meters, logs and the target picker. */
+@font-face{font-family:'Dungeon Mincho';src:url('assets/visual/fonts/shippori-mincho-b1-headings.woff') format('woff');font-weight:700;font-style:normal;font-display:swap}
+.wordmark h1,#realmName,.solo-boss-title>.enemy-nameplate>strong{
+ font-family:'Dungeon Mincho','Yu Mincho','Hiragino Mincho ProN',serif;font-weight:700
+}
+.solo-boss-title>.enemy-nameplate>strong{letter-spacing:.045em}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -5132,6 +5138,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
  }
  for(const [index,e] of b.enemies.entries()){const card=text(cards,'','div','enemy-figure'+(e.hp<=0||e.escaped?' defeated':'')+(['undine','salamander','dryad'].includes(e.species)?' undine-figure':''));const species=e.species||({battle:'slime',strong:'guardian',rare:'wisp'}[b.kind]);const familyArt={goblin:'family-chief-ink',goblinScout:'family-scout',goblinMage:'family-mage'};
  if(family&&species==='goblin')card.classList.add('family-chief');
+ if(e.boss&&b.enemies.length===1)card.classList.add('solo-boss-title');
  const tidePanorama=species==='tideCroc'&&e.role==='elite'&&b.enemies.length===1;
  const wideArt=tidePanorama||(e.boss&&b.enemies.length===1&&panoramicBosses.has(species))?'assets/visual/expanded/'+(panoramicArtVersions.get(species)||species)+'-wide.webp':'';
  const artHost=wideArt?text(card,'','div','boss-art-frame'):species==='abyssCerberus'?text(card,'','div','cerberus-art-frame'):card;
