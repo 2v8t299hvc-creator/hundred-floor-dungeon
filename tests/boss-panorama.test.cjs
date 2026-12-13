@@ -73,7 +73,8 @@ test('10F Slime King fills the solo battle frame without replacing the original 
  const img=read(frame).find(x=>x.className==='enemy-art');
  assert.equal(img.src,'assets/visual/expanded/slimeKing-wide.webp');
  const data=fs.readFileSync(img.src);assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');assert.ok(data.length<180000);
- assert.match(h.elements.get('battleCaption').textContent,/無属性半減/);
+ assert.doesNotMatch(h.elements.get('battleCaption').textContent,/無属性半減/);
+ assert.ok(read(h.elements.get('battleInfoBody')).some(x=>x.textContent.includes('無属性半減')));
  h.elements.get('commands').children.find(x=>x.textContent==='スキル').listeners.click();
  const fire=read(h.elements.get('skillMenu')).find(x=>x.className==='spell-row'&&read(x).some(y=>y.textContent.startsWith('1 ファイア')));
  read(fire).find(x=>x.textContent==='使う').listeners.click();
