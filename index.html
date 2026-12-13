@@ -256,6 +256,12 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
 .target-name-list .action{min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.1;font-size:.79rem;text-align:left;background:#204d53;color:#fff4d4}
 .target-name-list .action small{display:block;font-size:.7rem;color:inherit;line-height:1.18;margin-top:2px}
 .target-name-list .action:disabled{opacity:.65}
+.target-toolbar p{font-size:.79rem;line-height:1.2}
+.target-toolbar p strong{display:inline;margin-right:.5em}
+.target-name-list[data-target-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.target-name-list[data-target-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.target-name-list[data-target-count="3"] .action{padding-inline:4px;text-align:center}
+
 #commands:empty{display:none}
 #skillMenu{scroll-padding-top:58px}
 #skillMenu [data-battle-rest]{min-height:44px}
@@ -5094,15 +5100,15 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
    const instruction=text(toolbar,'','p');instruction.id='battleTargetInstruction';instruction.setAttribute('aria-live','polite');
    text(instruction,targetName+'の対象','strong');
    const available=b.enemies.flatMap((e,i)=>e.hp>0&&!e.escaped?[i]:[]);
-   text(instruction,'敵のイラストをタップ、または名前を選ぶ','span');
+   text(instruction,'敵のイラストをタップ（名前でも選べます）','span');
    const stop=button(toolbar,'戻る',cancelBattleTarget,false,true);stop.setAttribute('aria-label','対象選択をやめる');
    if(available.length){
-     const list=text(toolbar,'','div','target-name-list');list.setAttribute('role','group');list.setAttribute('aria-label','名前で標的を選ぶ');
+     const list=text(toolbar,'','div','target-name-list');list.dataset.targetCount=String(available.length);list.setAttribute('role','group');list.setAttribute('aria-label','名前で標的を選ぶ');
      for(const index of available){
        const e=b.enemies[index],{reason,act,lead,label}=battleTargetAction(b,selectedSpell,index);
        const pick=button(list,e.name,act,!!reason,true);pick.dataset.targetName=String(index);
        pick.setAttribute('aria-label',label);pick.setAttribute('aria-describedby','battleTargetInstruction');
-       if(reason||lead)text(pick,reason||'先手で唱えられる','small');
+       if(reason||lead)text(pick,reason||'先手','small');
      }
    }
  }
