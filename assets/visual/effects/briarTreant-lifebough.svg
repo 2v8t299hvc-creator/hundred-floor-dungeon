@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 290" fill="none">
+ <defs>
+  <linearGradient id="sap" x1="0" y1="287" x2="0" y2="129" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#6e6831"/><stop offset=".46" stop-color="#aaac3f"/><stop offset="1" stop-color="#fae491"/>
+  </linearGradient>
+  <linearGradient id="leaf" x1="0" y1="12" x2="20" y2="0" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#829031"/><stop offset="1" stop-color="#ead16a"/>
+  </linearGradient>
+  <g id="bud">
+   <path d="M0 12C1 4 7 2 19 0 15 9 9 14 0 12Z" fill="url(#leaf)" stroke="#423020" stroke-width="1.9" stroke-linejoin="round"/>
+   <path d="M2 11 13 4" stroke="#fff0a6" stroke-width="1.15" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <!-- Separate roots, drawn as tapered plates. Low enough to frame the face and crest. -->
+ <g fill="url(#sap)" stroke="#48301e" stroke-width="2.7" stroke-linejoin="round">
+  <path d="M18 277c42 5 78-7 99-31 23-26 41-45 68-49-19 12-30 25-45 48 22-6 37-8 57-7-31 8-57 27-79 35-33 12-70 15-100 4Z"/>
+  <path d="M562 274c-49 8-80-9-100-33-19-22-36-33-59-40 10 9 22 20 32 36-30-6-50-4-64 3 30 2 55 15 80 28 34 17 83 19 111 6Z"/>
+  <path d="M133 264c-9-16-6-34 5-49-2 17 1 27 10 36Zm322-10c8-13 20-24 37-28-8 10-12 21-12 34Z"/>
+  <path d="M47 276c-16-14-20-33-13-49 0 17 12 29 30 45Zm459-5c19-10 29-26 30-42 7 17 1 35-11 45Z"/>
+ </g>
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <path d="M31 277c59 4 90-16 111-43 12-15 21-23 31-29m-49 61c21-13 37-19 59-24m361 36c-43 1-69-13-90-37-11-14-22-23-35-30m37 56c-24-12-40-22-70-26" stroke="#f5d47f" stroke-width="2.6"/>
+  <path d="M57 275c-9-7-16-15-19-27m482 27c8-6 13-14 15-24" stroke="#f8e395" stroke-width="1.6"/>
+  <path d="M173 210c19-28 26-28 45-39m200 55c-16-24-31-39-57-53" stroke="#c7cf65" stroke-width="1.6" stroke-dasharray="8 9" opacity=".87"/>
+ </g>
+ <g opacity=".96">
+  <use href="#bud" transform="translate(112 248) rotate(-65) scale(.9)"/>
+  <use href="#bud" transform="translate(145 231) rotate(-118) scale(.8)"/>
+  <use href="#bud" transform="translate(168 211) rotate(-6) scale(.86)"/>
+  <use href="#bud" transform="translate(196 190) rotate(-66) scale(.76)"/>
+  <use href="#bud" transform="translate(442 244) rotate(-108) scale(.85)"/>
+  <use href="#bud" transform="translate(460 255) rotate(-24) scale(.9)"/>
+  <use href="#bud" transform="translate(425 224) rotate(-44) scale(.75)"/>
+  <use href="#bud" transform="translate(395 210) rotate(-142) scale(.92)"/>
+  <use href="#bud" transform="translate(380 188) rotate(-56) scale(.68)"/>
+  <use href="#bud" transform="translate(493 252) rotate(-103) scale(.78)"/>
+ </g>
+ <g fill="#ffeca2" stroke="#836235" stroke-width="1.55" stroke-linejoin="round">
+  <path d="m224 169 4-8 2 8 6 3-7 2-3 8-2-8-7-2zM350 168l4-7 2 7 6 2-7 2-3 7-2-7-5-2z"/>
+  <path d="m276 159 3-11 3 11 9 2-9 3-3 11-3-11-9-3zM308 147l2-6 2 6 6 2-6 2-2 6-2-6-6-2z"/>
+ </g>
+</svg>

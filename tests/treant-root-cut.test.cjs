@@ -38,3 +38,15 @@ test('no learning a stop on off-turn or by attempting a smash without enough SP'
  s.sp=10;g.resolveTurn({type:'smash',target:0});
  assert.doesNotMatch(b.log.join(' '),/スマッシュで根を断った/);assert.ok(e.interruptTurn!==5);
 });
+test('root artwork is decorative, confined to the renew turn, and still when motion is reduced',()=>{
+ const {g,elements}=game();g.startNew(true,40,'balanced',3);g.step(6);
+ g.state.allies=[];g.state.activeAlly=null;
+ const layer=()=>nodes(elements.get('combatants')).find(n=>n.className==='boss-root-aura');
+ for(let t=1;t<=3;t++){assert.equal(layer(),undefined);g.resolveTurn({type:'guard'});}
+ assert.ok(layer());
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+ assert.match(html,/\.boss-root-aura\{[^}]*pointer-events:none/);
+ assert.match(html,/\.boss-root-aura::before\{[^}]*briarTreant-lifebough\.svg/);
+ assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{\.boss-root-aura::before\{animation:none\}\}/);
+ g.resolveTurn({type:'guard'});assert.equal(layer(),undefined);
+});
