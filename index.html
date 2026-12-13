@@ -853,6 +853,20 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 .enemy-nameplate .enemy-intent[hidden],#jobBattleHint{display:none!important}
 .enemy-nameplate .enemy-signal{color:#ffe7a4;margin:2px 0;font-size:.82rem;line-height:1.16}
 #battle.battle-stage:not(.hide) .battle-caption{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+
+#facilityDialog[data-forge-layout="true"]{overflow:hidden}
+#facilityDialog[data-forge-layout="true"] #crafting{display:flex;flex-direction:column;max-height:calc(100dvh - 50px);min-height:0}
+#facilityDialog[data-forge-layout="true"] .overlay-heading{position:static;flex:none}
+.forge-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 5px;flex:none}
+.forge-tabs button{width:100%;min-height:44px;margin:0;min-width:0;padding:4px;font-size:.88rem;white-space:nowrap}
+.forge-tabs button[aria-pressed="true"]{background:#ffe29d;color:#193637;border-color:#ffe29d}
+.forge-tab-stock{flex:none;margin:1px 0 7px;font-size:.79rem;color:#f8dfad}
+.forge-views{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px}
+.forge-view[hidden]{display:none!important}
+.forge-view .refined-forge{margin:4px 0;padding:7px}.forge-view .refined-forge h4{margin:0 0 4px}
+.forge-locked summary,.forge-effect summary{cursor:pointer;color:#f7d991;min-height:30px;align-content:center}
+.forge-effect{margin:2px 0}.forge-view .forge-preview{margin:4px 0}
+.forge-view [data-forge-basic-make]{margin:2px;padding:5px 8px;min-height:44px}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -3656,7 +3670,8 @@ const refinedPlans={
  temperFoil:{label:'細剣を精錬',cost:'薄明鋼1',result:'装備中の疾風の細剣を強化',temper:'galeFoil'},
  temperBracelet:{label:'腕輪を精錬',cost:'薄明鋼1',result:'装備中の残火の腕輪を強化',temper:'emberBracelet'}
 };
-let forgePending=null,forgeReceipt=null,forgeRevision=0,forgeReclaimOpen=false,forgeRefineQty=1,forgeReadyOnly=false;
+let forgePending=null,forgeReceipt=null,forgeRevision=0,forgeReclaimOpen=false,forgeRefineQty=1,forgeReadyOnly=false,forgeTab="make";
+let forgeLockedOpen={};
 const steelRecipe={ore:3,dust:2,cap:99};
 function steelBatchLimit(){
  const {ore,dust,cap}=steelRecipe;
@@ -3735,6 +3750,7 @@ function showForgedItem(receipt,revision){
  detail?.setAttribute('tabindex','-1');detail?.focus({preventScroll:true});detail?.scrollIntoView({block:'start'});
 }
 function refinedForgeCommit(id,qty=1,fromStock=null,temperSnapshot=null){
+ const linked=id==='refine'?forgePending?.forRecipe:null;
  const r=Object.hasOwn(refinedPlans,id)?refinedPlans[id]:null;
  if(fromStock){
   if((!r?.gear&&!r?.temper)||!forgeIsOpen()||forgeRecipeBlock(r)||!sameSteelStock(fromStock)||
@@ -3760,8 +3776,10 @@ function refinedForgeCommit(id,qty=1,fromStock=null,temperSnapshot=null){
   say(applyTemperStep(refinedWorn(r)));
  }
  forgePending=null;
+ if(linked)forgeTab=refinedPlans[linked]?.temper?'upgrade':'make';
  save();draw();
- if(r.gear)focusForgeControl('[data-forge-equip="'+id+'"]');
+ if(linked)focusForgeControl('[data-refine-pick="'+linked+'"]');
+ else if(r.gear)focusForgeControl('[data-forge-equip="'+id+'"]');
  else focusForgeControl('[data-refine-pick="'+id+'"]');
  return true;
 }
@@ -3801,6 +3819,7 @@ function drawSteelBatch(row,revision){
    pick.setAttribute('aria-label',plan.qty+'個を精製する');
    button(row,'やめる',()=>{
      if(!live()||forgePending!==plan)return;
+     if(plan.forRecipe)forgeTab=refinedPlans[plan.forRecipe]?.temper?'upgrade':'make';
      forgePending=null;draw();
      if(plan.forRecipe)focusForgeControl('[data-refine-shortcut="'+plan.forRecipe+'"]');
      else focusForgeControl('[data-refine-pick="refine"]');
@@ -3840,7 +3859,7 @@ function drawForgeSteelHelp(row,id,r,revision){
    if(revision!==forgeRevision||!forgeIsOpen()||forgeRecipeBlock(r)||forgeSteelShortage(r)!==qty||refinedForgeBlock('refine',qty))return;
    forgeRefineQty=qty;
    forgePending={id:'refine',qty,stock:steelStock(),forRecipe:id};
-   draw();focusForgeControl('[data-refine-confirm="refine"]');
+   forgeTab='materials';draw();focusForgeControl('[data-refine-confirm="refine"]');
  },false,true);
  pick.dataset.refineShortcut=id;
  const worn=refinedWorn(r),snapshot=r.temper?{item:worn,power:worn.power,rank:worn.refinedRank||0}:null;
@@ -3878,32 +3897,44 @@ function drawForgeFromMaterials(row,id,r,plan,revision){
 function forgeCanPrepare(r){
  return !forgeRecipeBlock(r)&&forgeSteelShortage(r)<=steelBatchLimit();
 }
-function drawRefinedForge(root){
+function drawRefinedForge(root,kind){
  const panel=text(root,'','section','refined-forge');
- text(panel,'精製と精錬','h4');
- text(panel,'鉱石 '+state.ore+' ／ 魔素 '+state.dust+' ／ 薄明鋼 '+(state.refinedSteel||0),'p','forge-stock');
- const revision=forgeRevision,plans=Object.entries(refinedPlans);
- const canPrepare=plans.filter(([id,r])=>id!=='refine'&&forgeCanPrepare(r));
- const toggle=button(panel,'今作れる・精錬できる装備だけ（'+canPrepare.length+'）',()=>{
-  if(revision!==forgeRevision||!forgeIsOpen())return;
-  forgeReadyOnly=!forgeReadyOnly;draw();focusForgeControl('[data-forge-ready-filter]');
- },false,true);
- toggle.dataset.forgeReadyFilter='true';toggle.setAttribute('aria-pressed',String(forgeReadyOnly));
- text(panel,'手持ち素材から薄明鋼を精製すれば作れるものも含みます。','p','forge-preview');
- if(forgeReadyOnly&&!canPrepare.length)text(panel,'作成・精錬できる装備はありません。絞り込みを解除すると必要な素材を確認できます。','p','forge-preview');
- for(const [id,r] of plans){
+ const revision=forgeRevision;
+ if(kind==='materials'){drawSteelBatch(text(panel,'','div','forge-recipe'),revision);return;}
+ text(panel,kind==='make'?'特別な装備':'装備中の精錬','h4');
+ const plans=Object.entries(refinedPlans).filter(([,r])=>kind==='make'?!!r.gear:!!r.temper);
+ const canPrepare=plans.filter(([,r])=>forgeCanPrepare(r));
+ if(kind==='make'){
+  const toggle=button(panel,'作れるものだけ（'+canPrepare.length+'）',()=>{
+   if(revision!==forgeRevision||!forgeIsOpen())return;
+   forgeReadyOnly=!forgeReadyOnly;draw();focusForgeControl('[data-forge-ready-filter]');
+  },false,true);
+  toggle.dataset.forgeReadyFilter='true';toggle.setAttribute('aria-pressed',String(forgeReadyOnly));
+ }
+ if(!canPrepare.length)text(panel,kind==='make'?'今作れる特別装備はありません。':'今精錬できる装備はありません。','p','forge-preview');
+ let locked=null;
+ const work=plans.slice().sort((a,b)=>Number(forgeCanPrepare(b[1]))-Number(forgeCanPrepare(a[1])));
+ for(const [id,r] of work){
   const receipt=forgeReceipt;
   const onReceipt=receipt?.id===id&&receipt.owner===state&&receipt.pos===state.pos,
     wornReceipt=onReceipt&&state.gear[receipt.item.slot]===receipt.item,
     keepReceipt=wornReceipt||onReceipt&&state.equipmentBag.includes(receipt.item);
-  if(forgeReadyOnly&&id!=='refine'&&forgePending?.id!==id&&!keepReceipt&&!forgeCanPrepare(r))continue;
-  const row=text(panel,'','div','forge-recipe');
-  if(id==='refine'){drawSteelBatch(row,revision);continue;}
+  const ready=forgeCanPrepare(r)||forgePending?.id===id||keepReceipt;
+  if(!ready&&forgeReadyOnly)continue;
+  if(!ready&&!locked){
+   locked=text(panel,'','details','forge-locked');locked.open=!!forgeLockedOpen[kind];
+   locked.addEventListener('toggle',()=>{if(locked.isConnected)forgeLockedOpen[kind]=locked.open;});
+   text(locked,kind==='make'?'未解放・素材が足りない装備':'精錬できない装備を見る','summary');
+  }
+  const row=text(ready?panel:locked,'','div','forge-recipe');
   const block=refinedForgeBlock(id);
   const item=refinedWorn(r),rank=item?.refinedRank||0;
   const forecast=r.temper&&item?.id===r.temper?'精錬 ＋'+rank+'／＋3'+(rank<3?'　'+statNames[item.stat]+' '+item.power+' → '+(item.power+gearDefs[item.id].temperStep):''):r.result;
   text(row,r.label,'strong');
-  text(row,r.cost+'　→　'+forecast,'p','forge-preview');
+  if(r.gear&&forgePending?.id!==id&&!keepReceipt){
+   text(row,r.cost,'p','forge-preview');
+   const more=text(row,'','details','forge-effect');text(more,'性能を見る','summary');text(more,forecast,'p','forge-preview');
+  }else text(row,r.cost+'　→　'+forecast,'p','forge-preview');
   if(block)text(row,block,'small','forge-block');
   if(wornReceipt){
    const worn=text(row,receipt.item.name+'を装備中。','p','forge-preview');
@@ -4366,6 +4397,7 @@ function facilityShortcutAllowed(i,cell=state?.cells[i]){
   !$('crossroadDialog').open&&!$('stairsDialog').open);
 }
 function setFacilityPanel(open){
+ if(open&&!craftingOpen){forgeTab="make";forgeLockedOpen={};}
  craftingOpen=open;forgePending=null;forgeReceipt=null;forgeRefineQty=1;forgeReclaimOpen=false;draw();
  if(!open)return;
  const head=$('crafting').querySelector('.overlay-heading');
@@ -4462,6 +4494,7 @@ function drawMap(){forgeRevision++;const root=$('map');root.replaceChildren();$(
  const facilityDialog=$('facilityDialog');
  if(c.facility&&craftingOpen&&!state.transition&&!state.loot&&!targetSpell){
    facilityDialog.setAttribute('aria-label',facilities[c.facility]);
+   facilityDialog.dataset.forgeLayout=String(c.facility==='forge');
    if(!facilityDialog.open)facilityDialog.showModal();
  }else closePlayDialog('facilityDialog');
 }
@@ -4473,11 +4506,15 @@ function basicForgeUpgradeBlock(slot){
  if(state.ore<2)return '鉱石があと'+(2-state.ore)+'個必要です';
  return '';
 }
-function drawBasicForge(root){
+function drawBasicForge(root,tab){
  const panel=text(root,'','section','refined-forge');
- text(panel,'武器・身体の鍛冶','h4');
+ text(panel,tab==='make'?'基本装備':'装備中の強化','h4');
  const revision=forgeRevision;
  for(const [slot,label,kind] of [['weapon','武器','weapon'],['body','身体','armor']]){
+  if(tab==='make'){
+   const make=button(panel,label+'作成（鉱石3）',()=>{if(revision===forgeRevision&&forgeIsOpen()){forgePending=null;craft(kind);}},state.ore<3||state.equipmentBag.length>=100,true);
+   make.dataset.forgeBasicMake=slot;continue;
+  }
   const item=state.gear[slot],id='basic-up-'+slot,row=text(panel,'','div','forge-recipe');
   text(row,label+'：'+(item?.name||'装備なし'),'strong');
   const block=basicForgeUpgradeBlock(slot);
@@ -4496,11 +4533,31 @@ function drawBasicForge(root){
     forgePending={id,item};draw();focusForgeControl('[data-basic-forge-confirm="'+slot+'"]');
    },!!block,true);
    pick.dataset.basicForgePick=slot;
-   button(row,label+'作成（鉱石3）',()=>{if(revision===forgeRevision&&forgeIsOpen()){forgePending=null;craft(kind);}},state.ore<3||state.equipmentBag.length>=100,true);
   }
  }
 }
-function drawCrafting(root,type){if(type==='forge'){drawRefinedForge(root);drawBasicForge(root);drawAttunement(root);drawGearReclaim(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
+function drawForgeTabs(root){
+ const bar=text(root,'','div','forge-tabs'),revision=forgeRevision;
+ bar.setAttribute('role','group');bar.setAttribute('aria-label','鍛冶メニュー');
+ const choices=[['make','作る'],['upgrade','強化'],['materials','素材'],['attune','属性']];
+ for(const [key,label] of choices){
+  const tab=button(bar,label,()=>{
+   if(revision!==forgeRevision||!forgeIsOpen()||forgeTab===key)return;
+   forgeTab=key;forgePending=null;draw();focusForgeControl('[data-forge-tab="'+key+'"]');
+  },false,key!==forgeTab);
+  tab.dataset.forgeTab=key;tab.setAttribute('aria-pressed',String(key===forgeTab));tab.setAttribute('aria-controls','forge-view-'+key);
+ }
+ text(root,'鉱石 '+state.ore+' ／ 魔素 '+state.dust+' ／ 薄明鋼 '+(state.refinedSteel||0),'p','forge-tab-stock');
+ const panels=text(root,'','div','forge-views');
+ for(const [key,label] of choices){
+  const pane=text(panels,'','section','forge-view');pane.id='forge-view-'+key;pane.dataset.forgeView=key;
+  pane.hidden=key!==forgeTab;pane.setAttribute('aria-label',label);
+  if(key==='make'||key==='upgrade'){drawBasicForge(pane,key);drawRefinedForge(pane,key);}
+  else if(key==='materials'){drawRefinedForge(pane,key);drawGearReclaim(pane);}
+  else drawAttunement(pane);
+ }
+}
+function drawCrafting(root,type){if(type==='forge'){drawForgeTabs(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
 function chooseAttack(type){
  if(type==='attack'&&state.battle?.status==='active'){
    const live=aliveEnemies();

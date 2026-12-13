@@ -542,3 +542,24 @@ test('the same weapon comparison shows attack, SP budget, affinity, and skill be
  s.equipmentBag.push(axe);g.equipGear(s.equipmentBag.length-1);
  assert.equal(g.weaponInfo().spCost,4);assert.equal(g.weaponInfo().element,'water');assert.equal(g.weaponInfo().skill,null);
 });
+
+test('forge opens with only making visible, and browsing tabs cannot spend a pending recipe',()=>{
+ const h=game(),s=stage(h.g,40);s.ore=8;s.dust=6;s.refinedSteel=1;
+ openForge(h);
+ const all=()=>nodes(h.elements.get('crafting')),pick=(k,id)=>all().find(n=>n.dataset[k]===id);
+ const active=()=>all().filter(n=>n.dataset.forgeView&&!n.hidden).map(n=>n.dataset.forgeView);
+ assert.deepEqual(active(),['make']);
+ pick('refineShortcut','scrollRing').listeners.click();
+ assert.deepEqual(active(),['materials']);
+ const stale=pick('refineConfirm','refine');
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[8,6,1]);
+ pick('forgeTab','attune').listeners.click();
+ assert.deepEqual(active(),['attune']);stale.listeners.click();
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[8,6,1]);
+ pick('forgeTab','make').listeners.click();
+ pick('refineShortcut','scrollRing').listeners.click();
+ pick('refineConfirm','refine').listeners.click();
+ assert.deepEqual(active(),['make']);
+ assert.deepEqual([s.ore,s.dust,s.refinedSteel],[5,4,2]);
+ assert.ok(h.g.validSaved(s));
+});
