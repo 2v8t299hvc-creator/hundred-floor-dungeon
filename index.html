@@ -735,11 +735,10 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .enemy-figure[data-reef-punch]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
 .enemy-figure[data-reef-punch]>.enemy-art,.enemy-figure[data-reef-punch]>.reef-punch-wave{grid-area:1/1}
 .enemy-figure[data-reef-punch]>.enemy-nameplate{grid-area:2/1}
-.reef-punch-wave{position:relative;align-self:stretch;justify-self:stretch;min-width:0;overflow:hidden;pointer-events:none}
-.reef-punch-wave::before,.reef-punch-wave::after{content:"";position:absolute;left:10%;bottom:10%;width:77%;height:24%;border-radius:50%;border-bottom:3px solid #a4f3ff;border-right:2px solid #59c3efaa;transform:rotate(9deg);filter:drop-shadow(0 0 5px #42aee8);opacity:.8;animation:reef-punch-ready 1.3s ease-in-out infinite alternate}
-.reef-punch-wave::after{left:17%;bottom:16%;width:66%;height:18%;border-width:2px;opacity:.55;animation-delay:.2s}
-@keyframes reef-punch-ready{from{transform:translateX(-2%) rotate(9deg);opacity:.55}to{transform:translateX(3%) rotate(9deg);opacity:.95}}
-@media(prefers-reduced-motion:reduce){.reef-punch-wave::before,.reef-punch-wave::after{animation:none}}
+.reef-punch-wave{position:relative;z-index:1;align-self:stretch;justify-self:stretch;min-width:0;overflow:hidden;pointer-events:none}
+.reef-punch-wave::before{content:"";position:absolute;inset:48% 0 1%;background:url('assets/visual/effects/reefMantis-surge.svg') center bottom/contain no-repeat;opacity:.96;animation:reef-punch-ready 1.35s ease-in-out infinite alternate}
+@keyframes reef-punch-ready{from{transform:translateY(1%);opacity:.82}to{transform:translateY(-2%);opacity:1}}
+@media(prefers-reduced-motion:reduce){.reef-punch-wave::before{animation:none}}
 /* Footing flashes only when the wolf actually readies its rush. */
 .cerberus-art-frame{position:relative;width:fit-content;max-width:100%;margin-inline:auto}.cerberus-art-frame>.enemy-art{display:block;max-width:100%}.cerberus-art-frame>.enemy-target{position:absolute;inset:0;min-height:44px;width:100%;z-index:4}
 .cerberus-howls{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
