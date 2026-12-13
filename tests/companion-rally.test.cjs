@@ -58,3 +58,19 @@ test('the support rehearsal sets up rally and a living ally without spending fro
  rally(h).listeners.click();assert.match(logs(h),/ロルフの援護攻撃/);
  assert.equal(g.state.battle.jobTactics.rallies,1);assert.equal(data.get(saveKey),normal);
 });
+
+test('companion cards describe support before switching and preserve the one-ally save',()=>{
+ const {g,elements,data}=game();g.startNew(true,31,'support');
+ const cards=()=>elements.get('allies').children.find(n=>n.className==='support-list').children;
+ const prose=n=>[n.textContent,...n.children.map(prose)].join(' ');
+ assert.match(prose(cards()[0]),/3ターンごとに攻撃.*同行中/);
+ assert.match(prose(cards()[1]),/主人公HP30%以下で手当て/);
+ assert.match(prose(cards()[2]),/3ターンごとに盾＋8/);
+ const btn=cards()[1].children.at(-1);btn.listeners.click();
+ assert.equal(g.state.activeAlly,1);assert.equal(cards().filter(n=>n.dataset.active==='true').length,1);
+ const snapshot=JSON.parse(data.get('hundred-floor-dungeon-v03-practice')||[...data.values()].find(v=>v.includes('"activeAlly":1')));
+ assert.equal(snapshot.activeAlly,1);
+ const stale=cards()[2].children.at(-1);
+ g.startBattle('battle');
+ stale.listeners.click();assert.equal(g.state.activeAlly,1);
+});
