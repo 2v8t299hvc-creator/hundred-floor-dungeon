@@ -43,11 +43,15 @@ test('known landmarks only highlight; stair labels distinguish adjacent, opened,
 test('targeting an exploration scroll hides all waypoint actions until targeting is cancelled',()=>{
  const h=map(),{g}=h;const ui=h.elements.get('actions');
  ui.children.find(n=>n.textContent==='探索で巻物を使う').listeners.click();
+ const dialog=h.elements.get('exploreSpellDialog');assert.equal(dialog.open,true);
  const p=all(h.elements.get('exploreSpells'));
+ assert.ok(p.some(n=>n.dataset?.battleSpell==='fire2'));
+ assert.ok(!p.some(n=>n.dataset?.battleSpell==='fire1'),'battle-only fire hidden in exploration');
+ assert.ok(p.some(n=>n.textContent==='効果'));
  const earth=p.find(n=>n.textContent==='土 Lv.5');earth.listeners.click();
  const row=all(h.elements.get('exploreSpells')).find(n=>n.className==='spell-row'&&n.children.some(c=>c.textContent?.includes('地ならし')));
  row.children.find(n=>n.textContent==='使う').listeners.click();
- assert.equal(text(h).trim(),'');
+ assert.equal(dialog.open,false);assert.equal(text(h).trim(),'');
  ui.children.find(n=>n.textContent==='対象選択をキャンセル').listeners.click();
  assert.match(text(h),/階段：未発見/);
 });
