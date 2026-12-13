@@ -388,23 +388,9 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .boss-panorama[data-cast="furnace"] .enemy-nameplate{border-color:#ffaf67}
 .boss-panorama[data-cast="furnace"] .enemy-intent{color:#ffe0a5;font-weight:700}
 .boss-furnace-embers{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:12px;pointer-events:none}
-.boss-furnace-embers::before,.boss-furnace-embers::after{content:"";position:absolute;inset:9% 6% 5%;pointer-events:none}
-.boss-furnace-embers::before{background:
- radial-gradient(circle 3px at 16% 65%,#fff2ad 28%,#ffae55 46%,transparent 83%),
- radial-gradient(circle 4px at 24% 43%,#fff2ad 25%,#ff8648 42%,transparent 83%),
- radial-gradient(circle 3px at 48% 71%,#fff2ad 31%,#ff9c4a 54%,transparent 90%),
- radial-gradient(circle 4px at 69% 62%,#fff2ad 25%,#ff8d48 48%,transparent 88%),
- radial-gradient(circle 3px at 81% 39%,#fff2ad 19%,#ff8648 40%,transparent 87%);
- animation:furnace-lift 2.1s ease-in-out infinite alternate}
-.boss-furnace-embers::after{background:
- radial-gradient(circle 2px at 11% 56%,#ffd683 40%,transparent 92%),
- radial-gradient(circle 3px at 32% 60%,#ffb56a 33%,transparent 80%),
- radial-gradient(circle 2px at 61% 50%,#ffe699 40%,transparent 90%),
- radial-gradient(circle 3px at 78% 59%,#ffb56a 34%,transparent 80%),
- radial-gradient(circle 2px at 88% 55%,#ffe699 33%,transparent 90%);
- animation:furnace-lift 2.8s ease-in-out infinite alternate-reverse}
-@keyframes furnace-lift{from{transform:translateY(3%);opacity:.65}to{transform:translateY(-7%);opacity:1}}
-@media(prefers-reduced-motion:reduce){.boss-furnace-embers::before,.boss-furnace-embers::after{animation:none}}
+.boss-furnace-embers::before{content:"";position:absolute;inset:46% 1% 2%;background:url('assets/visual/effects/goldenDrake-furnace.svg') center bottom/contain no-repeat;opacity:.92;animation:furnace-lift 1.6s ease-in-out infinite alternate}
+@keyframes furnace-lift{from{transform:translateY(1%);opacity:.76}to{transform:translateY(-2%);opacity:.98}}
+@media(prefers-reduced-motion:reduce){.boss-furnace-embers::before{animation:none}}
 .boss-sky-gust{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
 .boss-sky-gust::before{content:"";position:absolute;inset:0;background:url('assets/visual/expanded/sky-dragon-gust.svg') center/contain no-repeat;opacity:.53}
 .boss-panorama[data-wind-phase="storm"] .boss-sky-gust::before{opacity:.97;animation:vayu-sweep 1.3s ease-in-out infinite alternate}
