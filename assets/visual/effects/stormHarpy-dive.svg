@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 290" fill="none">
+ <defs><linearGradient id="b" x1="93" y1="195" x2="568" y2="233" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#82acbf"/><stop offset=".65" stop-color="#d5ebdc"/><stop offset="1" stop-color="#ffdd9e"/>
+ </linearGradient></defs>
+ <!-- Tight bent streams point to the foreshortened talons, without crossing the face. -->
+ <path d="M195 239c42 9 55 28 109 34 49 5 112-13 172-32 42-13 67-32 82-59-3 38-44 62-77 73-74 26-136 37-183 32-54-6-66-27-103-48Z"
+  fill="url(#b)" stroke="#3d4a60" stroke-width="2.2" stroke-linejoin="round"/>
+ <path d="M274 276c55 21 130-1 208-27 37-13 58-27 72-47m-235 81c55 2 115-15 151-27" stroke="#fff2c9" stroke-width="1.9" stroke-linecap="round"/>
+ <path d="M536 98c20 4 39 23 41 53 1 19-8 36-15 41 7-17 8-34 2-48-5-13-13-24-28-34l13 3-13-15Z"
+  fill="url(#b)" stroke="#3d4a60" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M552 117c20 22 23 43 17 58" stroke="#fff2ce" stroke-width="1.6" stroke-linecap="round"/>
+ <path d="M12 209c19-24 49-43 84-40-20 6-39 16-52 28l-32 12Zm66 18c20-14 35-16 49-15-12 4-24 11-33 18l-16-3Z" fill="url(#b)" stroke="#3d4a60" stroke-width="1.5" stroke-linejoin="round"/>
+ <g fill="#ffe8b6" stroke="#634d52" stroke-width="1.35" stroke-linejoin="round">
+  <path d="M185 229c-10-8-13-12-12-20 7 2 15 9 12 20Z"/><path d="M496 163c10-14 25-13 32-21-2 14-18 19-32 21Z"/>
+  <path d="M141 208c6-9 17-11 24-10-8 6-16 9-24 10Z"/><path d="M535 269c10-6 27-9 38-19-4 12-19 16-38 19Z"/>
+ </g>
+ <path d="M207 248l13 7m-44-19 8 2m312 34 13-4m45-121 5 7" stroke="#fff1cb" stroke-width="2.3" stroke-linecap="round"/>
+</svg>

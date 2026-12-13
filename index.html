@@ -433,20 +433,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @media(prefers-reduced-motion:reduce){.boss-root-aura::before,.boss-root-aura::after{animation:none}}
 /* Harpy wind follows the bank of the wings, not the already busy nameplate. */
 .boss-harpy-wind{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:12px}
-.boss-harpy-wind::before{content:"";position:absolute;inset:0;background:
- radial-gradient(ellipse 45% 28% at 24% 72%,transparent 68%,#c5f4ff8c 75%,transparent 83%),
- radial-gradient(ellipse 37% 22% at 81% 26%,transparent 69%,#c5f4ff7a 76%,transparent 83%);
- animation:harpy-lift 1.65s ease-in-out infinite alternate}
-.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{background:
- linear-gradient(143deg,transparent 30%,#ecfdff82 36%,transparent 39%,transparent 57%,#e7f9ff9e 61%,transparent 63%),
- linear-gradient(143deg,transparent 13%,#ffedb36f 17%,transparent 19%,transparent 72%,#d2f6ff91 76%,transparent 78%);
- animation:harpy-dive 1.15s ease-in-out infinite alternate}
+/* Two separate ink layers distinguish rising air from the dive. */
+.boss-harpy-wind::before{content:"";position:absolute;inset:0;background:url('assets/visual/effects/stormHarpy-loft.svg') center/contain no-repeat;opacity:.88;animation:harpy-lift 1.65s ease-in-out infinite alternate}
+.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{background-image:url('assets/visual/effects/stormHarpy-dive.svg');opacity:1;animation:harpy-dive 1.15s ease-in-out infinite alternate}
 .boss-panorama[data-harpy-phase="loft"] .enemy-nameplate{border-color:#a5eaff}
 .boss-panorama[data-harpy-phase="dive"] .enemy-nameplate{border-color:#ffc979}
 .boss-panorama[data-harpy-phase="dive"] .enemy-intent{color:#ffe4a6;font-weight:750}
 .boss-panorama[data-harpy-phase="stagger"] .enemy-intent{color:#d9ffad;font-weight:750}
-@keyframes harpy-lift{from{opacity:.38;transform:translateY(2%)}to{opacity:.79;transform:translateY(-2%)}}
-@keyframes harpy-dive{from{opacity:.44;transform:translate(-2%,2%)}to{opacity:.94;transform:translate(2%,-2%)}}
+@keyframes harpy-lift{from{opacity:.66;transform:translateY(1.2%)}to{opacity:.94;transform:translateY(-.9%)}}
+@keyframes harpy-dive{from{opacity:.8;transform:translate(-.9%,.8%)}to{opacity:1;transform:translate(.5%,-.6%)}}
 @media(prefers-reduced-motion:reduce){.boss-harpy-wind::before,.boss-panorama[data-harpy-phase="dive"] .boss-harpy-wind::before{animation:none}}
 .boss-mooncap-pollen{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:12px}
 .boss-mooncap-pollen::before{content:"";position:absolute;inset:0;background:
