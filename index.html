@@ -2547,6 +2547,9 @@ function expandedIntent(e,b=state?.battle){
     const counter=heroInitiative(b)>=e.speed?(jobHolySmashCost(b)&&state.sp>=4?'先手の聖盾の一撃で、爪による回復を止められる（ダメージは受ける）。':'先手の光属性武器で、爪による回復を止められる（ダメージは受ける）。'):'敵が先手。光で回復を止めるには先に当てる必要がある。';
     return cue('leech','HPに通った一撃で回復する。'+counter+' ガードなら受けるダメージを減らせる。');
   }
+  if(e.species==='candleCat')return cue('hex',heroInitiative(b)>=e.speed
+   ?'先に水属性の武器を当てると、術を消せる。水がなければガード。'
+   :'火燭ネコが先手。水が間に合わないので、ガードで術をしのごう。');
   if(e.species==='thunderEagle'){
     return cue('hex',e.effects?.slow?'雷翼ワシが動ける番でも、鈍足中は雷羽の威力が落ちる。ガードならさらに軽減。':'魔法攻撃。スロウで止められる。鈍足中は、動ける番でも威力が落ちる。ガードはMPを使わず軽減してSP回復。');
   }
@@ -2964,6 +2967,10 @@ function expandedAction(e,guard,chosenEcho,atlasShelter,{paidRank,rested,spent}=
   return;
  }
  if(code==='hex'){
+  const wet=e.species==='candleCat'&&directHeroImpact(e,b);
+  if(wet?.element==='water'&&['attack','smash'].includes(wet.style)){
+    log('水の一撃で燭火が消えた！ '+e.name+'は術を放てない。');return;
+  }
   const scattered=e.species==='thunderEagle'&&!!e.effects?.slow;
   if(scattered)log('鈍足で翼の拍子がずれ、雷羽の威力が落ちた！');
   hit(true,scattered?.83:1.30);return;
@@ -4437,8 +4444,9 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'abyssCerberus','cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise','windWeasel'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'abyssCerberus','cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise','windWeasel','candleCat'];
 const monsterTrialHints={
+ candleCat:"燭火のまじないを、水の武器で消すかガードでしのぐ。",
  abyssCerberus:'1ターン目のうなりにスマッシュ。次が「乱れた一首」に変わります。SPを温存して、三連撃をガードする手もあります。',
  obsidianTortoise:'最初は2回ガード。紫に光ったら土属性の武器で攻撃。ガードでSPを戻し、光が消えてから攻めることもできます。',
  quartzBadger:'最初は2回ガード。肩の灰晶が光る間は攻撃が通りにくいので、ガードでSPを戻し、光が消えたら攻めてみよう。',
@@ -4495,6 +4503,7 @@ function startMonsterTrial(id){
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
  if(id==='mirrorKoi'){state.gear.weapon={...state.gear.weapon,element:null,accuracy:100};state.quickSpells=['fire1','water1'];}
+ if(id==='candleCat'){state.gear.weapon={...state.gear.weapon,element:'water',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:12};state.quickSpells=['water1','fire1'];}
  if(id==='windHawk'){state.gear.weapon={...state.gear.weapon,element:'water',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:8};state.quickSpells=['water1',null];}
  if(id==='ruinMimic'){state.gear.weapon={...state.gear.weapon,skill:'smash',accuracy:100};state.quickSpells=['fire1','water1'];}
  if(id==='lunarBat'||id==='windWeasel')state.quickSpells=['water1','fire1'];
