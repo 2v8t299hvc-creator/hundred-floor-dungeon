@@ -924,6 +924,13 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 .compact-dialog-head{display:flex;gap:9px;align-items:center;justify-content:space-between;position:sticky;top:-10px;z-index:2;background:#163f49;padding:4px 0;margin:0 0 6px}
 .compact-dialog-head h2{margin:0;font-size:1.17rem}.compact-dialog-head button{margin:0;min-height:44px;min-width:44px}
 #exploreSpellDialog .overlay-heading{margin-bottom:4px}.explore-spell-form{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:5px}.explore-spell-form .action{min-height:44px;padding:3px 2px;font-size:.78rem}.explore-spell-list .spell-row{display:grid;min-height:0;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:4px 6px;margin:4px 0}.explore-spell-list .spell-row .scroll-art{width:38px;height:38px;position:relative;inset:auto;grid-column:1;grid-row:1}.explore-spell-list .spell-row strong{font-size:.84rem;overflow-wrap:anywhere}.explore-spell-list .spell-row>.action{min-height:44px;max-width:132px;font-size:.76rem}.explore-spell-list .spell-row details,.explore-spell-list .spell-targets{grid-column:1/-1;margin:2px 0}.explore-spell-list summary{cursor:pointer}.explore-spell-list .spell-targets .action{min-height:44px}
+#facilityDialog .arcane-stock{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px;font-size:.82rem}
+#facilityDialog .arcane-list{display:grid;gap:3px}
+#facilityDialog .arcane-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:2px 4px;margin:0;min-height:0}
+#facilityDialog .arcane-row .scroll-art{position:relative;inset:auto;width:32px;height:32px}
+#facilityDialog .arcane-row strong{font-size:.83rem;line-height:1.2;overflow-wrap:anywhere}
+#facilityDialog .arcane-row .action{min-height:44px;min-width:52px;display:grid;align-content:center;gap:0;margin:0;padding:3px 6px;font-size:.76rem;line-height:1.15}
+#facilityDialog .arcane-row .action small{color:inherit;opacity:.91;font-size:.66rem;white-space:nowrap}
 #facilityDialog .overlay-heading{position:sticky;top:-10px;z-index:2;background:#163f49;padding:3px 0;margin-bottom:6px}
 #exploreSpellDialog .close-panel,#facilityDialog .close-panel{min-width:44px;min-height:44px}
 #baseMenuDialog .base-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
@@ -4831,7 +4838,40 @@ function drawForgeTabs(root){
   else drawAttunement(pane);
  }
 }
-function drawCrafting(root,type){if(type==='forge'){drawForgeTabs(root);}else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);else{const filters=text(root,'','div','actions');for(const [e,name] of elements)button(filters,name,()=>{spellFilter=e;draw();},false,e!==spellFilter);for(let n=1;n<=5;n++){const id=spellFilter+n,row=text(root,spells[id].name+' ×'+state.scrolls[id],'div','spell-row');scrollArt(row,id);button(row,'作成（魔素'+n*2+'）',()=>craft('scroll',id),state.dust<n*2);button(row,'分解（魔素'+n+'）',()=>craft('break',id),state.scrolls[id]<1,true);}}}
+let arcaneFilter='fire';
+function drawArcaneWorkbench(root){
+ const floorView=state,site=state.cells[state.pos];
+ const active=()=>state===floorView&&state.cells[state.pos]===site&&site.facility==='arcane'&&craftingOpen&&$('facilityDialog').open&&!state.battle&&!state.dead&&!state.complete&&!state.transition&&!state.loot&&!targetSpell;
+ const filters=text(root,'','div','explore-spell-form');filters.setAttribute('role','group');filters.setAttribute('aria-label','巻物の属性');
+ const refocus=(sel,fallback)=>{const scope=$('crafting'),node=scope.querySelector(sel);(node&&!node.disabled?node:(fallback?scope.querySelector(fallback):null))?.focus({preventScroll:true});};
+ for(const [key,name] of elements){
+   const tab=button(filters,name,()=>{
+     if(!active()||arcaneFilter===key)return;
+     arcaneFilter=key;draw();refocus('[data-arcane-element="'+key+'"]','');
+   },false,key!==arcaneFilter);
+   tab.dataset.arcaneElement=key;tab.setAttribute('aria-pressed',String(key===arcaneFilter));
+ }
+ const stock=text(root,'','p','arcane-stock');text(stock,'魔素 '+state.dust,'strong');text(stock,'所持数 × ／ 数字は魔素の増減','small');
+ const list=text(root,'','div','arcane-list');
+ for(let n=1;n<=5;n++){
+   const id=arcaneFilter+n,spell=spells[id],row=text(list,'','div','spell-row arcane-row');row.dataset.arcaneRow=id;scrollArt(row,id);
+   const heading=text(row,spell.name+' ×'+state.scrolls[id],'strong');heading.dataset.arcaneHeading=id;heading.setAttribute('tabindex','-1');
+   for(const [kind,label,delta,blocked] of [['scroll','作成',-2*n,state.dust<2*n],['break','分解',n,!state.scrolls[id]]]){
+     const action=button(row,label,()=>{
+       if(!active()||arcaneFilter!==spell.element||!root.contains(action))return;
+       craft(kind,id);refocus('[data-arcane-action="'+id+'-'+kind+'"]','[data-arcane-heading="'+id+'"]');
+     },blocked,kind==='break');
+     action.dataset.arcaneAction=id+'-'+kind;
+     text(action,delta>0?'＋'+delta:'−'+Math.abs(delta),'small');
+     action.setAttribute('aria-label',spell.name+'の巻物を'+label+'・魔素'+(delta>0?'を'+delta+'獲得':'を'+Math.abs(delta)+'消費'));
+   }
+ }
+}
+function drawCrafting(root,type){
+ if(type==='forge')drawForgeTabs(root);
+ else if(type==='brew')button(root,'ポーション作成（薬草2）',()=>craft('potion'),state.herbs<2);
+ else drawArcaneWorkbench(root);
+}
 function chooseAttack(type){
  if(type==='attack'&&state.battle?.status==='active'){
    const live=aliveEnemies();
