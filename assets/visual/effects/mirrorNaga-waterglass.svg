@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 290" fill="none">
+  <defs>
+    <linearGradient id="water" x1="385" y1="247" x2="545" y2="111" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1d666d"/><stop offset=".52" stop-color="#4ab4ae"/><stop offset="1" stop-color="#d7f6db"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="416" y1="222" x2="548" y2="122" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#82e0d0" stop-opacity="0"/><stop offset=".65" stop-color="#c1f9de" stop-opacity=".42"/><stop offset="1" stop-color="#fff1cf" stop-opacity=".78"/>
+    </linearGradient>
+  </defs>
+  <!-- The glass facets lie on the shield; the outer ink arcs leave the eyes and hands clear. -->
+  <path d="M414 198l101-68 20 13-123 76zM432 238l103-75-7 23-116 72z" fill="url(#glass)"/>
+  <path d="M352 253c24 7 37 13 73 12 60-2 116-20 137-44 6-7 9-17 1-21-6-3-11 1-11 5 6-3 8 1 5 6-12 18-74 38-134 41-30 2-49-1-71-6 11 4 19 8 27 10-12-1-21-2-27-3Z"
+        fill="url(#water)" stroke="#21494e" stroke-width="2.1" stroke-linejoin="round"/>
+  <path d="M385 257c54 7 140-15 169-41 5-5 9-10 9-13M429 263c40-2 83-14 108-26" stroke="#c0f3d9" stroke-width="2" stroke-linecap="round"/>
+  <path d="M513 103c21 3 45 18 52 32 5 9 4 18-1 24 1-11-5-20-15-27 4 5 5 9 5 13-9-18-23-31-41-42Z"
+        fill="url(#water)" stroke="#21494e" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M534 114c12 7 23 17 27 27" stroke="#eff3ce" stroke-width="1.5" stroke-linecap="round"/>
+  <g stroke="#254d50" stroke-width="1.4" stroke-linejoin="round">
+    <path d="M554 114l8-11 3 10-5 7Z" fill="#8bd4c1"/><path d="M565 182l10-5-2 9-6 4Z" fill="#bff1d7"/>
+    <path d="M362 232l-12-9 2 9 8 5Z" fill="#88d2bf"/><path d="M470 275l12 4 12-9-17 1Z" fill="#8cdcca"/>
+    <path d="M523 227l-10 7 2-12 10-7Z" fill="#d6f2d4"/>
+  </g>
+  <g fill="#fff0ca">
+    <path d="M535 152l3 10 10 2-10 3-4 12-2-11-11-4 11-2Z"/>
+    <path d="M403 226l2 7 7 1-7 2-2 7-2-7-7-2 7-1Z"/>
+  </g>
+  <path d="M466 214l19-13m-9 16 18-12M539 227l9-5" stroke="#f3ffe0" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>
+</svg>
