@@ -68,6 +68,18 @@ main:has(#battle:not(.hide)) .world-light{background:linear-gradient(180deg,#102
   padding:0; overflow:auto; overscroll-behavior:contain; border:2px solid #d9ac61;
   border-radius:19px; background:#203e3b; color:#fff0ce; box-shadow:0 18px 70px #071717cc;
 }
+.shop-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 0}
+.shop-tabs button {min-width:0;min-height:44px;padding:4px 6px;border:1px solid #ad8d57;border-radius:8px;background:#153832;color:#ffedc6;font-size:14px}
+.shop-tabs button[aria-pressed=true] {background:#ffe4a0;color:#34290d;border-color:#f5cb76}
+.shop-shelf[hidden] {display:none}
+.shop-detail summary {cursor:pointer;line-height:1.3;padding:10px 0;min-height:44px;color:#5a4624;font-size:12px}
+.shop-detail[open] {border-top:1px solid #c6ad79}
+#shopDialog .shop-detail p+p {margin-top:5px}
+#shopDialog .shop-buy {min-height:44px}
+#shopDialog .shop-header {flex:none;align-items:center;min-height:0;padding:6px 58px 6px 10px}
+#shopDialog .shop-host {flex:none;width:64px;height:60px}
+#shopDialog .shop-header h2 {margin:0 0 3px;font-size:20px}
+#shopDialog .shop-close {width:44px;height:44px;top:50%;transform:translateY(-50%)}
 #shopDialog::backdrop {background:#082526bd;backdrop-filter:blur(4px)}
 .shop-header {
   position:relative; display:flex; align-items:end; gap:8px; isolation:isolate;
@@ -3409,6 +3421,7 @@ function appendShopMoney(parent, amount) {
   text(coins,amount + 'G','span');
 }
 
+let shopCategory='scroll';
 function drawShop(message, purchasedIndex, justOrdered=false) {
   const merchant = activeMerchant();
   if (!merchant?.stock) return;
@@ -3417,11 +3430,25 @@ function drawShop(message, purchasedIndex, justOrdered=false) {
   $('shopStatus').textContent = message + (saveFailed ? ' 保存に失敗しました。' : '');
   const root = $('shopStock');
   root.replaceChildren();
-  drawMerchantOrder(root,merchant,justOrdered);
+  const tabs = text(root,'','div','shop-tabs');
+  tabs.setAttribute('role','group');
+  tabs.setAttribute('aria-label','商品の種類');
+  const choices = [];
+  function selectShelf(kind) {
+    shopCategory=kind;
+    for(const {key,tab,shelf} of choices){
+      tab.setAttribute('aria-pressed',String(key===kind));
+      shelf.hidden=key!==kind;
+    }
+  }
   let purchasedCard;
   for (const [kind,title] of Object.entries(shopGroups)) {
     const shelf = text(root,'','section','shop-shelf');
-    text(shelf,title,'h3');
+    shelf.id='shopShelf-'+kind;
+    const tab=button(tabs,title,()=>selectShelf(kind));
+    tab.setAttribute('aria-controls',shelf.id);
+    shelf.setAttribute('aria-label',title);
+    choices.push({key:kind,tab,shelf});
     const grid = text(shelf,'','div','shop-grid');
     merchant.stock.forEach((offer,index) => {
       if (offer.kind !== kind) return;
@@ -3439,13 +3466,14 @@ function drawShop(message, purchasedIndex, justOrdered=false) {
         art.append(image);
       }
       text(row,name + (kind === 'gear' ? ' ★★' : kind === 'scroll' ? ' ×2' : ''),'strong');
+      let details;
       if (kind === 'scroll') {
         const spell = spells[offer.id];
         const label = elements.find(([id]) => id === spell.element)[1];
         const scene = {battle:'戦闘', explore:'探索', both:'戦闘・探索'}[spell.scene];
         text(card,label + ' Lv.' + spell.rank + ' ／ ' + scene + ' ／ 手持ち' + state.scrolls[offer.id] + '枚','p','shop-description');
-        text(card,spell.description,'p','shop-note');
-        if(state.levels[spell.element]<spell.rank)text(card,'使用には属性Lv.の解放が必要','p','shop-note');
+        if(state.levels[spell.element]<spell.rank)text(card,'未習得','p','shop-note');
+        details=()=>[spell.description];
       }
       if (kind === 'gear') {
         const item = offer.item;
@@ -3458,8 +3486,8 @@ function drawShop(message, purchasedIndex, justOrdered=false) {
           if (item.element) stats.push(elements.find(([id]) => id === item.element)[1] + '属性');
           if (item.skill === 'smash') stats.push('スマッシュ');
         }
-        text(card,stats.join(' ／ '),'p','shop-description');
-        text(card,'装備時：' + gearComparison(item),'p','shop-note');
+        text(card,stats.slice(0,2).join(' ／ '),'p','shop-description');
+        details=()=>[stats.slice(2).join(' ／ '),'装備時：'+gearComparison(item)].filter(Boolean);
       }
       if (kind === 'tool') text(card,shopTools[offer.id].description,'p','shop-description');
       const blocked = shopPurchaseBlock(offer);
@@ -3468,9 +3496,16 @@ function drawShop(message, purchasedIndex, justOrdered=false) {
       text(buy,blocked || '買う','span');
       if (!offer.sold) appendShopMoney(buy,shopPrice(offer));
       buy.setAttribute('aria-label',name + (blocked ? ' ' + blocked : 'を' + shopPrice(offer) + 'Gで買う'));
+      if(details){
+        const detail=text(card,'','details','shop-detail');
+        text(detail,kind==='gear'?'性能・装備比較':'効果を見る','summary');
+        for(const line of details())text(detail,line,'p','shop-note');
+      }
       if (index === purchasedIndex) purchasedCard = card;
     });
+    if(kind==='scroll')drawMerchantOrder(shelf,merchant,justOrdered);
   }
+  selectShelf(justOrdered?'scroll':shopCategory);
   if (purchasedCard) {
     purchasedCard.tabIndex = -1;
     purchasedCard.focus?.({preventScroll:true});
@@ -3484,8 +3519,9 @@ function openShop() {
     merchant.stock = makeShopStock();
     save();
   }
-  drawShop('いらっしゃい。旅の支度はどうだい？');
   const dialog = $('shopDialog');
+  if(!dialog.open)shopCategory='scroll';
+  drawShop('いらっしゃい。旅の支度はどうだい？');
   if (!dialog.open) {
     dialog.showModal();
     dialog.scrollTop = 0;
