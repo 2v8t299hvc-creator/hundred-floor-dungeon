@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <!-- Cel-painted jade chips, with a separate dust sweep low in the frame. -->
+  <g stroke="#2c4036" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m26 157-10-14 4-17 12 10 2 13z" fill="#5a9b6f" stroke-width="2.5"/>
+    <path d="m20 127 6 15 1 14-9-13z" fill="#c5daa1" stroke="none"/>
+    <path d="m174 144 14-22 17-1-4 13-12 8z" fill="#91bf90" stroke-width="3"/>
+    <path d="m187 124 13-1-12 14-11 4z" fill="#def1af" stroke="none"/>
+    <path d="m194 185 20-16 10 3-3 15-19 10-11-4z" fill="#629f7f" stroke-width="2.5"/>
+    <path d="m199 185 17-13 6 2-10 9-16 9z" fill="#cdeab4" stroke="none"/>
+    <path d="m35 248 13-11 18-2 4 10-14 13-18 1z" fill="#75a67b" stroke-width="2.8"/>
+    <path d="m39 247 10-8 16-1-16 11z" fill="#d7edab" stroke="none"/>
+    <path d="m111 255 19-13 14 3 7 13-13 14-21-5z" fill="#629674" stroke-width="2.8"/>
+    <path d="m115 255 16-11 12 3-9 10-15 7z" fill="#b9d89e" stroke="none"/>
+    <path d="m453 267-3-12 10-14 8 6 1 11-9 11z" fill="#91b58b" stroke-width="2.5"/>
+    <path d="m454 254 7-10 4 4-10 16z" fill="#d9f1b4" stroke="none"/>
+    <path d="m587 220 11-14 17-2-3 11-14 11z" fill="#80b48c" stroke-width="2.5"/>
+    <path d="m593 217 7-9 12-2-10 12z" fill="#cceaac" stroke="none"/>
+    <path d="M25 270c9 0 29-3 45-8l22-8-17 14-27 9-26 3-12-3zm120 10 32-9 20-15-5 14-21 13-29 3-13-2zm337 5 22-4 18-10 15-13-4 13-22 16-24 3zm68-1 21-6 31-19 22-9-9 13-27 15-29 8-16 1z" fill="#b4cf93" fill-opacity=".82" stroke-width="2"/>
+    <path d="M27 274l25-3 15-4m83 14 21-5 13-7m306 18 21-6m51 0 25-9 14-8" stroke="#e3edb6" stroke-width="2.1"/>
+  </g>
+  <g stroke="#cce9a6" stroke-width="2.6" stroke-linecap="round">
+    <path d="m23 176-5 7m153-25 8-7m25 62 8-5m-117 39 8-2m120-44 5-8m-44 54 8-3m268-17 5-4m140 9 6-6m-25 32 7-5"/>
+  </g>
+</svg>

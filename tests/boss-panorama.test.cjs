@@ -252,6 +252,14 @@ test('20F Veld fills the arena with his own portrait and lights up only the acti
  const all=n=>[n,...n.children.flatMap(all)];
  const phase=()=>stage.children[0].dataset.jadePhase;
  const aura=()=>all(stage).find(n=>n.className==='boss-jade-aura');
+ const artPath='assets/visual/effects/jadeWarden-quake.svg';
+ const cue=fs.readFileSync(artPath,'utf8');
+ assert.match(cue,/viewBox="0 0 640 320"/);assert.ok(cue.length<3500);
+ assert.doesNotMatch(cue,/<rect|[Gg]radient/);
+ const css=fs.readFileSync('index.html','utf8');
+ assert.ok(css.includes("background:url('"+artPath+"') center/contain no-repeat"));
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.boss-jade-aura::before\{animation:none\}\}/);
+
  const said=str=>all(stage).some(n=>n.className==='enemy-intent'&&n.textContent.includes(str));
  const guard=()=>assert.ok(g.resolveTurn({type:'guard'}));
  const art=all(stage).find(n=>n.className==='enemy-art');
