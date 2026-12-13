@@ -2269,6 +2269,7 @@ function expandedIntent(e,b=state?.battle){
  const slot=e.slot||0;
  if(e.species==='mossBoar'&&e.mossOpenTurn===turn)return cue('mossOpening','今ターンの通常攻撃とスマッシュが25%強くなる。巻物は従来どおり。','前脚が浮いた');
  if(e.role==='normal'&&turn%4===(slot===0?3:0)){
+  if(e.species==='obsidianTortoise')return cue('brace','攻撃を軽減。土属性の武器なら鎧を貫く。土がなければガードでSPを戻し、次のターンに攻めよう。');
   if(e.species==='mirrorKoi')return cue('ward','このターンの属性ダメージを40%軽減。無属性の武器で攻めるか、光が消えるまで巻物を温存。');
   if(e.species==='windHawk'){
     const first=heroInitiative(b)>=e.speed;
@@ -2348,7 +2349,9 @@ function expandedCounter(e,amount,element,direct){
  let mult=1;
  const protector=b.enemies.find(a=>a!==e&&a.hp>0&&!a.escaped&&coverPartner(a,b)===e&&expandedIntent(a,b)?.code==='duoCover');
  if(protector&&(weapon||spell)&&!enemyImpactArea){mult*=.65;log(protector.name+'が'+e.name+'をかばった！');}
- const armor=heavyArmorMultiplier(code,element,weapon);
+ const obsidianPierce=e.species==='obsidianTortoise'&&code==='brace'&&element==='earth'&&weapon&&direct&&!enemyImpactArea;
+ const armor=obsidianPierce?1:heavyArmorMultiplier(code,element,weapon);
+ if(obsidianPierce){log('土属性の一撃が'+e.name+'の鎧を貫いた！');rememberMonsterMove(e,intent.label);}
  if(armor<1){
    const heavy=direct&&activeImpact==='smash'?jobHeavyReady(b):0;
    if(heavy){
@@ -4069,7 +4072,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
 }
 const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise'];
 const monsterTrialHints={
- obsidianTortoise:'最初は2回ガード。紫に光るターンは攻撃が通りにくいので、ガードでSPを戻し、光が消えてから攻めよう。',
+ obsidianTortoise:'最初は2回ガード。紫に光ったら土属性の武器で攻撃。ガードでSPを戻し、光が消えてから攻めることもできます。',
  quartzBadger:'最初は2回ガード。肩の灰晶が光る間は攻撃が通りにくいので、ガードでSPを戻し、光が消えたら攻めてみよう。',
  quartzPangolin:'殻を開いた瞬間を狙ってみよう。',
  echoMole:'1ターン目は武器、2ターン目は巻物。武器を連続で選んだときとの違いを試せます。',
@@ -4118,6 +4121,7 @@ function startMonsterTrial(id){
    state.quickSpells=['earth1','light1'];
    state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  }
+ if(id==='obsidianTortoise')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='reefMantis')state.gear.weapon={...state.gear.weapon,element:'earth',accuracy:100};
  if(id==='thunderEagle')state.quickSpells=['time1','water1'];
  if(id==='mirrorKoi'){state.gear.weapon={...state.gear.weapon,element:null,accuracy:100};state.quickSpells=['fire1','water1'];}
@@ -4833,7 +4837,7 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      text(plate,'水流の予兆：'+intent.label+'。'+intent.tip,'p','enemy-intent');
    }else if(species==='obsidianTortoise'&&intent?.code==='brace'){
      card.dataset.obsidianShell='true';
-     text(plate,'黒曜の鎧が光る：攻撃を軽減。光が消えたら攻めよう。'+(stopped?' 行動不能でも鎧は残る。':''),'p','enemy-intent');
+     text(plate,'黒曜の鎧が光る：'+intent.tip+(stopped?' 行動不能でも鎧は残る。':''),'p','enemy-intent');
    }else if(species==='quartzBadger'&&intent?.code==='brace'){
      card.dataset.badgerShell='true';
      text(plate,'灰晶が光る：このターンは攻撃を軽減。ガードでSPを戻し、光が消えたら攻めよう。'+(stopped?' 行動不能でも殻は残る。':''),'p','enemy-intent');
