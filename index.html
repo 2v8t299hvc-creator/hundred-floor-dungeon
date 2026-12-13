@@ -867,6 +867,34 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
 .forge-locked summary,.forge-effect summary{cursor:pointer;color:#f7d991;min-height:30px;align-content:center}
 .forge-effect{margin:2px 0}.forge-view .forge-preview{margin:4px 0}
 .forge-view [data-forge-basic-make]{margin:2px;padding:5px 8px;min-height:44px}
+
+#chestGoblinDialog {width:min(480px,calc(100vw - 24px));padding:12px}
+.goblin-offer{display:grid;grid-template-columns:minmax(88px,1fr) minmax(0,1.25fr);align-items:center;gap:10px;margin:0 0 10px}
+.goblin-offer .goblin-scene{height:clamp(92px,22dvh,144px)}
+#chestGoblinDialog h2{font-size:clamp(17px,4.6vw,22px);line-height:1.2;margin:0 0 5px}
+#chestGoblinQuote{font-size:13px;line-height:1.3;margin:0 0 6px;color:#fff4d0;font-weight:700}
+.goblin-purse{margin:0;font-size:12px}
+.goblin-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.goblin-actions button{min-height:46px;padding:6px 4px;font-size:13px}
+#lootDialog{padding:12px}
+.loot-heading{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 6px}
+.loot-heading h2{font-size:clamp(21px,5vw,27px);margin:0}
+.loot-heading .loot-chest-glow{width:68px;height:51px;margin:0;flex:none}
+#lootItems{gap:6px}
+.loot-card{min-height:56px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:1px 6px;align-items:center;padding:5px 6px;animation:none}
+.loot-card .scroll-art,.loot-card>img{position:static;width:44px;height:44px;grid-row:1/3;grid-column:1;margin:0}
+.loot-card .scroll-art{position:relative;inset:auto}
+.loot-card .loot-kind{grid-row:1;grid-column:2;font-size:10px;line-height:1.15}
+.loot-card h3{grid-row:2;grid-column:2;font-size:14px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.loot-card .loot-amount{grid-row:1/3;grid-column:3;font-size:13px;text-align:right}
+#lootExtras{margin:8px 0 5px;font-size:12px;line-height:1.25}
+#lootSaved{margin:5px 0 7px;font-size:12px;line-height:1.35}
+#lootSaved:empty,#lootDetails:empty{display:none}
+#lootDialog #lootContinue{min-height:46px;font-size:15px}
+#lootDetails{display:flex;gap:5px;flex-wrap:wrap;align-items:baseline;margin:6px 0 0}
+#lootDetails .action,#lootDetails summary{min-height:44px;font-size:12px;display:inline-flex;align-items:center;margin:0;padding:5px 8px}
+#lootDetails details{margin:0}
+#lootDetails details p{margin:4px 0;font-size:13px;line-height:1.5}
 </style></head><body><main>
 <div class="world-backdrop" aria-hidden="true"></div><div class="world-light" aria-hidden="true"></div>
 <header class="game-header"><div class="wordmark"><span class="brand-mark" aria-hidden="true">✧</span><div><div class="eyebrow">SCROLLS & STONES</div><h1>100層ダンジョン</h1></div></div><span class="floor-ribbon" id="floorBadge">探索基地</span><button id="helpButton" class="round-button" aria-label="遊び方">？</button></header>
@@ -950,20 +978,20 @@ body.in-game:not(.in-battle) .event-banner{min-width:0;min-height:0;max-height:n
  <div class="actions"><button type="button" class="action" id="adventureBackupApply" hidden>このファイルから復元する</button><button type="button" class="action secondary" id="adventureBackupClose">閉じる</button></div>
 </dialog>
 <dialog id="confirmRestart"><h2>新しい冒険を始める？</h2><p>今の冒険と成長はリセットされます。最高到達階は残ります。魔法試験は通常の冒険と別保存です。</p><div class="actions"><button class="action secondary" id="cancelRestart">戻る</button><button class="action" id="acceptRestart">新しく始める</button></div></dialog>
-<dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><p class="eyebrow">A LITTLE LUCK ON YOUR JOURNEY</p><h2 id="lootTitle">宝箱を開けた！</h2><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="金色の光がこぼれる開いた宝箱" width="180" height="180"></div></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button></dialog>
+<dialog id="lootDialog" aria-labelledby="lootTitle"><div class="loot-heading"><div class="loot-chest-glow"><img src="assets/visual/chest-open.webp" alt="" width="68" height="51"></div><h2 id="lootTitle">宝箱を開けた！</h2></div><div id="lootItems"></div><p id="lootExtras"></p><p id="lootSaved" role="status"></p><button class="action" id="lootContinue" autofocus>冒険を続ける</button><div id="lootDetails"></div></dialog>
 <dialog id="floorEventDialog" aria-labelledby="floorEventTitle"><p class="eyebrow" id="floorEventDepth"></p><div class="floor-realm-view hide" id="floorEventRealm"></div><img id="floorEventStairs" class="floor-event-art" src="assets/visual/stairs-flat.webp" width="160" height="160" alt="次の階へ続く階段"><h2 id="floorEventTitle"></h2><p id="floorEventBody"></p><div id="floorEventRecovery"></div><p id="floorEventSave" class="section-sub"></p><button class="action" id="floorEventContinue" autofocus>次の冒険へ</button></dialog>
 <dialog id="chestGoblinDialog" aria-labelledby="chestGoblinTitle" aria-describedby="chestGoblinQuote">
-  <div class="goblin-scene" aria-hidden="true">
+  <div class="goblin-offer"><div class="goblin-scene" aria-hidden="true">
     <img class="goblin-portrait" src="assets/visual/goblin-flat.webp" alt="">
     <img class="goblin-chest" src="assets/visual/chest-flat.webp" alt="">
   </div>
-  <h2 id="chestGoblinTitle">宝箱を抱えたゴブリン</h2>
+  <div><h2 id="chestGoblinTitle">宝箱のゴブリン</h2>
   <p id="chestGoblinQuote"></p>
-  <div class="goblin-purse">所持金 <span id="chestGoblinWallet"></span></div>
+  <div class="goblin-purse">所持金 <span id="chestGoblinWallet"></span></div></div></div>
   <div class="goblin-actions">
     <button class="action" id="chestGoblinBuy" type="button"></button>
-    <button class="action secondary" id="chestGoblinFight" type="button">戦って奪い取る</button>
-    <button class="action secondary" id="chestGoblinIgnore" type="button" autofocus>無視する</button>
+    <button class="action secondary" id="chestGoblinFight" type="button">戦う</button>
+    <button class="action secondary" id="chestGoblinIgnore" type="button" autofocus>見送る</button>
   </div>
 </dialog>
 <dialog id="stairsDialog" aria-labelledby="stairsTitle" aria-describedby="stairsDepth stairsDetail">
@@ -3190,10 +3218,10 @@ function treasure(kind=rand(4)){
  say('宝箱を開けた！ '+[loot.scroll?spells[loot.scroll.id].name+'の巻物 ×'+loot.scroll.count:'',loot.gear?loot.gear.name+' ★'+loot.gear.stars:'',loot.converted?'装備はかばんが満杯のため1Gに換金':'','金貨'+loot.gold+'G・素材を入手。'].filter(Boolean).join(' / '));
 }
 function dismissLoot(){if(!state?.loot)return;state.loot=null;$('lootDialog').close();save();draw();}
-function drawLoot(){const dialog=$('lootDialog'),loot=state.loot;if(!loot){if(dialog.open)dialog.close();return;}const root=$('lootItems');root.replaceChildren();
- if(loot.scroll){const sp=spells[loot.scroll.id],row=text(root,'','div','loot-card');scrollArt(row,sp.id);text(row,'巻物 · Lv.'+sp.rank,'span','loot-kind');text(row,sp.name,'h3');text(row,'×'+loot.scroll.count+'枚','strong','loot-amount');text(row,sp.description,'p');if(state.levels[sp.element]<sp.rank)text(row,'属性を育てると使えるようになります','small');}
- if(loot.gear){const item=loot.gear,row=text(root,'','div','loot-card loot-gear');gearArt(row,item,item.slot);text(row,'装備 · '+'★'.repeat(item.stars||1)+' · '+gearSlots[item.slot]+gearDepthSuffix(item),'span','loot-kind');text(row,item.name,'h3');text(row,statNames[item.stat]+' ＋'+item.power,'strong','loot-amount');gearExtras(row,item);if(item.slot==='weapon')weaponDetails(row,item);text(row,gearDescriptions[item.id],'p');const old=gearBonus(state.gear[item.slot],item.slot),delta=item.power-(old?.stat===item.stat?old.power:0);text(row,'今の装備から '+gearComparison(item),'small');button(row,'この装備を確認',openLootEquipment,lootGearIndex()<0);}
- $('lootExtras').textContent='金貨 '+loot.gold+'G　·　魔素 / 鉱石 / 薬草 各2';$('lootSaved').textContent=saveFailed?'保存できていません。この画面を閉じずに空き容量を確認してください。':loot.converted?'かばんがいっぱいだったため、装備は1Gに換金しました。':'獲得品を持ち物にしまいました。';if(!dialog.open)dialog.showModal();
+function drawLoot(){const dialog=$('lootDialog'),loot=state.loot;if(!loot){if(dialog.open)dialog.close();return;}const root=$('lootItems'),more=$('lootDetails');root.replaceChildren();more.replaceChildren();
+ if(loot.scroll){const sp=spells[loot.scroll.id],row=text(root,'','div','loot-card');scrollArt(row,sp.id);text(row,'巻物 · Lv.'+sp.rank,'span','loot-kind');text(row,sp.name,'h3');text(row,'×'+loot.scroll.count+'枚','strong','loot-amount');const details=text(more,'','details');text(details,'▸ 巻物の効果','summary');text(details,sp.description,'p');if(state.levels[sp.element]<sp.rank)text(details,'属性を育てると使えるようになります','small');}
+ if(loot.gear){const item=loot.gear,row=text(root,'','div','loot-card loot-gear');gearArt(row,item,item.slot);text(row,'★'.repeat(item.stars||1)+' · '+gearSlots[item.slot]+gearDepthSuffix(item),'span','loot-kind');text(row,item.name,'h3');text(row,statNames[item.stat]+' ＋'+item.power,'strong','loot-amount');button(more,'この装備を確認',openLootEquipment,lootGearIndex()<0,true);}
+ $('lootExtras').textContent='金貨 '+loot.gold+'G　·　魔素・鉱石・薬草 各2';$('lootSaved').textContent=saveFailed?'保存できていません。この画面を閉じずに空き容量を確認してください。':loot.converted?'かばんがいっぱいだったため、装備は1Gに換金しました。':'';if(!dialog.open)dialog.showModal();
 }
 
 function pickShopItem(pool) {
@@ -3468,12 +3496,12 @@ function drawChestGoblin() {
     if (dialog.open) dialog.close();
     return;
   }
-  $('chestGoblinQuote').textContent='「中身は'+chestContents[cell.goblinChest]+'だぞ。'+chestGoblinPrice+'Gで譲ってやる！」';
+  $('chestGoblinQuote').textContent='中身：'+chestContents[cell.goblinChest];
   const wallet=$('chestGoblinWallet');
   wallet.replaceChildren();
   appendShopMoney(wallet,state.gold);
   const buy=$('chestGoblinBuy');
-  buy.textContent=chestGoblinPrice+'Gで譲ってもらう'+(state.gold<chestGoblinPrice?'（金貨不足）':'');
+  buy.textContent=state.gold<chestGoblinPrice?chestGoblinPrice+'G必要':chestGoblinPrice+'Gで買う';
   buy.disabled=state.gold<chestGoblinPrice;
   if (!dialog.open) dialog.showModal();
 }
