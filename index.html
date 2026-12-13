@@ -716,6 +716,15 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 @keyframes void-claw-breathe{0%,100%{opacity:.54}50%{opacity:.95}}
 @media(prefers-reduced-motion:reduce){.void-claw-arc::before,.void-claw-arc::after{animation:none}}
 
+/* The wind snare is shown only over the illustration, never over controls or names. */
+.enemy-figure[data-weasel-snare]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center}
+.enemy-figure[data-weasel-snare]>.enemy-art,.enemy-figure[data-weasel-snare]>.weasel-snare-wind{grid-area:1/1}
+.enemy-figure[data-weasel-snare]>.enemy-nameplate{grid-area:2/1}
+.weasel-snare-wind{position:relative;align-self:stretch;justify-self:stretch;min-width:0;overflow:hidden;pointer-events:none}
+.weasel-snare-wind::before,.weasel-snare-wind::after{content:"";position:absolute;left:12%;bottom:15%;width:58%;height:31%;border-radius:50%;border-bottom:2px solid #d8fff2;border-left:2px solid #68dacc99;transform:rotate(-23deg);opacity:.82;filter:drop-shadow(0 0 3px #51bfa5);animation:weasel-snare-drift 1.05s ease-in-out infinite alternate}
+.weasel-snare-wind::after{left:24%;bottom:10%;width:47%;height:24%;opacity:.56;animation-delay:.18s}
+@keyframes weasel-snare-drift{from{opacity:.52;transform:translateX(-3%) rotate(-23deg)}to{opacity:.94;transform:translateX(5%) rotate(-23deg)}}
+@media(prefers-reduced-motion:reduce){.weasel-snare-wind::before,.weasel-snare-wind::after{animation:none}}
 /* Footing flashes only when the wolf actually readies its rush. */
 .cerberus-art-frame{position:relative;width:fit-content;max-width:100%;margin-inline:auto}.cerberus-art-frame>.enemy-art{display:block;max-width:100%}.cerberus-art-frame>.enemy-target{position:absolute;inset:0;min-height:44px;width:100%;z-index:4}
 .cerberus-howls{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
@@ -1264,6 +1273,7 @@ expandedEnemies.starGlassSlug.art='assets/visual/expanded/starGlassSlug-ink.webp
 expandedEnemies.gearStag.art='assets/visual/expanded/gearStag-ink.webp';
 expandedEnemies.brassGolem.art='assets/visual/expanded/brassGolem-ink.webp';
 expandedEnemies.lanternMoth.art='assets/visual/expanded/lanternMoth-ink.webp';
+expandedEnemies.windWeasel.art='assets/visual/expanded/windWeasel-ink.webp';
 expandedEnemies.windGlider.art='assets/visual/expanded/windGlider-ink.webp';
 expandedEnemies.damBeaver.art='assets/visual/expanded/damBeaver-ink.webp';
 expandedEnemies.quartzPangolin.art='assets/visual/expanded/quartzPangolin-ink.webp';
@@ -4389,7 +4399,7 @@ function startCopiedTrial(floor,src=normalTrialSource(),bossChoice=null){
  state.msg='地下'+floor+'F：通常の冒険の装備・成長・持ち物をコピー。HP・MP・SPは全快。試験の結果は元の冒険に影響しません。';save();draw();
  return true;
 }
-const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'abyssCerberus','cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise'];
+const monsterTrialSpecies=[...Object.values(expandedExtras).flat().map(([id])=>id),'abyssCerberus','cinderPig','thunderEagle','cloudGoat','sporeNewt','mossBoar','lunarBat','voidLynx','duskWolf','ruinMimic','windHawk','mirrorKoi','quartzBadger','obsidianTortoise','windWeasel'];
 const monsterTrialHints={
  abyssCerberus:'1ターン目のうなりにスマッシュ。次が「乱れた一首」に変わります。SPを温存して、三連撃をガードする手もあります。',
  obsidianTortoise:'最初は2回ガード。紫に光ったら土属性の武器で攻撃。ガードでSPを戻し、光が消えてから攻めることもできます。',
@@ -4401,6 +4411,7 @@ const monsterTrialHints={
  reefMantis:'土属性を刻んだ武器を用意。重拳の予兆が出たら、先に当てて踏み込みを崩そう。',
  tombHyena:'まずはショートカットの「フレイムピラー」で宵闇オオカミを倒そう。次にガードした場合とハイエナに「ファイア」を当てた場合を比べられます。',
  gearStag:'真鍮ゴーレムと出現。2ターン目のぜんまい援護に注意。',
+ windWeasel:'ガードで3ターン目まで待とう。足元に風が走る間は、ガードでSPを守れます。先に水の盾を張り、一撃を受け切る手もあります。',
  windGlider:'1ターン目にショートカットの「鉄壁」。次のターンにガードすると横風から守れます。',
  mossBoar:'足元に土煙が立ったら「苔岩突進」。ガードや応援で受け流して、次のターンに通常攻撃かスマッシュを当てよう。',
  mirrorKoi:'最初は2回ガード。鏡鱗が光ったら、無属性の武器で攻めるか、ファイアを次のターンまで待ってみよう。',
@@ -4448,7 +4459,7 @@ function startMonsterTrial(id){
  if(id==='mirrorKoi'){state.gear.weapon={...state.gear.weapon,element:null,accuracy:100};state.quickSpells=['fire1','water1'];}
  if(id==='windHawk'){state.gear.weapon={...state.gear.weapon,element:'water',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:8};state.quickSpells=['water1',null];}
  if(id==='ruinMimic'){state.gear.weapon={...state.gear.weapon,skill:'smash',accuracy:100};state.quickSpells=['fire1','water1'];}
- if(id==='lunarBat')state.quickSpells=['water1','fire1'];
+ if(id==='lunarBat'||id==='windWeasel')state.quickSpells=['water1','fire1'];
  if(id==='voidLynx'){state.gear.weapon={...state.gear.weapon,element:'light',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:25};state.quickSpells=['time1','water1'];}
  if(id==='cinderPig'){state.gear.weapon={...state.gear.weapon,element:'wind',accuracy:100};state.gear.feet.extra={...state.gear.feet.extra,speed:9};}
  if(id==='starGlassSlug')state.quickSpells=['fire1','dark1'];
@@ -5134,6 +5145,9 @@ function drawBattle(){const b=state.battle;drawTurnOrder(b);$('battleTitle').tex
      text(artHost,'','span','moss-rush-dust').setAttribute('aria-hidden','true');
    }
    if(species==='thornHare'&&intent?.code==='snare'&&!stopped)card.dataset.thornReady='true';
+   if(species==='windWeasel'&&intent?.code==='snare'&&!stopped){
+     card.dataset.weaselSnare='ready';text(artHost,'','span','weasel-snare-wind').setAttribute('aria-hidden','true');
+   }
    if(species==='kirinKnight'&&intent?.code==='eliteKirin'&&!stopped)card.dataset.kirinReady='true';
    if(species==='forgeLizard'&&intent?.code==='weak'&&!stopped){
      card.dataset.forgeSmoke='true';text(artHost,'','span','forge-lizard-smoke').setAttribute('aria-hidden','true');
