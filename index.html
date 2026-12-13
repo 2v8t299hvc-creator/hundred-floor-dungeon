@@ -307,6 +307,11 @@ body.in-game #floorEventDialog {border-color:var(--realm-rim);background:radial-
 #monsterTrialDialog .actions button {flex:1 1 105px}
 .enemy-intent{margin:6px 0 0;color:#ffe5a6;font-size:.75rem;line-height:1.4;text-wrap:pretty}.enemy-intent:empty{display:none}
 .field-guide-top{margin:0 0 10px;color:#e3efdf;line-height:1.6}.field-guide-realm{margin:8px 0;border:1px solid #77ada68c;border-radius:10px;overflow:hidden;background:#163b446b}.field-guide-realm summary{padding:10px;cursor:pointer;color:#ffe5a6}.field-guide-realm summary:focus-visible{outline-offset:-3px}.field-guide-grid{padding:6px 10px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:7px}.field-guide-card{display:grid;grid-template-columns:64px 1fr;align-items:start;gap:7px;padding:8px;border:1px solid #89a99b80;border-radius:8px;background:#0e303ac2;overflow-wrap:anywhere}.field-guide-card img{width:64px;height:64px;object-fit:contain}.field-guide-card h4{margin:0 0 3px;color:#fff0ba;font-size:.95rem}.field-guide-card p{margin:3px 0;color:#e2eddf;font-size:.81rem;line-height:1.4}.field-guide-card small{color:#f4d995}.guide-actions{margin:5px 0 14px}
+#fieldGuidePanel .guide-regions>summary,#fieldGuidePanel .field-guide-realm>summary{min-height:44px;align-content:center}
+#fieldGuidePanel .guide-monster-more>summary{padding:1px 0;min-height:36px;align-content:center;font-size:.75rem}
+#fieldGuidePanel .guide-monster-more p{overflow-wrap:anywhere}
+#fieldGuidePanel .guide-active-mark{color:#ffe6a1;display:block}
+#fieldGuidePanel .field-guide-card[data-guide-active]{border-color:#f0d08c;background:#26474a}
 .rare-enemy .enemy-nameplate{border-color:#ffe0a8;box-shadow:0 0 13px #f8be5e6b}.rare-enemy .enemy-nameplate strong{color:#ffe6a1}
 .hero-damage.hero-reaction,.fx-barrier-reflect .damage-number{color:#ffe6a1;text-shadow:0 2px 5px #3d0f4b,0 0 8px #ba82e8;white-space:nowrap}
 
@@ -3324,25 +3329,39 @@ function drawFieldGuide(){
  const root=$('fieldGuideContent');root.replaceChildren();
  if(state?.battle)rememberEncounter(state.battle.enemies);
  const book=fieldGuideBook(),seen=Object.keys(book).length,total=Object.keys(classicGuide).length+Object.keys(expandedEnemies).length;
- text(root,'遭遇 '+seen+' / '+total+'種　｜　'+(state.practice?'魔法試験の記録':'通常冒険の記録・新しい冒険にも引き継ぎ'),'p','field-guide-top');
+ const active=new Set(state.battle?.status==='active'?state.battle.enemies.filter(e=>e.hp>0).map(e=>guideEntryId(e)):[]);
+ const selected=realmIndex(state.floor);
+ text(root,'遭遇 '+seen+' / '+total+'種　｜　'+(state.practice?'魔法試験の記録':'通常冒険の記録'),'p','field-guide-top');
  if(!seen){text(root,'魔物に出会うと、立ち絵や使った技がここに記録されます。','p','section-sub');return;}
- for(let band=0;band<realms.length;band++){
-   const ids=band===0?Object.keys(classicGuide):Object.keys(expandedEnemies).filter(id=>expandedEnemies[id].band===band-1);
-   const visible=ids.filter(id=>book[id]);if(!visible.length)continue;
-   const area=text(root,'','details','field-guide-realm');area.open=band===realmIndex(state.floor)||visible.length===seen;
-   text(area,realms[band].name+'　'+visible.length+' / '+ids.length+'種','summary');
+ const groups=realms.map((realm,band)=>{
+  const ids=band===0?Object.keys(classicGuide):Object.keys(expandedEnemies).filter(id=>expandedEnemies[id].band===band-1);
+  const here=ids.filter(id=>book[id]);here.sort((a,b)=>Number(active.has(b))-Number(active.has(a)));
+  return {band,realm,ids,here};
+ }).filter(g=>g.here.length);
+ const inFront=groups.flatMap(g=>g.here.filter(id=>active.has(id)));
+ const first=inFront.length?{realm:null,here:inFront,ids:inFront}:groups.find(g=>g.band===selected)||groups.at(-1);
+ let regions=null;
+ for(const group of [first,...groups.filter(g=>g!==first)]){
+   const {realm,ids,here}=group;
+   if(inFront.length&&group!==first&&!regions){regions=text(root,'','details','field-guide-realm guide-regions');text(regions,'ほかのエリア','summary');}
+   const area=text(regions||root,'','details','field-guide-realm');area.open=group===first;
+   text(area,realm?realm.name+'　'+here.length+' / '+ids.length+'種':'戦闘中の魔物　'+here.length+'種','summary');
    const grid=text(area,'','div','field-guide-grid');
-   for(const id of visible){
+   for(const id of here){
      const d=expandedEnemies[id],classic=classicGuide[id],x=book[id],card=text(grid,'','article','field-guide-card'),name=d?.name||classic[0];
      const portrait=document.createElement('img');portrait.src=d?.art||'assets/visual/'+classic[1]+'.webp';portrait.alt=name+'の立ち絵';portrait.loading='lazy';portrait.width=64;portrait.height=64;card.append(portrait);
-     const info=text(card,'','div');
-     text(info,name,'h4');
+     const info=text(card,'','div');text(info,name,'h4');
+     if(active.has(id)){card.dataset.guideActive='true';text(info,'戦闘中','small','guide-active-mark');}
      const role=d?({boss:'ボス',elite:'強敵',normal:'通常'}[d.role]):classic[2]||'通常';
      text(info,(x.low===x.high?x.low:x.low+'〜'+x.high)+'Fで目撃・'+role+(x.won?'・討伐済み':''),'small');
-     if(x.moves.length)text(info,'見た技：'+x.moves.join('・'),'p');
-     if(x.rare&&id!=='wisp')text(info,'輝く個体を目撃','p');
-     if(x.rare)text(info,'レア報酬：'+jobElementLabel(rareSpeciesElement[id]||guideProfileElement[d?.profile]||'light')+'属性の巻物','p');
-     if(eliteGearKeys[id])text(info,'初討伐報酬：★3 '+gearDefs[eliteGearKeys[id]].name,'p');
+     if(x.moves.length||x.rare||eliteGearKeys[id]){
+      const extra=text(info,'','details','guide-monster-more');
+      text(extra,x.moves.length?'技・詳細':'記録の詳細','summary');
+      if(x.moves.length)text(extra,'見た技：'+x.moves.join('・'),'p');
+      if(x.rare&&id!=='wisp')text(extra,'輝く個体を目撃','p');
+      if(x.rare)text(extra,'レア報酬：'+jobElementLabel(rareSpeciesElement[id]||guideProfileElement[d?.profile]||'light')+'属性の巻物','p');
+      if(eliteGearKeys[id])text(extra,'初討伐報酬：★3 '+gearDefs[eliteGearKeys[id]].name,'p');
+     }
    }
  }
 }
